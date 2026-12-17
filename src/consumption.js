@@ -15,7 +15,8 @@ export const FUELS={
  Hydrogen:{density:.0708,oxygen:8,ignition:'Spark',lhv:120},
  LPG:{density:.51,oxygen:(5*32)/(3*12.011+8*1.008),ignition:'Spark',lhv:46.4}
 };
-export function getSpec(engine){const [fuel,bore,stroke,compression,maxRPM]=PRESETS[engine.id];const cylinders=engine.order.length,cc=engine.rotary?1308:Math.PI/4*bore*bore*stroke*cylinders/1000;return {fuel,bore,stroke,compression,maxRPM,cylinders,cc,liters:cc/1000,ignition:FUELS[fuel].ignition,rotary:!!engine.rotary,twoStroke:!!engine.twoStroke};}
+export function getSpec(engine){const base=PRESETS[engine.id],custom=engine.customSpec||{};const fuel=base[0],bore=engine.rotary?0:(custom.bore??base[1]),stroke=engine.rotary?0:(custom.stroke??base[2]),compression=custom.compression??base[3],maxRPM=custom.maxRPM??base[4];const cylinders=engine.order.length,cc=engine.rotary?1308:Math.PI/4*bore*bore*stroke*cylinders/1000;return {fuel,bore,stroke,compression,maxRPM,cylinders,cc,liters:cc/1000,ignition:FUELS[fuel].ignition,rotary:!!engine.rotary,twoStroke:!!engine.twoStroke};}
+export function customSpec(engine,values){if(engine.rotary)return null;const s=getSpec(engine),bound=(v,a,b,f)=>Number.isFinite(+v)?Math.max(a,Math.min(b,+v)):f;return {id:engine.id,bore:bound(values.bore,25,350,s.bore),stroke:bound(values.stroke,20,600,s.stroke),compression:bound(values.compression,6,25,s.compression),maxRPM:Math.round(bound(values.maxRPM,900,12000,s.maxRPM)/100)*100};}
 export function engineTitle(engine){const s=getSpec(engine);return s.liters.toFixed(s.liters<1?2:1)+' L · '+engine.name;}
 export function emptyMeter(){return {fuelL:0,fuelKg:0,oxygenKg:0,airKg:0,oilMl:0,seconds:0};}
 // Sea-level, warmed engine; unboosted, simplified volumetric efficiency and mixture.

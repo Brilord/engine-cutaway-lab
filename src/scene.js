@@ -18,12 +18,12 @@ export class EngineScene {
   this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.target.set(0,1,0);this.controls.minDistance=2.6;this.controls.maxDistance=45;this.controls.maxPolarAngle=Math.PI*.88;
   this.scene.add(new THREE.HemisphereLight(0xdce9ff,0x363039,2.2));
   for(const [x,y,z,c,i] of [[4,7,5,0xffffff,3],[-5,3,-3,0x8abfff,2.7],[0,4,-6,0xffb574,1.4]]){const light=new THREE.DirectionalLight(c,i);light.position.set(x,y,z);this.scene.add(light);}
-  const floor=mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x11141b,roughness:.94}),this.scene,0,-.81,0);floor.rotation.x=-Math.PI/2;
+  const floor=mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x11141b,roughness:.94}),this.scene,0,-.81,0);floor.rotation.x=-Math.PI/2;this.floor=floor;
   this.settings={rpm:0,running:true,speed:1,opacity:.19,exploded:false,autoRotate:false,combustion:false,power:null,quality:'high'};this.lastRender=0;this.angle=0;this.last=performance.now();this.lastUI=0;this.root=null;this.parts=[];
   this.resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);});this.resize.observe(host);this.renderer.setAnimationLoop(t=>this.frame(t));
  }
  setEngine(engine){
-  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;this.hybrid=null;this.turbo=null;this.turboType='none';this.systems=null;this.rotary=null;
+  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;this.floor.visible=!engine.radial;this.hybrid=null;this.turbo=null;this.turboType='none';this.systems=null;this.rotary=null;
   const cs=cylinders(engine), span=Math.max(...cs.map(c=>c.x))-Math.min(...cs.map(c=>c.x));this.span=span;
   if(engine.rotary){this.rotary=buildRotary(this.root);this.systems=buildSystems(this.root,1.35,engine);this.span=2.5;this.resetCamera();return;}
   const steel=new THREE.MeshStandardMaterial({color:0xb7c5d4,metalness:.42,roughness:.24});const dark=new THREE.MeshStandardMaterial({color:0x414c5c,metalness:.78,roughness:.32});const bright=new THREE.MeshStandardMaterial({color:0xe0e7ef,metalness:.38,roughness:.22});const brass=new THREE.MeshStandardMaterial({color:0xcaa76b,metalness:.65,roughness:.3});
@@ -53,8 +53,8 @@ export class EngineScene {
  }
  setTurbo(type){if(this.turboType===type)return;if(this.turbo){this.root.remove(this.turbo.group);disposeTree(this.turbo.group);this.turbo=null;}this.turboType=type;if(type!=='none'&&this.root)this.turbo=buildTurbo(this.root,type,this.span);}
 
- resetCamera(){const s=Math.max(1,this.span||0);this.controls.target.set(this.engine?.hybrid?1.2:0,.9,0);const d=(4.1+s*.62)*Math.max(1,.85/this.camera.aspect);this.camera.position.copy(this.controls.target).add(new THREE.Vector3(d*.62,d*.40,d*.88));this.controls.update();}
- focusPiston(number=1){const p=this.parts.find(part=>part.c.number===number);if(!p)return;const target=p.group.localToWorld(new THREE.Vector3(0,1.15,0));this.controls.target.copy(target);const d=this.camera.aspect<.85?5.9:4.25;this.camera.position.copy(target).add(new THREE.Vector3(d*.32,d*.19,d));this.controls.update();}
+ resetCamera(){const s=Math.max(this.engine?.radial?3.8:1,this.span||0);this.controls.target.set(this.engine?.hybrid?1.2:0,this.engine?.radial?0:.9,0);const d=(4.1+s*.62)*Math.max(1,.85/this.camera.aspect);this.camera.position.copy(this.controls.target).add(new THREE.Vector3(d*.62,d*.40,d*.88));this.controls.update();}
+ focusPiston(number=1){const p=this.parts.find(part=>part.c.number===number);if(!p){if(this.rotary?.[number-1]){const target=this.rotary[number-1].getWorldPosition(new THREE.Vector3());this.controls.target.copy(target);this.camera.position.copy(target).add(new THREE.Vector3(3.5,1.7,3.5));this.controls.update();}return;}const target=p.group.localToWorld(new THREE.Vector3(0,1.15,0));this.controls.target.copy(target);const d=this.camera.aspect<.85?5.9:4.25;this.camera.position.copy(target).add(new THREE.Vector3(d*.32,d*.19,d));this.controls.update();}
  update(settings){Object.assign(this.settings,settings);if(this.appliedQuality!==this.settings.quality){this.appliedQuality=this.settings.quality;this.renderer.setPixelRatio(Math.min(devicePixelRatio,this.appliedQuality==='eco'?1:this.appliedQuality==='adaptive'?1.25:1.6));this.renderer.setSize(this.host.clientWidth,this.host.clientHeight,false);}if(this.glass)this.glass.opacity=this.settings.opacity;this.controls.autoRotate=this.settings.autoRotate;this.controls.autoRotateSpeed=.7;}
  step(){this.settings.running=false;this.angle=mod(this.angle+Math.PI/12,CYCLE);this.onFrame(this.angle);}
  frame(now){if(document.hidden){this.last=now;return;}const dt=Math.min(.05,Math.max(0,(now-this.last)/1000));this.last=now;const s=this.settings;if(s.running)this.angle=mod(this.angle+s.rpm/60*TAU*dt*s.speed,CYCLE);

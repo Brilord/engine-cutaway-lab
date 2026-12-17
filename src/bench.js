@@ -6,12 +6,12 @@ export const initialBench=()=>({coolant:25,oilTemp:25,exhaust:25,oilPressure:0,h
 export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
  const o=engineOutput(engine,power,rates,throttle,spec);
  const factor=clamp(1-Math.abs((tune.timing||0)-2)*.003,.8,1)*clamp(bench.health/100,.15,1)*(bench.coolant>115?.75:1)*( ['roots','screw','centrifugal'].includes(type)?.89:1);
- const kw=o.kw*factor;return {...o,kw,hp:kw/.745699872,torque:power.rpm>0?kw*9550/power.rpm:0};
+ const compressionFactor=clamp(1+(spec.compression-10)*.012,.85,1.12);const kw=o.kw*factor*compressionFactor;return {...o,kw,hp:kw/.745699872,torque:power.rpm>0?kw*1000/(power.rpm*Math.PI/30):0};
 }
 export function dynamics(spec,output,bench,tune){return {torque:Math.max(output.torque,spec.liters*32),friction:spec.liters*(2+bench.oilTemp*.008),brake:spec.liters*160*tune.brake,inertia:.045+spec.liters*.09};}
 export function advanceBench(s,p,r,o,spec,t,dt){
  dt=clamp(dt,0,.25);const running=p.combustion,spin=clamp(p.rpm/spec.maxRPM,0,1),heat=running?r.thermalKW*.27:0;
- const capacity=12+spec.liters*12,fan=clamp(t.cooling,0,1),radiator=(s.coolant-25)*(.025+fan*.075)*spec.liters*(s.coolant>75?1:.20);
+ const capacity=12+spec.liters*12,fan=clamp(t.cooling,0,1),radiator=(s.coolant-25)*(.06+fan*.24)*spec.liters*(s.coolant>75?1:.20);
  const coolant=clamp(s.coolant+(heat-radiator)/capacity*dt,25,230),oilTemp=clamp(s.oilTemp+((coolant+10*spin)-s.oilTemp)*dt/28,25,250);
  const oilPressure=p.rpm>0?clamp((1+spin*5)*clamp(1.4-oilTemp/170,.25,1.3)*clamp(t.oilLevel/35,0,1),0,7):0;
  const exhaustTarget=running?180+spin*450+Math.min(250,r.thermalKW/spec.liters):25;
@@ -22,5 +22,5 @@ export function advanceBench(s,p,r,o,spec,t,dt){
 export function dynoSweep(engine,type,limit,tune,bench){
  const spec=getSpec(engine),points=[];for(let rpm=800;rpm<=spec.maxRPM;rpm+=Math.max(100,Math.floor((spec.maxRPM-800)/20/100)*100)){
  const p={rpm,combustion:true,engineKW:42};let turbo=initialTurbo();for(let i=0;i<30;i++)turbo=advanceTurbo(turbo,p,1,spec,type,limit,.25);
- const r=consumption(engine,p,1,.001,turbo.boost*(tune.intercooler?1:.88),tune);const o=tunedOutput(engine,p,r,1,spec,tune,bench,type);points.push({rpm,hp:o.hp,torque:o.torque,boost:turbo.boost});}return points;
+ const r=consumption(engine,p,1,engine.twoStroke ? .02 : .001,turbo.boost*(tune.intercooler?1:.88),tune);const o=tunedOutput(engine,p,r,1,spec,tune,bench,type);points.push({rpm,hp:o.hp,torque:o.torque,boost:turbo.boost});}return points;
 }

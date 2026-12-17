@@ -1,4 +1,5 @@
 // Vehicle model composes transmission kinematics and longitudinal mechanics.
+import {transmissionProfile} from './transmissionPresets.js';
 import {DEFAULT_HYBRID} from './hybridPresets.js';
 import {clamp,GRAVITY,rpmToOmega} from './physicsMath.js';
 import {GEARS,wheelRPM,gearRatio,shaftRPM,selectGear,planTransmission,coupledRPM} from './transmission.js';
@@ -9,7 +10,8 @@ export function vehicleSpec(spec,hybrid=false){
  // Generic light motorcycle / passenger car / heavy vehicle equivalents, not OEM data.
  const heavy=spec.liters>8,mass=spec.liters<.5?260:heavy?clamp(spec.liters*850,7000,26000):clamp(1050+spec.liters*170,1100,2600),radius=heavy?.52:.32;
  const p=hybrid?(spec.hybridProfile||DEFAULT_HYBRID):null;
- return {mass:p?.mass??mass,radius:p?.radius??radius,finalDrive:3.6*clamp(spec.maxRPM/6500,.15,1.5)*(radius/.32),hybrid,motorRatio:p?.motorRatio??8.5,motorMaxRPM:p?.motorMaxRPM??10500,motorNm:p?.motorNm??210,cdA:p?.cdA??(heavy?4.8:spec.liters<.5?.48:.67),crr:.012,efficiency:.88};
+ const transmission=transmissionProfile(spec,p?.radius??radius,p);
+ return {mass:p?.mass??mass,radius:p?.radius??radius,finalDrive:transmission.finalDrive,gears:transmission.ratios,transmission,hybrid,motorRatio:p?.motorRatio??8.5,motorMaxRPM:p?.motorMaxRPM??10500,motorNm:p?.motorNm??210,cdA:p?.cdA??(heavy?4.8:spec.liters<.5?.48:.67),crr:.012,efficiency:.88};
 }
 export function advanceVehicle(s,c,dt){
  dt=clamp(dt,0,.1);

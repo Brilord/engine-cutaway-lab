@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {getSpec,customSpec} from './consumption.js';
+import {vehicleSpec} from './vehicle.js';
 import {DEFAULT_HYBRID} from './hybridPresets.js';
 import {TURBO_TYPES} from './turbo.js';
 import {useMomentaryPedal} from './useMomentaryPedal.js';
@@ -29,7 +30,7 @@ export function Accelerator({value,onChange,onRelease,disabled,compact=false}){
   </button>
  </div>;
 }
-export function SpecPanel({engine}){const s=getSpec(engine);return <div className="specGrid"><div><small>DISPLACEMENT</small><b>{Math.round(s.cc).toLocaleString()} cc</b></div><div><small>CYLINDERS / FUEL</small><b>{s.cylinders} {s.rotary?'rotors':''} · {s.fuel}</b></div><div><small>BORE × STROKE</small><b>{s.rotary?'Rotary chambers':s.bore+' × '+s.stroke+' mm'}</b></div><div><small>COMPRESSION</small><b>{s.compression}:1</b></div><div><small>IGNITION</small><b>{s.ignition}</b></div><div><small>REV CEILING</small><b>{fmt(s.maxRPM)} RPM</b></div>{s.hybridProfile&&<><div><small>BATTERY</small><b>{s.hybridProfile.batteryKWh} kWh</b></div><div><small>ELECTRIC MOTOR</small><b>{s.hybridProfile.motorKW} kW</b></div><div><small>GENERATOR</small><b>{s.hybridProfile.generatorKW} kW</b></div><div><small>MOTOR TORQUE</small><b>{s.hybridProfile.motorNm} Nm</b></div></>}</div>;}
+export function SpecPanel({engine}){const s=getSpec(engine),v=vehicleSpec(s,engine.hybrid);return <div className="specGrid"><div><small>DISPLACEMENT</small><b>{Math.round(s.cc).toLocaleString()} cc</b></div><div><small>CYLINDERS / FUEL</small><b>{s.cylinders} {s.rotary?'rotors':''} · {s.fuel}</b></div><div><small>BORE × STROKE</small><b>{s.rotary?'Rotary chambers':s.bore+' × '+s.stroke+' mm'}</b></div><div><small>COMPRESSION</small><b>{s.compression}:1</b></div><div><small>IGNITION</small><b>{s.ignition}</b></div><div><small>REV CEILING</small><b>{fmt(s.maxRPM)} RPM</b></div><div><small>TRANSMISSION</small><b>{v.transmission.label}</b></div><div><small>{engine.hybrid?'REDUCTION':'FINAL DRIVE'}</small><b>{v.finalDrive.toFixed(2)}:1</b></div>{s.hybridProfile&&<><div><small>BATTERY</small><b>{s.hybridProfile.batteryKWh} kWh</b></div><div><small>ELECTRIC MOTOR</small><b>{s.hybridProfile.motorKW} kW</b></div><div><small>GENERATOR</small><b>{s.hybridProfile.generatorKW} kW</b></div><div><small>MOTOR TORQUE</small><b>{s.hybridProfile.motorNm} Nm</b></div></>}</div>;}
 export function FuelPanel({rates,meter,onReset,compact=false}){
  const r=rates,m=meter;const rate=n=>n.toFixed(2);
  return <div className={'fuelPanel '+(compact?'fuelCompact':'')}><div className="fuelGrid">

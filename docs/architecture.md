@@ -16,3 +16,7 @@ Internal road velocity m/s; distance m; torque Nm; angular speed rad/s (RPM at i
 ## Tests
 
 Run npm test for model and architecture checks, npm run build for the production bundle, and the browser smoke script after installing Playwright. CI runs desktop and Android-viewport startup/driving checks. These are engineering demonstrations; no OEM torque curves, converter maps, hydraulic brake hardware, tire-slip model, or road-test calibration is included. Approximate converter RPM is a bounded target, not a fully coupled clutch torque solver. Generic vehicle parameters are explicitly assumed.
+
+## Engine-specific transmission profiles
+
+`transmissionPresets.js` owns representative ratio sets, application-dependent RPM thresholds, shift durations and top-gear design speed. `vehicleSpec` resolves the selected engine's profile and computes a fixed final drive from redline and wheel circumference. `transmission.js` uses that profile for all gear kinematics. The UI reads the same data through `TransmissionPanel`; no separate display-only ratios. Hybrids use motor reduction; marine and radial engines use fixed shaft reduction and virtual bench speed. Design speed is not a guaranteed maximum road speed.

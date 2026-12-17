@@ -29,7 +29,7 @@ test('wheel torque is not multiplied by accelerator twice',()=>{
 });
 test('gear decisions have hysteresis, cooldown and no immediate reversal',()=>{
  const spec=getSpec(i4),v=vehicleSpec(spec);
- for(const throttle of [0,.25,.5,.75,1])for(let g=1;g<=6;g++)for(let speed=1;speed<80;speed+=.5){
+ for(const throttle of [0,.25,.5,.75,1])for(let g=1;g<=v.gears.length;g++)for(let speed=1;speed<80;speed+=.5){
   const s={...initialVehicle(),speed,gear:g};const n=selectGear(s,v,spec,throttle);
   if(n!==g){const tx=planTransmission(s,v,spec,throttle,'D',.01);assert.equal(tx.gear,n);assert.ok(tx.shiftCooldown>0);assert.equal(selectGear({...s,...tx},v,spec,throttle),n);assert.notEqual(selectGear({...s,gear:n,shiftTime:0,shiftCooldown:0},v,spec,throttle),g);}
  }

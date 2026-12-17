@@ -5,7 +5,7 @@ export const ROADS={flat:{name:'Dry highway',grade:0,mu:.9},hill:{name:'Uphill 8
 const rad=rpm=>rpm*Math.PI/30;
 const rpm=w=>w*30/Math.PI;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-const towardZero=(x,amount)=>Math.sign(x)*Math.max(0,Math.abs(x)-amount);
+const towardZero=(x,amount)=>Math.abs(x)<=amount?0:Math.sign(x)*(Math.abs(x)-amount);
 export const engagement=pedal=>{const x=clamp((.78-pedal)/.62,0,1);return x*x*(3-2*x);};
 export function initialDrive(){return {w:rad(CAR.idle),v:0,distance:0,gear:0,stalled:false,temp:25,accel:0,torque:0,slip:0,power:0,locked:false,elapsed:0};}
 export function restart(s,pedal){return s.gear===0||pedal>.85?{...s,w:rad(CAR.idle),stalled:false}:s;}

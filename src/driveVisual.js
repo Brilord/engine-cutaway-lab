@@ -11,7 +11,7 @@ export class DriveVisual{
  constructor(host){
   this.host=host;this.renderer=new THREE.WebGLRenderer({antialias:!matchMedia('(pointer:coarse)').matches,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.25:1.7));this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;host.appendChild(this.renderer.domElement);this.renderer.domElement.style.touchAction='none';
   this.road=new THREE.Scene();this.road.background=new THREE.Color(0x819db6);this.road.fog=new THREE.Fog(0x819db6,45,180);light(this.road);
-  this.roadCam=new THREE.PerspectiveCamera(62,1,.1,230);this.roadCam.position.set(0,1.72,3);
+  this.roadCam=new THREE.PerspectiveCamera(62,1,.1,230);this.roadCam.position.set(1.7,1.72,3);
   this.roadWorld=new THREE.Group();this.road.add(this.roadWorld);
   const asphalt=material(0x333b42),grass=material(0x47644c),white=material(0xe7ebea),yellow=material(0xffc65a);
   box(this.roadWorld,grass,0,-.18,-65,240,.25,290);
@@ -33,7 +33,7 @@ export class DriveVisual{
   const cover=new THREE.MeshStandardMaterial({color:0x91b7d8,transparent:true,opacity:.10,depthWrite:false,side:THREE.DoubleSide});
   const shell=mesh(this.clutch,new THREE.CylinderGeometry(1.04,1.04,1.15,40,1,true),cover,-.45);shell.rotation.z=Math.PI/2;
   this.clutch.add(new THREE.GridHelper(20,20,0x3b4654,0x29323e)).children.at(-1).position.y=-1.2;
-  this.last=0;this.a=0;this.b=0;this.mode='road';
+  this.last=0;this.a=0;this.b=0;this.mode='road';this.orbit.enabled=false;
   this.resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);for(const c of [this.roadCam,this.clutchCam]){c.aspect=w/h;c.updateProjectionMatrix();}});this.resize.observe(host);
  }
  draw(t,mode,s,control,quality){
@@ -46,7 +46,7 @@ export class DriveVisual{
    this.orbit.update();this.renderer.render(this.clutch,this.clutchCam);return;
   }
   const grade=(ROADS[control.road]||ROADS.flat).grade,wet=control.road==='wet';
-  this.roadWorld.rotation.x=Math.atan(grade);this.roadCam.lookAt(0,1.7+grade*25,-25);this.asphalt.color.set(wet?0x232f39:0x333b42);this.asphalt.roughness=wet?.30:.85;
+  this.roadWorld.rotation.x=Math.atan(grade);this.roadCam.lookAt(1.7,1.7+grade*25,-25);this.asphalt.color.set(wet?0x232f39:0x333b42);this.asphalt.roughness=wet?.30:.85;
   const wrap=(x,m)=>((x%m)+m)%m,span=192,offset=wrap(s.distance,span);
   for(let i=0;i<24;i++){const z=-wrap(i*8-offset,span)+5;this.dummy.position.set(0,.027,z);this.dummy.updateMatrix();this.line.setMatrixAt(i,this.dummy.matrix);for(let j=0;j<2;j++){const k=i*2+j,sign=j?1:-1;this.dummy.position.set(sign*5,.45,z);this.dummy.updateMatrix();this.posts.setMatrixAt(k,this.dummy.matrix);this.dummy.position.set(sign*(10+(i%4)*2),2,z-2);this.dummy.updateMatrix();this.trees.setMatrixAt(k,this.dummy.matrix);}}
   for(const inst of [this.line,this.posts,this.trees]){inst.instanceMatrix.needsUpdate=true;inst.frustumCulled=false;}

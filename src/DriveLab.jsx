@@ -22,8 +22,8 @@ export function DriveLab(){
    if(!document.hidden&&t-lastDraw>=(l.quality==='eco'?32:15)){lastDraw=t;visual.current?.draw(t,l.view,s,c,l.quality);}
    raf=requestAnimationFrame(tick);
   }
-  function keyboard(e){if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))return;const key=e.key.toLowerCase();if(!['w','s','c'].includes(key))return;e.preventDefault();keys.current[key]=e.type==='keydown';}
-  function clear(){keys.current={};setHeld({});}
+  function keyboard(e){if(e.type==='keydown'&&/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))return;const key=e.key.toLowerCase();if(!['w','s','c'].includes(key))return;e.preventDefault();keys.current[key]=e.type==='keydown';}
+  function clear(){keys.current={};setHeld({});if(document.hidden)audio.current?.setVolume(0);}
   window.addEventListener('keydown',keyboard);window.addEventListener('keyup',keyboard);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
   raf=requestAnimationFrame(tick);
   return()=>{cancelAnimationFrame(raf);window.removeEventListener('keydown',keyboard);window.removeEventListener('keyup',keyboard);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);visual.current?.dispose();audio.current?.dispose();};

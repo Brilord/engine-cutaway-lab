@@ -30,7 +30,7 @@ function stepOnce(s,c,dt){
  // Neutral free-rev fueling follows the governor, rather than reporting full load at the setpoint.
  const target=acceleratorTarget(throttle,revCeiling,false,spec.maxRPM);
  const fueling=selector!=='D'&&!c.engine.hybrid?throttle*clamp((target-power.rpm)/Math.max(100,target*.055),0,1):throttle;
- let rates=fuelRates(c,power,turbo,fueling),output=tunedOutput(c.engine,power,rates,fueling,spec,s.bench,c.turboType);
+ let rates=fuelRates(c,power,turbo,fueling),output=tunedOutput(c.engine,power,rates,fueling,spec,c.tune,s.bench,c.turboType);
  if(c.engine.hybrid){
   const motorLimit=selector==='D'?Math.min(motorDemand??0,48):undefined;
   const electric=hybridPower(s.power,{...command,generatorLimit:output.availableKW,motorDemand:motorLimit},power,hybridLoad,dt,power.wantsEngine);
@@ -40,7 +40,7 @@ function stepOnce(s,c,dt){
  if(c.engine.hybrid){
   const actualMotorKW=selector==='D'?vehicle.wheelKW/v.efficiency:undefined;
   const electric=hybridPower(s.power,{...command,generatorLimit:output.availableKW,actualMotorKW,motorShaftRPM:selector==='D'?vehicle.shaftRPM:undefined},power,hybridLoad,dt,power.wantsEngine);
-  power={...power,...electric};output=tunedOutput(c.engine,power,rates,fueling,spec,s.bench,c.turboType);
+  power={...power,...electric};output=tunedOutput(c.engine,power,rates,fueling,spec,c.tune,s.bench,c.turboType);
  }
  const bench=advanceBench(s.bench,power,rates,output,spec,{...c.tune,brake:selector==='D'?0:c.tune.brake},dt);
  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt)};

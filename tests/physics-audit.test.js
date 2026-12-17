@@ -71,3 +71,5 @@ test('fixed step simulation is insensitive to normal timer partitioning',()=>{
 test('two-stroke oil consumption follows declared two-percent ratio',()=>{
  const e=ENGINES.find(e=>e.twoStroke),s=run(initialSimulation(e),config(e,{selector:'N'}),2);assert.ok(s.rates.fuelLph>0);approx(s.rates.oilMlph,s.rates.fuelLph*20);
 });
+
+test('startup and cranking snapshots contain no nonfinite power or thermal readings',()=>{const c=config();let s=initialSimulation(i4);for(let i=0;i<100;i++){s=stepSimulation(s,c,.01);for(const section of [s.power,s.output,s.bench,s.vehicle,s.rates])for(const [key,value] of Object.entries(section))if(typeof value==='number')assert.ok(Number.isFinite(value),key+' must be finite during startup');}});

@@ -39,7 +39,7 @@ export class EngineScene {
    const rod=bar(group,new THREE.Vector3(),new THREE.Vector3(0,1,0),.085,steel);const rodCore=bar(group,new THREE.Vector3(),new THREE.Vector3(0,1,0),.042,dark);const smallEnd=axial(group,.125,.2,dark,0,1,0);
    const crank=new THREE.Group();group.add(crank);for(const x of [-.20,.20]){axial(crank,.33,.105,dark,x,-.08,0);mesh(new THREE.BoxGeometry(.12,.45,.22),steel,crank,x,.13,0);}axial(crank,.12,.44,bright,0,R,0);const bigEnd=axial(crank,.19,.22,dark,0,R,0);
    const chamberMat=new THREE.MeshBasicMaterial({color:0xff8b35,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide});const chamber=mesh(new THREE.CylinderGeometry(.369,.369,1,40),chamberMat,group,0,2,0);chamber.renderOrder=1;
-   const spark=mesh(new THREE.SphereGeometry(.095,16,12),new THREE.MeshBasicMaterial({color:0xffd07a,transparent:true,opacity:0,depthWrite:false}),group,0,2.29,0);
+   const diesel=engine.id.startsWith('diesel');const spark=mesh(diesel?new THREE.ConeGeometry(.19,.29,18):new THREE.SphereGeometry(.095,16,12),new THREE.MeshBasicMaterial({color:diesel?0xffba66:0xffd07a,transparent:true,opacity:0,depthWrite:false}),group,0,diesel?2.15:2.29,0);if(diesel)mesh(new THREE.CylinderGeometry(.045,.075,.30,16),brass,group,0,2.48,0);
    const valves=[-.22,.22].map((z,i)=>{const valve=new THREE.Group();valve.position.set(0,2.32,z);group.add(valve);mesh(new THREE.CylinderGeometry(.035,.035,.48,16),steel,valve,0,.22,0);mesh(new THREE.CylinderGeometry(.105,.105,.045,24),i===0?bright:brass,valve,0,0,0);return valve;});
    this.parts.push({c,group,housing,piston,rod,rodCore,smallEnd,crank,chamber,spark,valves});
   }

@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/native.yml'
+      - 'src/**'
+      - 'package.json'
+      - 'public/**'
+      - 'scripts/**'
   workflow_dispatch:
 permissions:
   contents: read

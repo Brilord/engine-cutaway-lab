@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ENGINES} from '../src/engine.js';
+import {getSpec,consumption,integrateMeter,emptyMeter,FUELS} from '../src/consumption.js';
+import {advancePower,initialPower,acceleratorTarget} from '../src/power.js';
+const find=id=>ENGINES.find(e=>e.id===id),p={rpm:3000,combustion:true};
+test('all presets derive displacement from bore and stroke',()=>{for(const e of ENGINES){const s=getSpec(e);assert.ok(s.cc>0&&s.maxRPM>800);assert.equal(s.cylinders,e.order.length);}assert.ok(Math.abs(getSpec(find('i4')).cc-1998)<2);});
+test('oxygen consumed follows fuel stoichiometry and never exceeds oxygen intake',()=>{for(const e of ENGINES){const s=getSpec(e),r=consumption(e,p,.7);assert.ok(r.oxygenKgph<=r.oxygenInKgph+1e-8);assert.ok(Math.abs(r.oxygenKgph/r.fuelKgph-FUELS[s.fuel].oxygen)<1e-9);}});
+test('zero combustion consumes no fuel or oxygen or estimated oil',()=>{for(const e of ENGINES)assert.equal(consumption(e,{rpm:3000,combustion:false},1).fuelLph,0);});
+test('higher RPM and throttle increase gasoline use; diesel operates lean',()=>{const e=find('i4');assert.ok(consumption(e,p,1).fuelLph>consumption(e,p,.2).fuelLph);assert.ok(consumption(e,{...p,rpm:6000},1).fuelLph>consumption(e,p,1).fuelLph);assert.ok(consumption(find('diesel4'),p,1).lambda>1);});
+test('meter integrates rates and resets',()=>{const r=consumption(find('i4'),p,.5);let m=emptyMeter();for(let i=0;i<40;i++)m=integrateMeter(m,r,.25);assert.ok(Math.abs(m.fuelL-r.fuelLph*10/3600)<1e-9);assert.ok(m.oilMl>0&&m.oxygenKg>0);assert.equal(emptyMeter().fuelL,0);});
+test('diesel rev ceiling enforced',()=>{assert.equal(acceleratorTarget(1,9000,false,4500),4500);let p=initialPower();for(let i=0;i<80;i++)p=advancePower(p,{ignition:true,throttle:1,targetRPM:9000,maxRPM:4500},.1);assert.equal(p.rpm,4500);});

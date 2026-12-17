@@ -3,8 +3,8 @@
 export const BATTERY_KWH=1.5;
 export const IDLE_RPM=800;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-export function acceleratorTarget(throttle,ceiling,hybrid=false){
- const cap=clamp(ceiling,IDLE_RPM,hybrid?6500:9000);
+export function acceleratorTarget(throttle,ceiling,hybrid=false,maxRPM=hybrid?6500:9000){
+ const cap=clamp(ceiling,IDLE_RPM,maxRPM);
  return IDLE_RPM+(cap-IDLE_RPM)*Math.pow(clamp(throttle,0,1),1.35);
 }
 export const HYBRID_MODES=['auto','ev','charge'];
@@ -12,7 +12,7 @@ export function initialPower(){return {rpm:0,phase:'off',soc:65,motorRPM:0,engin
 export function advancePower(s,c,dt){
  dt=clamp(dt,0,.25);
  const hybrid=!!c.hybrid,ignition=!!c.ignition,throttle=clamp(c.throttle??1,0,1),load=clamp(Math.max(c.load||0,hybrid?(c.throttle??0):0),0,1),mode=c.mode||'auto';
- const targetRPM=acceleratorTarget(throttle,c.targetRPM||IDLE_RPM,hybrid);
+ const targetRPM=acceleratorTarget(throttle,c.targetRPM||IDLE_RPM,hybrid,c.maxRPM??(hybrid?6500:9000));
  // Auto uses hysteresis so the engine does not chatter near the thresholds.
  const wantsEngine=ignition&&(!hybrid||mode==='charge'||(mode==='auto'&&(load>=.62||s.soc<=30||(s.wantsEngine&&(load>.28||s.soc<45)))));
  const canCrank=!hybrid||s.soc>1;

@@ -24,13 +24,13 @@ export function emptyMeter(){return {fuelL:0,fuelKg:0,oxygenKg:0,airKg:0,oilMl:0
 // Lubricant loss is a configurable demonstration ratio, not a prediction of wear.
 export function consumption(engine,power,throttle,oilRatio=.001,boost=0,tune={}){
  const spec=getSpec(engine),fuel=FUELS[spec.fuel],rpm=Math.max(0,power.rpm||0),t=Math.max(0,Math.min(1,throttle||0));
- if(!power.combustion||rpm===0)return {fuelLph:0,fuelKgph:0,oxygenKgph:0,airKgph:0,oilMlph:0,oxygenInKgph:0,lambda:0,thermalKW:0,co2Kgph:0,afr:0};
+ if(!power.combustion||power.fuelCut||rpm===0)return {fuelLph:0,fuelKgph:0,oxygenKgph:0,airKgph:0,oilMlph:0,oxygenInKgph:0,lambda:0,thermalKW:0,co2Kgph:0,afr:0};
  const load=engine.hybrid?Math.max(t,Math.min(1,(power.engineKW||0)/45)):t;
  const diesel=spec.fuel==='Diesel',fill=diesel?.82+.08*load:.16+.74*load;
  const lambda=spec.fuel==='Hydrogen'?2.4-.9*load:diesel?5-3.55*load:Math.max(1,1.02-.02*load+(tune.mixture||0));
  const airKgph=spec.liters*.001*rpm/(engine.twoStroke||engine.rotary?1:2)*60*1.184*fill*densityMultiplier(boost)*(1+Math.max(-.08,Math.min(.08,(tune.valveTiming||0)/150)));
  const fuelKgph=airKgph/(fuel.oxygen/.232*lambda);
  const fuelLph=fuelKgph/fuel.density,oxygenKgph=fuelKgph*fuel.oxygen;
- return {fuelLph,fuelKgph,oxygenKgph,airKgph,oilMlph:fuelLph*1000*Math.max(0,Math.min(.01,oilRatio)),oxygenInKgph:airKgph*.232,lambda,thermalKW:fuelKgph*fuel.lhv/3.6,co2Kgph:fuelKgph*({Gasoline:3.08,Diesel:3.1,Ethanol:1.91,LPG:2.99,Hydrogen:0}[spec.fuel]),afr:airKgph/Math.max(.000001,fuelKgph)};
+ return {fuelLph,fuelKgph,oxygenKgph,airKgph,oilMlph:fuelLph*1000*Math.max(0,Math.min(.03,oilRatio)),oxygenInKgph:airKgph*.232,lambda,thermalKW:fuelKgph*fuel.lhv/3.6,co2Kgph:fuelKgph*({Gasoline:3.08,Diesel:3.1,Ethanol:1.91,LPG:2.99,Hydrogen:0}[spec.fuel]),afr:airKgph/Math.max(.000001,fuelKgph)};
 }
 export function integrateMeter(m,r,dt){const h=Math.max(0,Math.min(.25,dt))/3600;return {fuelL:m.fuelL+r.fuelLph*h,fuelKg:m.fuelKg+r.fuelKgph*h,oxygenKg:m.oxygenKg+r.oxygenKgph*h,airKg:m.airKg+r.airKgph*h,oilMl:m.oilMl+r.oilMlph*h,seconds:m.seconds+h*3600};}

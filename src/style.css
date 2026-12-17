@@ -71,3 +71,5 @@
 @media(max-width:900px) and (max-height:560px),(pointer:coarse) and (orientation:landscape) and (max-height:600px){
  .engineApp .taskbar{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto auto}.engineApp .taskbar .compactDrive{grid-column:1/-1;grid-template-columns:1fr 1fr 1.6fr}.engineApp .taskbar .compactDrive .gearSelector button,.engineApp .taskbar .compactDrive .brakePedal,.engineApp .taskbar .compactDrive .acceleratorPedal{min-height:38px}.engineApp[data-tab="drive"] .mobileConsole{max-height:none}
 }
+
+/* Clear partial brake feedback. */ .brakePedal.pressed i{transition:none}.drivePanel .consoleMetrics b{font-variant-numeric:tabular-nums}

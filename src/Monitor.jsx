@@ -7,7 +7,7 @@ export function Monitor({power,rates,meter,throttle,history=[],bench={},output,t
  const r=rates,m=meter,fmt=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—',rpm=Math.round(power.rpm);
  const hpMax=Math.max(1,...history.map(s=>s.hp||0));const fuelMax=Math.max(1,...history.map(s=>s.fuel)),oxygenMax=Math.max(1,...history.map(s=>s.oxygen));
  return <div className={'monitorPanel '+(compact?'monitorCompact':'')}>
- <div className="monitorTop"><span className={paused?'monitorPaused':'monitorLive'}><i/>{paused?'PAUSED':power.combustion?'LIVE · COMBUSTION':power.phase==='off'?'LIVE · OFF':'LIVE · '+power.phase.toUpperCase()}</span><span>{Math.floor(m.seconds)} s</span><button onClick={onReset}>Reset totals</button></div>
+ <div className="monitorTop"><span className={paused?'monitorPaused':'monitorLive'}><i/>{paused?'PAUSED':power.fuelCut?'LIVE · FUEL CUT':power.combustion?'LIVE · COMBUSTION':power.phase==='off'?'LIVE · OFF':'LIVE · '+power.phase.toUpperCase()}</span><span>{Math.floor(m.seconds)} s</span><button onClick={onReset}>Reset totals</button></div>
  <div className="monitorPerformance"><div><small>HORSEPOWER</small><b>{fmt(output.hp)} <em>hp</em></b><span>{fmt(output.kw)} kW</span></div><div><small>TORQUE</small><b>{fmt(output.torque)} <em>Nm</em></b><span>Crankshaft</span></div><div><small>BOOST</small><b>{fmt(turbo.boost,2)} <em>bar</em></b><span>{turboType==='none'?'NA':Math.round(turbo.shaftRPM/1000)+'k rpm turbo'}</span></div></div><div className="monitorGrid">
  <div><small>RPM</small><b>{rpm.toLocaleString('en-US')}</b><span>Limit {spec.maxRPM.toLocaleString('en-US')}</span></div>
  <div><small>THROTTLE</small><b>{Math.round(throttle*100)}%</b><span>Accelerator</span></div>

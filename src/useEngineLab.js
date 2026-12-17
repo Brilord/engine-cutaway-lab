@@ -8,6 +8,7 @@ import {initialTurbo,TURBO_TYPES} from './turbo.js';
 import {initialSimulation,stepSimulation} from './simulation.js';
 import {initialVehicle} from './vehicle.js';
 import {addSample} from './monitor.js';
+import {startSimulationClock,bindDrivingKeys} from './runtime.js';
 
 export function useEngineLab(){
  const [id,setId]=useState('single'),[custom,setCustom]=useState(null);
@@ -33,21 +34,20 @@ export function useEngineLab(){
  function updateScene(s,c){scene.current?.update({rpm:s.power.rpm,combustion:s.power.combustion,power:s.power,turbo:s.turbo,systemState:{tune:c.tune,bench:s.bench,rpm:s.power.rpm}});}
  useEffect(()=>{
   try{scene.current=new EngineScene(mount.current,setAngle,setError);}catch(e){console.error(e);setError('3D rendering unavailable. Engine telemetry is still functional.');}
-  audio.current=new EngineAudio();let last=performance.now();
-  const timer=setInterval(()=>{
-   const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;const c=latest.current;if(document.hidden||c.paused)return;
-   const s=stepSimulation(simulation.current,c,dt);simulation.current=s;
-   if(now-publishAt.current>=80){publishAt.current=now;setSnapshot(s);}
-   if(now-sampleAt.current>=500){sampleAt.current=now;historyRef.current=addSample(historyRef.current,s.power,{...s.rates,hp:s.output.hp,boost:s.turbo.boost,torque:s.output.torque,coolant:s.bench.coolant,oilPressure:s.bench.oilPressure,speed:s.vehicle.speed*3.6,gear:c.selector==='D'?s.vehicle.gear:0},c.throttle,s.meter.seconds);setHistory(historyRef.current);}
-   updateScene(s,c);
-   if(!scene.current){fallbackAngle.current=(fallbackAngle.current+s.power.rpm/60*Math.PI*2*dt*c.speed)%CYCLE;setAngle(fallbackAngle.current);}
-   audio.current?.update(Math.max(1,s.power.rpm),s.turbo.shaftRPM,s.turbo.boost);audio.current?.setVolume(c.sound&&s.power.combustion?c.volume:0);
-  },50);
-  function visibility(){last=performance.now();if(document.hidden){releasePedals();audio.current?.setVolume(0);}}
-  function keyDown(e){if(e.repeat||e.target.closest?.('input,button,select,textarea,[contenteditable]'))return;const c=latest.current;if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(c.ignition&&!c.paused&&c.brake<.02){c.throttle=1;setThrottle(1);}}else if(e.code==='ArrowDown'||e.code==='KeyB'){e.preventDefault();if(!c.paused){releaseThrottle();c.brake=1;setBrake(1);}}}
-  function keyUp(e){if(['Space','ArrowUp'].includes(e.code))releaseThrottle();if(['ArrowDown','KeyB'].includes(e.code))releaseBrake();}
-  document.addEventListener('visibilitychange',visibility);window.addEventListener('blur',releasePedals);window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);
-  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('blur',releasePedals);window.removeEventListener('keydown',keyDown);window.removeEventListener('keyup',keyUp);scene.current?.dispose();scene.current=null;audio.current?.dispose();audio.current=null;};
+  audio.current=new EngineAudio();
+  const stopClock=startSimulationClock({
+   getConfig:()=>latest.current,getState:()=>simulation.current,setState:s=>{simulation.current=s;},step:stepSimulation,
+   onSuspend:()=>{releasePedals();audio.current?.setVolume(0);},
+   onTick:(s,c,dt,now)=>{
+    if(now-publishAt.current>=80){publishAt.current=now;setSnapshot(s);}
+    if(now-sampleAt.current>=500){sampleAt.current=now;historyRef.current=addSample(historyRef.current,s.power,{...s.rates,hp:s.output.hp,boost:s.turbo.boost,torque:s.output.torque,coolant:s.bench.coolant,oilPressure:s.bench.oilPressure,speed:s.vehicle.speed*3.6,gear:c.selector==='D'?s.vehicle.gear:0,wheelKW:s.vehicle.wheelKW},c.throttle,s.meter.seconds);setHistory(historyRef.current);}
+    updateScene(s,c);
+    if(!scene.current){fallbackAngle.current=(fallbackAngle.current+s.power.rpm/60*Math.PI*2*dt*c.speed)%CYCLE;setAngle(fallbackAngle.current);}
+    audio.current?.update(Math.max(1,s.power.rpm),s.turbo.shaftRPM,s.turbo.boost);audio.current?.setVolume(c.sound&&s.power.combustion?c.volume:0);
+   }
+  });
+  const stopKeys=bindDrivingKeys({getConfig:()=>latest.current,accelerate:v=>{latest.current.throttle=v;setThrottle(v);},brake:v=>{releaseThrottle();latest.current.brake=v;setBrake(v);},releaseThrottle,releaseBrake,releaseAll:releasePedals});
+  return()=>{stopClock();stopKeys();scene.current?.dispose();scene.current=null;audio.current?.dispose();audio.current=null;};
  },[releasePedals,releaseThrottle,releaseBrake]);
  useEffect(()=>{
   releasePedals();simulation.current=initialSimulation(engine);publish();historyRef.current=[];setHistory([]);sampleAt.current=0;setAngle(0);fallbackAngle.current=0;setFocus(1);
@@ -64,7 +64,7 @@ export function useEngineLab(){
  function togglePause(){releasePedals();setPaused(v=>!v);}
  function step(){releasePedals();setPaused(true);if(scene.current&&!error)scene.current.step();else{fallbackAngle.current=(fallbackAngle.current+Math.PI/12)%CYCLE;setAngle(fallbackAngle.current);}}
  function resetBattery(){const s=simulation.current;simulation.current={...s,power:{...s.power,soc:65}};publish();}
- function selectTab(t){releasePedals();setTab(current=>current===t?'home':t);}
+ function selectTab(t){setTab(current=>current===t?'home':t);}
  const rpm=Math.round(power.rpm),states=cylinders(engine).map(c=>({...c,...cylinderState(angle,c)})),active=states.find(s=>s.number===focus)||states[0],crankDegrees=Math.floor(angle*180/Math.PI)%(engine.twoStroke?360:720);
  return {id,setId,custom,setCustom,engine,spec,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune,setTune,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,changeBrake,releaseBrake,changeSelector,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
 }

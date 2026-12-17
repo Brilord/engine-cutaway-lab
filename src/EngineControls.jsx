@@ -1,6 +1,7 @@
 import React,{useRef,useState} from 'react';
 import {getSpec,customSpec} from './consumption.js';
 import {TURBO_TYPES} from './turbo.js';
+import {useMomentaryPedal} from './useMomentaryPedal.js';
 export const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
 export function Gauge({rpm,maxRPM=9000}){const a=(-135+Math.min(1,rpm/maxRPM)*270)*Math.PI/180;return <svg className="gauge" viewBox="0 0 180 155" aria-label={rpm+' RPM'}><path d="M 38 117 A 74 74 0 1 1 142 117" fill="none" stroke="#303945" strokeWidth="4"/>{Array.from({length:37},(_,i)=>{const t=(-135+i*7.5)*Math.PI/180;const p=r=>[90+Math.sin(t)*r,79-Math.cos(t)*r];const [x,y]=p(i%4===0?58:65),[x2,y2]=p(72);const [tx,ty]=p(48);return <g key={i}><line x1={x} y1={y} x2={x2} y2={y2} stroke={i>=30?'#f28148':i%4===0?'#e0e5ec':'#65707e'} strokeWidth={i%4===0?2:1}/>{i%4===0&&<text x={tx} y={ty+3} textAnchor="middle" fill="#c8d0d9" fontSize="10">{Math.round(i/36*maxRPM/100)/10}</text>}</g>})}<line x1="90" y1="79" x2={90+Math.sin(a)*59} y2={79-Math.cos(a)*59} stroke="#ff9148" strokeWidth="3.5" strokeLinecap="round"/><circle cx="90" cy="79" r="5" fill="#ff9148"/><text x="90" y="111" textAnchor="middle" fill="#a7b0bd" fontSize="9" letterSpacing="2">RPM</text><text x="90" y="133" textAnchor="middle" fill="white" fontSize="21" fontWeight="600">{fmt(rpm)}</text></svg>}
 
@@ -18,15 +19,12 @@ export function HybridPanel({power,mode,setMode,load,setLoad,resetBattery}){
  <p className="description">{mode==='auto'?'Auto stops the engine under light demand and restarts for high demand or low charge.':mode==='ev'?'Battery powers the separate motor; the combustion engine stays off.':'Engine drives the generator to replenish the battery.'} Accelerator temporarily raises electrical demand above this setting. Drive mode uses the separate electric motor; neutral retains the engine bench.</p></div>;
 }
 export function Accelerator({value,onChange,onRelease,disabled,compact=false}){
- const pointer=useRef(null);
- function end(e){if(pointer.current!==e.pointerId)return;pointer.current=null;onRelease();}
- function start(e){if(disabled||pointer.current!==null||e.button!==0)return;e.preventDefault();pointer.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);onChange(1);}
- function drag(e){if(pointer.current!==e.pointerId)return;const b=e.currentTarget.getBoundingClientRect();if(Math.abs(e.movementX)+Math.abs(e.movementY)>0)onChange(Math.max(0,Math.min(1,(b.bottom-e.clientY)/Math.max(1,b.height))));}
+ const handlers=useMomentaryPedal({value,onChange,onRelease,disabled});
  return <div className={'accelerator '+(compact?'compact':'')}>
   {!compact&&<div className="label"><span>Accelerator pedal</span><b>{Math.round(value*100)}%</b></div>}
   {!compact&&<input aria-label="Momentary accelerator position" type="range" min="0" max="1" step=".01" value={value} disabled={disabled} onChange={e=>onChange(+e.target.value)} onPointerUp={onRelease} onPointerCancel={onRelease} onKeyUp={onRelease} onBlur={onRelease}/>}
-  <button type="button" className={'acceleratorPedal '+(value>0?'pressed':'')} disabled={disabled} aria-label="Hold accelerator; drag vertically to adjust; release to idle" onPointerDown={start} onPointerMove={drag} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onKeyDown={e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();onChange(1);}}} onKeyUp={e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();onRelease();}}} onBlur={onRelease}>
-   <i style={{width:value*100+'%'}} aria-hidden="true"/><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3" transform="rotate(15 12 12)"/><path d="m10 7 4 1m-5 3 4 1m-5 3 4 1"/></svg><span>{disabled?'START ENGINE TO REV':compact?'HOLD TO REV':'PRESS & HOLD · DRAG FOR PARTIAL THROTTLE'}</span><b>{Math.round(value*100)}%</b>
+  <button type="button" className={'acceleratorPedal '+(value>0?'pressed':'')} disabled={disabled} aria-label="Hold accelerator; drag vertically to adjust; release to idle" {...handlers}>
+   <i style={{width:value*100+'%'}} aria-hidden="true"/><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3" transform="rotate(15 12 12)"/><path d="m10 7 4 1m-5 3 4 1m-5 3 4 1"/></svg><span>{disabled?'START ENGINE TO REV':compact?'ACCELERATOR':'HOLD · DRAG DOWN TO REDUCE'}</span><b>{Math.round(value*100)}%</b>
   </button>
  </div>;
 }

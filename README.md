@@ -63,3 +63,7 @@ Custom piston-engine bore/stroke, compression and RPM builder with local setup s
 ## v2.0.1 startup recovery
 
 Fixed the mobile Monitor missing its engineering bench state, which caused a render exception on initial load. Added a React recovery boundary, a visible loading fallback with an offline-cache refresh button, validation for saved setups, and service worker navigation/update handling. CI runs desktop and Android-viewport browser smoke checks in addition to unit tests and the production build.
+
+## v2.1 Drivetrain and architecture
+
+D is the default. P/N/D selector and two momentary pedals are visible in the mobile cockpit; P is blocked while moving. Neutral restores independent engine revving and dyno load. Space/Up accelerates and B/Down brakes on desktop. Brake overrides throttle; vehicle speed, trip distance, gear, wheel RPM and brake temperature are simulated on a flat virtual bench. Six forward gear ratios, speed/RPM-based automatic upshift and kickdown with a short shift torque reduction, simplified converter coupling, rolling/aero resistance, and service brakes. Series hybrid has a single-speed electric drive. There is no road, steering, reverse, GPS measurement, or calibrated vehicle model. Selecting a new engine resets vehicle speed. Source is split into pure simulation and vehicle modules, React lifecycle hook, desktop/mobile panels, stage, navigation and controls. CI checks pure models and browser startup/acceleration/braking.

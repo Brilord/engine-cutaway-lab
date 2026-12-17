@@ -1,6 +1,6 @@
 export const SAMPLE_LIMIT=60;
 export function addSample(history,power,rates,throttle,time){
- const sample={time,rpm:Math.max(0,power.rpm||0),hp:Math.max(0,rates.hp||0),boost:Math.max(0,rates.boost||0),fuel:Math.max(0,rates.fuelLph||0),oxygen:Math.max(0,rates.oxygenKgph||0),torque:Math.max(0,rates.torque||0),coolant:rates.coolant??25,oilPressure:rates.oilPressure??0,throttle:Math.max(0,Math.min(1,throttle||0))};
+ const sample={time,rpm:Math.max(0,power.rpm||0),hp:Math.max(0,rates.hp||0),boost:Math.max(0,rates.boost||0),fuel:Math.max(0,rates.fuelLph||0),oxygen:Math.max(0,rates.oxygenKgph||0),torque:Math.max(0,rates.torque||0),speed:Math.max(0,rates.speed||0),gear:rates.gear||0,coolant:rates.coolant??25,oilPressure:rates.oilPressure??0,throttle:Math.max(0,Math.min(1,throttle||0))};
  return [...history.slice(-(SAMPLE_LIMIT-1)),sample];
 }
 export function plotPoints(samples,key,max,width=300,height=42){

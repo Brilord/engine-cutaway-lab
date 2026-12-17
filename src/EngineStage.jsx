@@ -1,0 +1,12 @@
+import React from 'react';
+import {ENGINES,STROKES,pulsesPerSecond,CYCLE} from './engine.js';
+import {getSpec,engineTitle,consumption} from './consumption.js';
+import {acceleratorTarget} from './power.js';
+import {Gauge,Icon,fmt,PHASE,TABS,HybridPanel,Accelerator,SpecPanel,FuelPanel,TurboControls,CustomBuilder} from './EngineControls.jsx';
+import {Monitor} from './Monitor.jsx';
+import {BenchPanel} from './BenchPanel.jsx';
+import {DriveReadout,DrivingPedals,DrivePanel} from './DriveControls.jsx';
+export function EngineStage({lab}){
+ const {mount,engine,spec,power,paused,error,rpm,scene,autoRotate,setAutoRotate,focus,selectTab,rates,output,turbo,tune,speed,crankDegrees,vehicle,selector}=lab;
+ return <section className="stage" aria-label="Engine visualization"><div className="viewport" ref={mount}/><div className="stageTop"><div><div className="eyebrow orange">ENGINE CONFIGURATION</div><h2>{engineTitle(engine)}</h2><p>{spec.fuel} · {engine.order.length} {engine.rotary?'ROTORS':'CYL'} · {engine.layout}</p></div><div className="live"><i className={power.combustion&&!paused?'on':''}/>{paused?'PAUSED':PHASE[power.phase]}</div></div>{error&&<div className="error">{error}</div>}<div className="stageBottom"><div className="stageGauges"><Gauge rpm={rpm} maxRPM={spec.maxRPM}/><button className="stageDrive" onClick={()=>selectTab('drive')} aria-label="Open drivetrain monitoring"><DriveReadout vehicle={vehicle} selector={selector} hybrid={engine.hybrid}/></button></div><div className="viewControls"><button onClick={()=>scene.current?.resetCamera()}>◎ Reset view</button><button className={autoRotate?'selected':''} onClick={()=>setAutoRotate(!autoRotate)}>↻ Orbit</button><button onClick={()=>scene.current?.focusPiston(focus)}>⊙ Piston close-up</button><small>Drag to rotate · Pinch to zoom</small></div></div><button className="stageFuel" onClick={()=>selectTab('monitor')} aria-label="Open live monitoring"><span>{(paused?0:rates.fuelLph).toFixed(1)} L/h</span><span>{output.hp.toFixed(0)} hp</span><span>{turbo.boost.toFixed(2)} bar</span></button>{tune.labels&&tune.systems&&<div className="systemLabels"><span>● Coolant</span><span>● Oil</span><span>● Intake</span><span>● Exhaust</span></div>}<div className="stageHint">{speed===1?'REAL-TIME':Math.round(1/speed)+'× SLOW MOTION'} <span>·</span> {crankDegrees}° / {engine.twoStroke?'360°':'720°'}</div>{engine.hybrid&&<div className="hybridStageTag">GENERATOR + BATTERY + MOTOR</div>}</section>;
+}

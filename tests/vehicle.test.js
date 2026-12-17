@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {ENGINES} from '../src/engine.js';
+import {getSpec} from '../src/consumption.js';
+import {defaultTune} from '../src/bench.js';
+import {initialVehicle,vehicleSpec,advanceVehicle,selectGear,shaftRPM,coupledRPM} from '../src/vehicle.js';
+import {initialSimulation,stepSimulation} from '../src/simulation.js';
+const engine=ENGINES.find(e=>e.id==='i4'),spec=getSpec(engine),v=vehicleSpec(spec),base={spec,power:{combustion:true},output:{kw:120,torque:200},selector:'D',ignition:true,throttle:1,brake:0};
+test('drive accelerates and automatically upshifts as road speed rises',()=>{let s=initialVehicle();for(let i=0;i<1000;i++)s=advanceVehicle(s,base,.05);assert.ok(s.speed>15);assert.ok(s.gear>1);assert.ok(s.distance>0);});
+test('brake overrides accelerator, stops without reverse, and heats brakes',()=>{let s={...initialVehicle(),speed:25,gear:4};for(let i=0;i<160;i++)s=advanceVehicle(s,{...base,brake:1},.05);assert.equal(s.speed,0);assert.ok(s.brakeTemp>25);assert.equal(s.driveForce,0);assert.equal(s.gear,1);});
+test('neutral decouples the engine, park holds the vehicle',()=>{assert.equal(coupledRPM(initialVehicle(),v,spec,1,'N'),null);assert.equal(advanceVehicle(initialVehicle(),{...base,selector:'N'},.1).speed,0);assert.equal(advanceVehicle(initialVehicle(),{...base,selector:'P'},.1).speed,0);});
+test('gear logic avoids downshift beyond redline and supports kickdown',()=>{const s={...initialVehicle(),speed:12,gear:4};assert.ok(selectGear(s,v,spec,1)<4);assert.ok(shaftRPM(s.speed,selectGear(s,v,spec,1),v)<spec.maxRPM);});
+test('integrated simulation couples engine and road speed; neutral still revs',()=>{const c={engine,ignition:true,paused:false,targetRPM:7000,mode:'auto',load:0,throttle:1,brake:0,selector:'D',turboType:'single',boostLimit:1,tune:defaultTune()};let s=initialSimulation(engine);for(let i=0;i<500;i++)s=stepSimulation(s,c,.05);assert.ok(s.vehicle.speed>5&&s.vehicle.gear>=1&&s.power.rpm>800);for(let i=0;i<200;i++)s=stepSimulation(s,{...c,brake:1},.05);assert.equal(s.vehicle.speed,0);assert.ok(Number.isFinite(s.rates.fuelLph));});

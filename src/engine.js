@@ -17,6 +17,17 @@ export const ENGINES = [
  {id:'diesel6', name:'Inline six diesel', layout:'Inline · Heavy duty', order:[1,5,3,6,2,4], description:'Large displacement low-speed six-cylinder diesel.'},
  {id:'ethanol4', name:'Inline four ethanol', layout:'Inline · E100', order:[1,3,4,2], description:'Spark-ignition ethanol demonstration with lower fuel energy density.'},
  {id:'lpg4', name:'Inline four LPG', layout:'Inline · Propane', order:[1,3,4,2], description:'Spark-ignition propane surrogate with liquid-equivalent fuel volume.'},
+ {id:'boxer4',name:'Boxer four',layout:'Opposed · 180°',bankAngle:90,order:[1,3,2,4],description:'Opposed cylinders with separate crank throws.'},
+ {id:'boxer6',name:'Boxer six',layout:'Opposed · 180°',bankAngle:90,order:[1,6,2,4,3,5],description:'Horizontally opposed six-cylinder demonstration.'},
+ {id:'v10',name:'V10',layout:'V · 72°',bankAngle:36,order:[1,6,3,8,5,10,2,7,4,9],description:'Representative even-fire ten-cylinder layout.'},
+ {id:'v12',name:'V12',layout:'V · 60°',bankAngle:30,order:[1,12,5,8,3,10,6,7,2,11,4,9],description:'Representative twelve-cylinder layout.'},
+ {id:'w16',name:'W16',layout:'W · four banks',bankAngle:36,w:true,order:[1,9,5,13,3,11,7,15,2,10,6,14,4,12,8,16],description:'Four-bank W architecture; simplified shared crank.'},
+ {id:'rotary',name:'Twin-rotor Wankel',layout:'Rotary · eccentric shaft',rotary:true,order:[1,2],description:'Two triangular rotors orbit and rotate in epitrochoid housings; no pistons.'},
+ {id:'two250',name:'Two-stroke single',layout:'Two-stroke · ported',twoStroke:true,order:[1],description:'Port-timed single cylinder, one power event per revolution.'},
+ {id:'truck13',name:'Truck diesel I6',layout:'Heavy duty diesel',order:[1,5,3,6,2,4],description:'Representative 13-liter commercial diesel.'},
+ {id:'marine100',name:'Marine diesel I6',layout:'Large marine diesel',order:[1,5,3,6,2,4],description:'Illustrative large four-stroke marine engine.'},
+ {id:'radial9',name:'Radial nine',layout:'Radial · air cooled',radial:true,order:[1,3,5,7,9,2,4,6,8],description:'Aircraft-style radial, simplified master/articulated linkage.'},
+ {id:'hydrogen4',name:'Hydrogen I4',layout:'Hydrogen · spark ignition',order:[1,3,4,2],description:'Lean hydrogen combustion; fuel tracked by mass.'},
  {id:'v8f', name:'V8 flat-plane', layout:'V · 90°', bankAngle:45, order:[1,8,3,6,5,4,7,2], description:'Flat-plane crank with alternating bank pulses.'},
 ];
 export const STROKES = [
@@ -29,16 +40,18 @@ export function cylinders(engine){
  const n=engine.order.length, isV=!!engine.bankAngle;
  return Array.from({length:n},(_,i)=>{
   const number=i+1, bank=isV?(i%2===0?1:-1):0;
-  return {number, bank, angle:bank*(engine.bankAngle||0)*Math.PI/180,
+  if(engine.radial)return {number,bank:0,angle:i*TAU/n,x:0,firing:engine.order.indexOf(number)*CYCLE/n,radial:true};
+  if(engine.w)return {number,bank,angle:[-54,-18,18,54][i%4]*Math.PI/180,x:(Math.floor(i/4)-1.5)*1.15+(i%4-1.5)*.15,firing:engine.order.indexOf(number)*CYCLE/n};
+  return {number, bank, twoStroke:!!engine.twoStroke, rotary:!!engine.rotary, angle:bank*(engine.bankAngle||0)*Math.PI/180,
    x:isV?(Math.floor(i/2)-(n/2-1)/2)*1.15+(bank===1?-.13:.13):(i-(n-1)/2)*1.02,
    firing:engine.order.indexOf(number)*CYCLE/n};
  });
 }
 export function pistonHeight(theta){return R*Math.cos(theta)+Math.sqrt(L*L-R*R*Math.sin(theta)**2);}
 export function cylinderState(crank,cylinder){
- const phase=mod(crank-cylinder.firing,CYCLE), theta=phase%TAU;
+ const phase=mod((crank-cylinder.firing)*(cylinder.twoStroke?2:1),CYCLE), theta=cylinder.twoStroke?phase/2:phase%TAU;
  const stroke=Math.min(3,Math.floor(phase/Math.PI));
  const progress=(phase%Math.PI)/Math.PI;
  return {phase,theta,stroke,progress,y:pistonHeight(theta),pinY:R*Math.cos(theta),pinZ:R*Math.sin(theta),intake:stroke===2?Math.sin(Math.PI*progress):0,exhaust:stroke===1?Math.sin(Math.PI*progress):0,flash:stroke===0?Math.exp(-progress*8):0};
 }
-export function pulsesPerSecond(rpm,n){return rpm*n/120;}
+export function pulsesPerSecond(rpm,n,engine){return rpm*n/(engine?.twoStroke||engine?.rotary?60:120);}

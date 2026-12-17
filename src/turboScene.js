@@ -5,8 +5,8 @@ function rotor(parent,x,mat){const r=new THREE.Group();parent.add(r);r.position.
 function tube(parent,points,r,mat){return mesh(parent,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),20,r,10,false),mat);}
 export function buildTurbo(root,type,span){
  const group=new THREE.Group();root.add(group);const hot=new THREE.MeshStandardMaterial({color:0xb47950,metalness:.65,roughness:.37}),cold=new THREE.MeshStandardMaterial({color:0x79a7c0,metalness:.65,roughness:.30}),steel=new THREE.MeshStandardMaterial({color:0xc6d2de,metalness:.67,roughness:.28}),glass=new THREE.MeshStandardMaterial({color:0x9ac1d8,transparent:true,opacity:.19,depthWrite:false,side:THREE.DoubleSide});const rotors=[],lamps=[];
- for(let i=0;i<(type==='twin'?2:1);i++){
- const unit=new THREE.Group();group.add(unit);unit.position.set(type==='twin'?(i===0?-.65:.65):0,.12,1.32);unit.scale.setScalar(type==='twin'?.78:1);
+ for(let i=0;i<(type==='quad'?4:['twin','sequential','roots','screw'].includes(type)?2:1);i++){
+ const unit=new THREE.Group();group.add(unit);unit.position.set(type==='quad'?(i-1.5)*.85:['twin','sequential','roots','screw'].includes(type)?(i===0?-.65:.65):0,.12,1.32);unit.scale.setScalar(type==='quad'?.62:type==='single'?1:.78);
  for(const [x,mat] of [[-.28,hot],[.28,cold]]){const housing=mesh(unit,new THREE.TorusGeometry(.32,.095,12,36),mat,x);housing.rotation.y=Math.PI/2;const cover=mesh(unit,new THREE.CylinderGeometry(.36,.36,.23,32,1,true),glass,x);cover.rotation.z=Math.PI/2;}
  const shaft=mesh(unit,new THREE.CylinderGeometry(.065,.065,.95,16),steel);shaft.rotation.z=Math.PI/2;rotors.push(rotor(unit,-.28,hot),rotor(unit,.28,steel));
  tube(unit,[[-.28,.32,0],[-.28,.58,0],[-.55,.69,-.38],[-.55,.80,-.94]],.095,hot);

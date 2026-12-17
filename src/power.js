@@ -17,9 +17,9 @@ export function advancePower(s,c,dt){
  const wantsEngine=ignition&&(!hybrid||mode==='charge'||(mode==='auto'&&(load>=.62||s.soc<=30||(s.wantsEngine&&(load>.28||s.soc<45)))));
  const canCrank=!hybrid||s.soc>1;
  let phase=s.phase,rpm=s.rpm;
- if(wantsEngine&&canCrank){
+ if(s.phase==='stalled'&&ignition){rpm=0;phase='stalled';}else if(wantsEngine&&canCrank){
   if(rpm<650){phase='cranking';rpm=Math.min(650,rpm+1250*dt);}
-  else {phase='running';const target=hybrid?Math.min(targetRPM,6500):targetRPM;rpm+=clamp(target-rpm,-2200*dt,2600*dt);}
+  else {phase='running';const target=hybrid?Math.min(targetRPM,6500):targetRPM;if(c.dynamics&&!hybrid){const d=c.dynamics;const omega=rpm*Math.PI/30;const drive=Math.max(0,d.torque)*clamp((target-rpm)/Math.max(180,target*.12),0,1);const idle=(target<=900&&rpm<850)?Math.max(0,(800-rpm)*.09):0;const friction=Math.max(0,d.friction);const brake=Math.max(0,d.brake);const next=omega+(drive+idle-friction-brake)/Math.max(.035,d.inertia)*dt;rpm=clamp(next*30/Math.PI,0,c.maxRPM||9000);if(rpm<420){phase='stalled';rpm=0;}}else rpm+=clamp(target-rpm,-2200*dt,2600*dt);}
  }else{
   rpm=Math.max(0,rpm-1800*dt);
   phase=rpm>0?'stopping':ignition?'standby':'off';

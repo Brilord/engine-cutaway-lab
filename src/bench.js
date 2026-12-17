@@ -1,0 +1,26 @@
+import {consumption,getSpec} from './consumption.js';
+import {engineOutput,advanceTurbo,initialTurbo} from './turbo.js';
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+export const defaultTune=()=>({brake:0,cooling:1,oilLevel:100,timing:0,valveTiming:0,mixture:0,intercooler:true,labels:true,systems:true});
+export const initialBench=()=>({coolant:25,oilTemp:25,exhaust:25,oilPressure:0,health:100,co2:0,peakHP:0,peakTorque:0,efficiency:0,pressure:0,fuelPressure:0,loadKW:0});
+export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
+ const o=engineOutput(engine,power,rates,throttle,spec);
+ const factor=clamp(1-Math.abs((tune.timing||0)-2)*.003,.8,1)*clamp(bench.health/100,.15,1)*(bench.coolant>115?.75:1)*( ['roots','screw','centrifugal'].includes(type)?.89:1);
+ const kw=o.kw*factor;return {...o,kw,hp:kw/.745699872,torque:power.rpm>0?kw*9550/power.rpm:0};
+}
+export function dynamics(spec,output,bench,tune){return {torque:Math.max(output.torque,spec.liters*32),friction:spec.liters*(2+bench.oilTemp*.008),brake:spec.liters*160*tune.brake,inertia:.045+spec.liters*.09};}
+export function advanceBench(s,p,r,o,spec,t,dt){
+ dt=clamp(dt,0,.25);const running=p.combustion,spin=clamp(p.rpm/spec.maxRPM,0,1),heat=running?r.thermalKW*.27:0;
+ const capacity=12+spec.liters*12,fan=clamp(t.cooling,0,1),radiator=(s.coolant-25)*(.025+fan*.075)*spec.liters*(s.coolant>75?1:.20);
+ const coolant=clamp(s.coolant+(heat-radiator)/capacity*dt,25,230),oilTemp=clamp(s.oilTemp+((coolant+10*spin)-s.oilTemp)*dt/28,25,250);
+ const oilPressure=p.rpm>0?clamp((1+spin*5)*clamp(1.4-oilTemp/170,.25,1.3)*clamp(t.oilLevel/35,0,1),0,7):0;
+ const exhaustTarget=running?180+spin*450+Math.min(250,r.thermalKW/spec.liters):25;
+ const exhaust=s.exhaust+(exhaustTarget-s.exhaust)*(1-Math.exp(-dt/3));
+ const damage=running?(Math.max(0,coolant-112)*.018+(oilPressure<.7?( .7-oilPressure)*.9:0)):0;
+ return {coolant,oilTemp,exhaust,oilPressure,health:clamp(s.health-damage*dt,0,100),co2:s.co2+r.co2Kgph*dt/3600,peakHP:Math.max(s.peakHP,o.hp),peakTorque:Math.max(s.peakTorque,o.torque),efficiency:r.thermalKW>0?100*o.kw/r.thermalKW:0,pressure:running?Math.max(0,10+spec.compression*2+o.torque/Math.max(.1,spec.liters)*.18):0,fuelPressure:running?(spec.fuel==='Diesel'?350+spin*1450:spec.fuel==='Hydrogen'?12:4+spin*196):0,loadKW:Math.min(o.kw,spec.liters*160*t.brake*p.rpm/9550)};
+}
+export function dynoSweep(engine,type,limit,tune,bench){
+ const spec=getSpec(engine),points=[];for(let rpm=800;rpm<=spec.maxRPM;rpm+=Math.max(100,Math.floor((spec.maxRPM-800)/20/100)*100)){
+ const p={rpm,combustion:true,engineKW:42};let turbo=initialTurbo();for(let i=0;i<30;i++)turbo=advanceTurbo(turbo,p,1,spec,type,limit,.25);
+ const r=consumption(engine,p,1,.001,turbo.boost*(tune.intercooler?1:.88),tune);const o=tunedOutput(engine,p,r,1,spec,tune,bench,type);points.push({rpm,hp:o.hp,torque:o.torque,boost:turbo.boost});}return points;
+}

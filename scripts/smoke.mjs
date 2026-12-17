@@ -30,6 +30,14 @@ try{
    await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();
    await assertCockpitFits(page,'monitor '+JSON.stringify(size));
   }
+  await page.setViewportSize({width:412,height:915});await page.waitForTimeout(200);
+  await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();await page.locator('#mobileEngine').selectOption('hybrid_v6');
+  await page.locator('.stageTop h2').filter({hasText:'V6 range extender'}).waitFor();
+  await page.locator('.taskbar').getByRole('button',{name:'Power',exact:true}).click();
+  await page.locator('.mobileConsole').getByRole('button',{name:'Hybrid ⚡',exact:true}).click();
+  await page.locator('.mobileConsole .hybridSpec').getByText('150 kW',{exact:true}).waitFor();
+  await page.locator('.mobileConsole .batteryBox').getByText('Battery · 18 kWh',{exact:true}).waitFor();
+  await assertCockpitFits(page,'V6 hybrid');
   await page.evaluate(()=>document.documentElement.style.setProperty('--native-bottom-clearance','24px'));
   await assertCockpitFits(page,'native safe clearance');
  }

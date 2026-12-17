@@ -1,4 +1,5 @@
 // Vehicle model composes transmission kinematics and longitudinal mechanics.
+import {DEFAULT_HYBRID} from './hybridPresets.js';
 import {clamp,GRAVITY,rpmToOmega} from './physicsMath.js';
 import {GEARS,wheelRPM,gearRatio,shaftRPM,selectGear,planTransmission,coupledRPM} from './transmission.js';
 import {resistance,integrateLongitudinal,powerLimitedForce,brakeThermal} from './longitudinal.js';
@@ -7,7 +8,8 @@ export const initialVehicle=()=>({speed:0,gear:1,shiftTime:0,shiftCooldown:0,dis
 export function vehicleSpec(spec,hybrid=false){
  // Generic light motorcycle / passenger car / heavy vehicle equivalents, not OEM data.
  const heavy=spec.liters>8,mass=spec.liters<.5?260:heavy?clamp(spec.liters*850,7000,26000):clamp(1050+spec.liters*170,1100,2600),radius=heavy?.52:.32;
- return {mass,radius,finalDrive:3.6*clamp(spec.maxRPM/6500,.15,1.5)*(radius/.32),hybrid,motorRatio:8.5,motorMaxRPM:10500,cdA:heavy?4.8:spec.liters<.5?.48:.67,crr:.012,efficiency:.88};
+ const p=hybrid?(spec.hybridProfile||DEFAULT_HYBRID):null;
+ return {mass:p?.mass??mass,radius:p?.radius??radius,finalDrive:3.6*clamp(spec.maxRPM/6500,.15,1.5)*(radius/.32),hybrid,motorRatio:p?.motorRatio??8.5,motorMaxRPM:p?.motorMaxRPM??10500,motorNm:p?.motorNm??210,cdA:p?.cdA??(heavy?4.8:spec.liters<.5?.48:.67),crr:.012,efficiency:.88};
 }
 export function advanceVehicle(s,c,dt){
  dt=clamp(dt,0,.1);
@@ -15,7 +17,7 @@ export function advanceVehicle(s,c,dt){
  const tx=c.transmission||planTransmission(s,v,spec,throttle,selector,dt),ratio=gearRatio(tx.gear,v),shaft=shaftRPM(s.speed,tx.gear,v);
  const cap=c.revCeiling??spec.maxRPM,canDrive=selector==='D'&&c.ignition&&throttle>0&&(v.hybrid?power.motorKW>0:power.combustion);
  // Engine output already includes throttle. Never multiply it by pedal position a second time.
- const torque=v.hybrid?(power.motorTorque??Math.min(210,(power.motorKW||0)*1000/Math.max(45,rpmToOmega(shaft)))):Math.max(0,output.torque);
+ const torque=v.hybrid?(power.motorTorque??Math.min(v.motorNm,(power.motorKW||0)*1000/Math.max(45,rpmToOmega(shaft)))):Math.max(0,output.torque);
  const limiter=v.hybrid?clamp((v.motorMaxRPM-shaft)/500,0,1):clamp((cap-shaft)/Math.max(80,cap*.035),0,1);
  const transfer=tx.shiftTime>0?.22:1;
  const raw=canDrive?torque*ratio*v.efficiency*transfer*limiter/v.radius:0;

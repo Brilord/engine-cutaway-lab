@@ -17,7 +17,7 @@ export function Monitor({power,rates,meter,throttle,history=[],bench={},output,t
  <div><small>OIL LOSS*</small><b>{fmt(r.oilMlph,2)} <em>mL/h</em></b><span>{fmt(m.oilMl,3)} mL total</span></div>
  </div>
  <div className="monitorDiagnostics"><span>AFR {fmt(r.afr)}</span><span>Coolant {fmt(bench?.coolant,0)}°C</span><span>Oil {fmt(bench?.oilPressure,1)} bar</span><span className={bench?.health<95?'damageAlert':''}>{bench?.health<95?'WEAR ':''}{fmt(bench?.health,0)}%</span></div><div className="monitorTrends"><div><small>HP · {fmt(hpMax)} SCALE</small><Sparkline samples={history} field="hp" max={hpMax} label="Horsepower" color="#ff9a5a"/></div><div><small>FUEL · {fmt(fuelMax)} L/h SCALE</small><Sparkline samples={history} field="fuel" max={fuelMax} label="Fuel" color="#66d8b3"/></div><div><small>O₂ · {fmt(oxygenMax)} kg/h SCALE</small><Sparkline samples={history} field="oxygen" max={oxygenMax} label="Oxygen" color="#6dbdf7"/></div></div>
- {hybrid&&<div className="monitorHybrid"><span>BATTERY {fmt(power.soc)}%</span><span>MOTOR {fmt(power.motorKW)} kW</span><span>GEN {fmt(power.generatorKW)} kW</span></div>}
+ {hybrid&&<div className="monitorHybrid"><span>BATTERY {fmt(power.soc)}% · {spec.hybridProfile?.batteryKWh||1.5} kWh</span><span>MOTOR {fmt(power.motorKW)}/{spec.hybridProfile?.motorKW||48} kW</span><span>GEN {fmt(power.generatorKW)}/{spec.hybridProfile?.generatorKW||42} kW</span></div>}
  {!compact&&<p className="description">Live 30-second trends, sampled twice per second. Horsepower and torque are estimated brake output, not measured dyno results. Fuel and oxygen are calculated estimates; oil loss assumes 0.1% of fuel volume (2% for two-stroke demo). Trends freeze while paused.</p>}
  </div>;
 }

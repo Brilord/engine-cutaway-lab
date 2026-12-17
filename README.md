@@ -77,3 +77,7 @@ See [architecture and model assumptions](docs/architecture.md) for module bounda
 ## v2.2.1 mobile layout fix
 
 The bottom cockpit now occupies an explicit grid row independent of the shrinking visualization/settings area. A single dedicated cockpit stylesheet replaces earlier competing taskbar rules. The visual viewport adapter handles changing browser chrome, and Android native builds reserve extra bottom clearance. Portrait and landscape use responsive pedal/navigation grids; only the settings drawer may scroll. Browser regression checks verify every control stays within the viewport at six screen sizes and with a native bottom clearance.
+
+## v2.3 Hybrid Lab
+
+Seven generic series-hybrid presets: standard I4, city I3, long-range 2.5 L I4, V6 range extender, diesel I4, performance V8 and truck diesel I6. `src/hybridPresets.js` is the single source of truth for combustion geometry, battery capacity, motor torque/power, generator and battery limits, automatic engine thresholds and vehicle gearing/mass. The electrical simulation and dashboard use these same ratings. Auto, EV-only and Charge modes remain available; drive mode uses a separate single-speed traction motor while Neutral offers the electrical test bench. Battery capacity also determines the illustrated battery cell count (not a real pack cell count). All presets model a series architecture, not parallel or planetary power-split hybrids. Ratings are illustrative, not OEM specifications. No plug-in charging or regenerative braking added in this release.

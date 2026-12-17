@@ -1,3 +1,4 @@
+import {hybridProfile} from './hybridPresets.js';
 import * as THREE from 'three';
 const Y=new THREE.Vector3(0,1,0),X=new THREE.Vector3(1,0,0),TAU=Math.PI*2;
 const material=(color,metalness=.25,roughness=.4)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
@@ -15,7 +16,8 @@ function machine(parent,x,y,z,steel,copper,blue,glass){
  return {g,rotor,lamp};
 }
 function wire(parent,points,mat){const path=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));return mesh(parent,new THREE.TubeGeometry(path,24,.027,6,false),mat);}
-export function buildHybrid(root,span){
+export function buildHybrid(root,span,id){
+ const profile=hybridProfile(id);
  const steel=material(0xaebdd0),copper=material(0xc77b3c,.55),blue=material(0x59bff0,.3),glass=new THREE.MeshStandardMaterial({color:0xa2d9ee,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
  const gx=span/2+1.65,mx=gx+1.4;
  const generator=machine(root,gx,0,0,steel,copper,blue,glass);
@@ -24,7 +26,7 @@ export function buildHybrid(root,span){
  // Separate motor and generator shafts: electrical link only, not a clutch.
  const battery=new THREE.Group();root.add(battery);battery.position.set(gx+.60,1.05,0);
  const pack=mesh(battery,new THREE.BoxGeometry(1.74,.48,.78),glass);
- const cells=[];for(let i=0;i<8;i++)cells.push(mesh(battery,new THREE.BoxGeometry(.16,.32,.56),new THREE.MeshStandardMaterial({color:0x5aa8a0,emissive:0x183c35,emissiveIntensity:.35}),-.70+i*.20,0,0));
+ const cells=[],count=profile.batteryKWh>=18?16:profile.batteryKWh>=3?12:8,cellPitch=1.6/count;for(let i=0;i<count;i++)cells.push(mesh(battery,new THREE.BoxGeometry(cellPitch*.8,.32,.56),new THREE.MeshStandardMaterial({color:0x5aa8a0,emissive:0x183c35,emissiveIntensity:.35}),-.8+cellPitch*(i+.5),0,0));
  const a=new THREE.MeshBasicMaterial({color:0x314d59}),b=new THREE.MeshBasicMaterial({color:0x314d59});
  wire(root,[[gx,0,.48],[gx,.55,.62],[gx+.15,.88,.47]],a);
  wire(root,[[mx,0,.48],[mx,.55,.62],[gx+1.06,.88,.47]],b);
@@ -38,5 +40,5 @@ export function updateHybrid(h,p,crank,dt){
  h.motor.lamp.material.color.set(p.motorKW>.01?0x52d4ff:0x415466);
  h.a.color.set(p.starterKW>.01?0xf7bd60:p.generatorKW>.01?0x55e5b2:0x314d59);
  h.b.color.set(p.motorKW>.01?0x52d4ff:0x314d59);
- h.cells.forEach((cell,i)=>{const filled=p.soc/100*8>i;cell.material.color.set(filled?0x6bd6b0:0x33444b);cell.material.emissiveIntensity=filled?.65:.08;});
+ h.cells.forEach((cell,i)=>{const filled=p.soc/100*h.cells.length>i;cell.material.color.set(filled?0x6bd6b0:0x33444b);cell.material.emissiveIntensity=filled?.65:.08;});
 }

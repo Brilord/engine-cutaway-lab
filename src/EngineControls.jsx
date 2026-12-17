@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {getSpec,customSpec} from './consumption.js';
+import {DEFAULT_HYBRID} from './hybridPresets.js';
 import {TURBO_TYPES} from './turbo.js';
 import {useMomentaryPedal} from './useMomentaryPedal.js';
 export const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
@@ -9,14 +10,14 @@ export const PHASE={stalled:'STALLED',off:'OFF',cranking:'CRANKING',running:'RUN
 export const TABS=[['engine','Engines','layers'],['power','Power','gauge'],['view','View','view'],['cycle','Cycle','cycle'],['monitor','Monitor','monitor']];
 const ICONS={monitor:'M3 3v18h18M5 14l4-5 4 7 5-10 3 3',layers:'M3 8l9-5 9 5-9 5-9-5zm0 4l9 5 9-5M3 16l9 5 9-5',gauge:'M3 19a9 9 0 1 1 18 0H3zm9-3 5-5M6 13l1 1m5-5v2',view:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',cycle:'M20 7a8 8 0 0 0-14-2L3 8m0-5v5h5m-4 9a8 8 0 0 0 14 2l3-3m0 5v-5h-5',power:'M12 2v10M6 5a9 9 0 1 0 12 0',pause:'M9 5v14m6-14v14',play:'M8 5l12 7-12 7z'};
 export function Icon({name}){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]}/></svg>}
-export function HybridPanel({power,mode,setMode,load,setLoad,resetBattery}){
+export function HybridPanel({power,mode,setMode,load,setLoad,resetBattery,profile=DEFAULT_HYBRID,compact=false}){
  const p=power;
- return <div className="hybridPanel"><div className="panelTitle"><span>HYBRID ENERGY FLOW</span><span className="electric">SERIES HEV</span></div>
+ return <div className="hybridPanel"><div className="panelTitle"><span>HYBRID ENERGY FLOW</span><span className="electric">{profile.label}</span></div>
  <div className="hybridModes">{[['auto','Auto'],['ev','EV only'],['charge','Charge']].map(([id,label])=><button key={id} className={mode===id?'selected':''} aria-pressed={mode===id} onClick={()=>setMode(id)}>{label}</button>)}</div>
- <label className="label" htmlFor="load">Base electrical motor demand <b>{Math.round(load*100)}%</b></label><input id="load" type="range" min="0" max="1" step=".05" value={load} onChange={e=>setLoad(+e.target.value)}/>
+ <div className="hybridSpec"><div><small>MOTOR MAX</small><b>{profile.motorKW} kW</b></div><div><small>MOTOR TORQUE MAX</small><b>{profile.motorNm} Nm</b></div><div><small>GENERATOR MAX</small><b>{profile.generatorKW} kW</b></div></div><label className="label" htmlFor={compact?"mobileLoad":"load"}>Neutral bench motor demand <b>{Math.round(load*100)}%</b></label><input id={compact?"mobileLoad":"load"} type="range" min="0" max="1" step=".05" value={load} onChange={e=>setLoad(+e.target.value)}/>
  <div className="energyFlow"><div className={p.combustion?'active':''}><span>ICE</span><b>{p.engineKW.toFixed(1)} kW</b></div><span aria-hidden="true">→</span><div className={p.generatorKW>0?'active':''}><span>Generator</span><b>{p.generatorKW.toFixed(1)} kW</b></div><span aria-hidden="true">→</span><div className={p.motorKW>0?'active':''}><span>Motor</span><b>{p.motorKW.toFixed(1)} kW</b></div></div>
- <div className="batteryBox"><div className="label"><span>Battery · 1.5 kWh</span><b className="electric">{p.soc.toFixed(1)}%</b></div><div className="batteryBar"><i style={{width:p.soc+'%'}}/></div><div className="batteryStatus"><span>{p.batteryKW>.05?'Discharging':p.batteryKW<-.05?'Charging':'Standby'} · {Math.abs(p.batteryKW).toFixed(1)} kW</span><span>Motor {fmt(p.motorRPM)} RPM</span></div><button className="batteryReset" onClick={resetBattery}>Reset demo battery to 65%</button></div>
- <p className="description">{mode==='auto'?'Auto stops the engine under light demand and restarts for high demand or low charge.':mode==='ev'?'Battery powers the separate motor; the combustion engine stays off.':'Engine drives the generator to replenish the battery.'} Accelerator temporarily raises electrical demand above this setting. Drive mode uses the separate electric motor; neutral retains the engine bench.</p></div>;
+ <div className="batteryBox"><div className="label"><span>Battery · {profile.batteryKWh} kWh</span><b className="electric">{p.soc.toFixed(1)}%</b></div><div className="batteryBar"><i style={{width:p.soc+'%'}}/></div><div className="batteryStatus"><span>{p.batteryKW>.05?'Discharging':p.batteryKW<-.05?'Charging':'Standby'} · {Math.abs(p.batteryKW).toFixed(1)} kW</span><span>Motor {fmt(p.motorRPM)} RPM</span></div><button className="batteryReset" onClick={resetBattery}>Reset demo battery to 65%</button></div>
+ <p className="description">{mode==='auto'?'Auto stops the engine under light demand and restarts for high demand or low charge.':mode==='ev'?'Battery powers the separate motor; the combustion engine stays off.':'Engine drives the generator to replenish the battery.'} Drive uses the accelerator; the demand slider is for the neutral test bench. Motor and generator ratings are simulated limits, not manufacturer specifications.</p></div>;
 }
 export function Accelerator({value,onChange,onRelease,disabled,compact=false}){
  const handlers=useMomentaryPedal({value,onChange,onRelease,disabled});
@@ -28,7 +29,7 @@ export function Accelerator({value,onChange,onRelease,disabled,compact=false}){
   </button>
  </div>;
 }
-export function SpecPanel({engine}){const s=getSpec(engine);return <div className="specGrid"><div><small>DISPLACEMENT</small><b>{Math.round(s.cc).toLocaleString()} cc</b></div><div><small>CYLINDERS / FUEL</small><b>{s.cylinders} {s.rotary?'rotors':''} · {s.fuel}</b></div><div><small>BORE × STROKE</small><b>{s.rotary?'Rotary chambers':s.bore+' × '+s.stroke+' mm'}</b></div><div><small>COMPRESSION</small><b>{s.compression}:1</b></div><div><small>IGNITION</small><b>{s.ignition}</b></div><div><small>REV CEILING</small><b>{fmt(s.maxRPM)} RPM</b></div></div>;}
+export function SpecPanel({engine}){const s=getSpec(engine);return <div className="specGrid"><div><small>DISPLACEMENT</small><b>{Math.round(s.cc).toLocaleString()} cc</b></div><div><small>CYLINDERS / FUEL</small><b>{s.cylinders} {s.rotary?'rotors':''} · {s.fuel}</b></div><div><small>BORE × STROKE</small><b>{s.rotary?'Rotary chambers':s.bore+' × '+s.stroke+' mm'}</b></div><div><small>COMPRESSION</small><b>{s.compression}:1</b></div><div><small>IGNITION</small><b>{s.ignition}</b></div><div><small>REV CEILING</small><b>{fmt(s.maxRPM)} RPM</b></div>{s.hybridProfile&&<><div><small>BATTERY</small><b>{s.hybridProfile.batteryKWh} kWh</b></div><div><small>ELECTRIC MOTOR</small><b>{s.hybridProfile.motorKW} kW</b></div><div><small>GENERATOR</small><b>{s.hybridProfile.generatorKW} kW</b></div><div><small>MOTOR TORQUE</small><b>{s.hybridProfile.motorNm} Nm</b></div></>}</div>;}
 export function FuelPanel({rates,meter,onReset,compact=false}){
  const r=rates,m=meter;const rate=n=>n.toFixed(2);
  return <div className={'fuelPanel '+(compact?'fuelCompact':'')}><div className="fuelGrid">

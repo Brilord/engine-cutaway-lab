@@ -21,6 +21,6 @@ export function advanceBench(s,p,r,o,spec,t,dt){
 }
 export function dynoSweep(engine,type,limit,tune,bench){
  const spec=getSpec(engine),points=[];for(let rpm=800;rpm<=spec.maxRPM;rpm+=Math.max(100,Math.floor((spec.maxRPM-800)/20/100)*100)){
- const p={rpm,combustion:true,engineKW:42};let turbo=initialTurbo();for(let i=0;i<30;i++)turbo=advanceTurbo(turbo,p,1,spec,type,limit,.25);
+ const p={rpm,combustion:true,engineKW:spec.hybridProfile?spec.hybridProfile.generatorKW/.90:42};let turbo=initialTurbo();for(let i=0;i<30;i++)turbo=advanceTurbo(turbo,p,1,spec,type,limit,.25);
  const r=consumption(engine,p,1,engine.twoStroke ? .02 : .001,turbo.boost*(tune.intercooler?1:.88),tune);const o=tunedOutput(engine,p,r,1,spec,tune,bench,type);points.push({rpm,hp:o.hp,torque:o.torque,boost:turbo.boost});}return points;
 }

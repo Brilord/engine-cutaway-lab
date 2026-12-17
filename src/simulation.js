@@ -18,13 +18,14 @@ function stepOnce(s,c,dt){
  const tx=planTransmission(s.vehicle,v,shiftSpec,throttle,selector,dt);
  const driveRPM=coupledRPM(s.vehicle,v,shiftSpec,throttle,selector,tx.gear);
  const shaft=shaftRPM(s.vehicle.speed,tx.gear,v);
+ const hp=spec.hybridProfile;
  const hybridLoad=selector==='D'?throttle:Math.max(c.load||0,throttle);
- const motorDemand=c.engine.hybrid&&selector==='D'?Math.min(48*throttle,210*throttle*Math.max(45,rpmToOmega(shaft))/1000):undefined;
+ const motorDemand=c.engine.hybrid&&selector==='D'?Math.min(hp.motorKW*throttle,hp.motorNm*throttle*Math.max(45,rpmToOmega(shaft))/1000):undefined;
  const fuelCut=!c.engine.hybrid&&(selector==='D'&&(shaft>revCeiling||throttle===0&&shaft>1250)||selector!=='D'&&throttle===0&&s.power.rpm>1350);
  const preview={...s.power,rpm:Math.max(650,s.power.rpm),combustion:true,fuelCut:false};
  const available=estimateOutput(c,preview,s.turbo,throttle,spec,s.bench);
  const d=dynamics(spec,available,s.bench,{...c.tune,brake:selector==='D'?0:c.tune.brake});
- const command={ignition:c.ignition,hybrid:c.engine.hybrid,targetRPM:revCeiling,maxRPM:spec.maxRPM,mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle,driveRPM,dynamics:d,fuelCut,motorDemand,motorShaftRPM:c.engine.hybrid&&selector==='D'?shaft:undefined};
+ const command={ignition:c.ignition,hybrid:c.engine.hybrid,hybridProfile:hp,targetRPM:revCeiling,maxRPM:spec.maxRPM,mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle,driveRPM,dynamics:d,fuelCut,motorDemand,motorShaftRPM:c.engine.hybrid&&selector==='D'?shaft:undefined};
  let power=advancePower(s.power,command,dt);
  const turbo=advanceTurbo(s.turbo,power,throttle,spec,c.turboType,c.boostLimit,dt);
  // Neutral free-rev fueling follows the governor, rather than reporting full load at the setpoint.
@@ -32,9 +33,9 @@ function stepOnce(s,c,dt){
  const fueling=selector!=='D'&&!c.engine.hybrid?throttle*clamp((target-power.rpm)/Math.max(100,target*.055),0,1):throttle;
  let rates=fuelRates(c,power,turbo,fueling),output=tunedOutput(c.engine,power,rates,fueling,spec,c.tune,s.bench,c.turboType);
  if(c.engine.hybrid){
-  const motorLimit=selector==='D'?Math.min(motorDemand??0,48):undefined;
+  const motorLimit=selector==='D'?Math.min(motorDemand??0,hp.motorKW):undefined;
   const electric=hybridPower(s.power,{...command,generatorLimit:output.availableKW,motorDemand:motorLimit},power,hybridLoad,dt,power.wantsEngine);
-  power={...power,...electric,motorTorque:selector==='D'?Math.min(210*throttle,electric.motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
+  power={...power,...electric,motorTorque:selector==='D'?Math.min(hp.motorNm*throttle,electric.motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
  }
  const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:c.ignition,hybrid:c.engine.hybrid,throttle,brake:c.brake,transmission:tx,revCeiling},dt);
  if(c.engine.hybrid){

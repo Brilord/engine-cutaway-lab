@@ -48,7 +48,7 @@ export class EngineScene {
    this.parts.push({c,group,housing,piston,rod,rodCore,smallEnd,crank,chamber,spark,valves});
   }
   this.systems=buildSystems(this.root,span,engine);
-  if(engine.hybrid){this.hybrid=buildHybrid(this.root,span);this.span=span+3.2;}
+  if(engine.hybrid){this.hybrid=buildHybrid(this.root,span,engine.id);this.span=span+3.2;}
   this.resetCamera();
  }
  setTurbo(type){if(this.turboType===type)return;if(this.turbo){this.root.remove(this.turbo.group);disposeTree(this.turbo.group);this.turbo=null;}this.turboType=type;if(type!=='none'&&this.root)this.turbo=buildTurbo(this.root,type,this.span);}

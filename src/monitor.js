@@ -1,0 +1,9 @@
+export const SAMPLE_LIMIT=60;
+export function addSample(history,power,rates,throttle,time){
+ const sample={time,rpm:Math.max(0,power.rpm||0),fuel:Math.max(0,rates.fuelLph||0),oxygen:Math.max(0,rates.oxygenKgph||0),throttle:Math.max(0,Math.min(1,throttle||0))};
+ return [...history.slice(-(SAMPLE_LIMIT-1)),sample];
+}
+export function plotPoints(samples,key,max,width=300,height=42){
+ const n=samples.length,limit=Math.max(1,max);
+ return samples.map((s,i)=>[(width*(SAMPLE_LIMIT-n+i)/(SAMPLE_LIMIT-1)).toFixed(1),(height-Math.min(1,Math.max(0,s[key]/limit))*height).toFixed(1)].join(',')).join(' ');
+}

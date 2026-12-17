@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 const native=()=>location.protocol==='file:'||window.Capacitor?.isNativePlatform?.();
-export function registerOffline(){if(!native()&&import.meta.env.PROD&&'serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('Offline setup:',e.message));}}
+export function registerOffline(){if(!native()&&import.meta.env.PROD&&'serviceWorker' in navigator){let reloading=false;const controlled=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(controlled&&!reloading){reloading=true;location.reload();}});navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(e=>console.warn('Offline setup:',e.message));}}
 export function InstallControl(){
  const [prompt,setPrompt]=useState(null),[installed,setInstalled]=useState(()=>native()||matchMedia('(display-mode: standalone)').matches),[message,setMessage]=useState('');
  const dialog=useRef(null);

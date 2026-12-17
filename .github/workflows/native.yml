@@ -24,9 +24,9 @@ jobs:
       - run: npm test && npm run build
       - run: npm install --no-save --no-audit --no-fund @capacitor/core@8.6.0 @capacitor/cli@8.6.0 @capacitor/android@8.6.0
       - run: npx cap add android && npx cap sync android
-      - run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - run: mkdir -p packages && cp android/app/build/outputs/apk/debug/app-debug.apk packages/Engine-Lab-Android.apk
       - uses: actions/upload-artifact@v4

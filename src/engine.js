@@ -1,0 +1,39 @@
+export const TAU = Math.PI * 2;
+export const CYCLE = TAU * 2;
+export const R = 0.39;
+export const L = 1.18;
+export const mod = (n,m) => ((n % m) + m) % m;
+export const ENGINES = [
+ {id:'single', name:'Single cylinder', layout:'Single', order:[1], description:'A single combustion pulse every two crank revolutions.'},
+ {id:'i2', name:'Inline twin', layout:'Inline · 360°', order:[1,2], description:'A 360° parallel twin with alternating power strokes.'},
+ {id:'i3', name:'Inline three', layout:'Inline', order:[1,2,3], description:'Even 240° firing intervals with a 120° crank.'},
+ {id:'i4', name:'Inline four', layout:'Inline', order:[1,3,4,2], description:'Classic inline four with paired pistons and even firing.'},
+ {id:'i5', name:'Inline five', layout:'Inline', order:[1,2,4,5,3], description:'Five cylinders, with a distinctive 144° firing interval.'},
+ {id:'i6', name:'Inline six', layout:'Inline', order:[1,5,3,6,2,4], description:'A smooth six-cylinder arrangement with even 120° firing.'},
+ {id:'v6', name:'V6', layout:'V · 60°', bankAngle:30, order:[1,4,2,5,3,6], description:'Illustrative even-fire V6 with offset crank throws.'},
+ {id:'v8c', name:'V8 crossplane', layout:'V · 90°', bankAngle:45, order:[1,8,4,3,6,5,7,2], description:'Crossplane crank with uneven exhaust pulses within each bank.'},
+ {id:'v8f', name:'V8 flat-plane', layout:'V · 90°', bankAngle:45, order:[1,8,3,6,5,4,7,2], description:'Flat-plane crank with alternating bank pulses.'},
+];
+export const STROKES = [
+ {name:'Power', color:'#ff8b35', desc:'Combustion pushes the piston down.'},
+ {name:'Exhaust', color:'#b7a4e9', desc:'Exhaust valve opens; the piston rises.'},
+ {name:'Intake', color:'#54bfff', desc:'Intake valve opens; the piston descends.'},
+ {name:'Compression', color:'#f1cc72', desc:'Both valves close; the piston rises.'},
+];
+export function cylinders(engine){
+ const n=engine.order.length, isV=!!engine.bankAngle;
+ return Array.from({length:n},(_,i)=>{
+  const number=i+1, bank=isV?(i%2===0?1:-1):0;
+  return {number, bank, angle:bank*(engine.bankAngle||0)*Math.PI/180,
+   x:isV?(Math.floor(i/2)-(n/2-1)/2)*1.15+(bank===1?-.13:.13):(i-(n-1)/2)*1.02,
+   firing:engine.order.indexOf(number)*CYCLE/n};
+ });
+}
+export function pistonHeight(theta){return R*Math.cos(theta)+Math.sqrt(L*L-R*R*Math.sin(theta)**2);}
+export function cylinderState(crank,cylinder){
+ const phase=mod(crank-cylinder.firing,CYCLE), theta=phase%TAU;
+ const stroke=Math.min(3,Math.floor(phase/Math.PI));
+ const progress=(phase%Math.PI)/Math.PI;
+ return {phase,theta,stroke,progress,y:pistonHeight(theta),pinY:R*Math.cos(theta),pinZ:R*Math.sin(theta),intake:stroke===2?Math.sin(Math.PI*progress):0,exhaust:stroke===1?Math.sin(Math.PI*progress):0,flash:stroke===0?Math.exp(-progress*8):0};
+}
+export function pulsesPerSecond(rpm,n){return rpm*n/120;}

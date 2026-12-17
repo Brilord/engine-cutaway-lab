@@ -1,0 +1,56 @@
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {cylinders,cylinderState,STROKES,R,L,TAU,CYCLE,mod} from './engine.js';
+const Y=new THREE.Vector3(0,1,0), X=new THREE.Vector3(1,0,0);
+function mesh(g,m,parent,x=0,y=0,z=0){const obj=new THREE.Mesh(g,m);obj.position.set(x,y,z);parent.add(obj);return obj;}
+function axial(parent,r,length,mat,x,y,z){const o=mesh(new THREE.CylinderGeometry(r,r,length,40),mat,parent,x,y,z);o.quaternion.setFromUnitVectors(Y,X);return o;}
+function bar(parent,a,b,r,mat){const o=mesh(new THREE.CylinderGeometry(r,r,1,16),mat,parent);positionBar(o,a,b);return o;}
+function positionBar(o,a,b){const d=new THREE.Vector3().subVectors(b,a);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(Y,d.clone().normalize());o.scale.y=d.length();}
+function disposeTree(root){const geos=new Set(),mats=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m));});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
+export class EngineScene {
+ constructor(host,onFrame,onError){
+  this.host=host;this.onFrame=onFrame;this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#101319');this.scene.fog=new THREE.FogExp2('#101319',.034);
+  this.camera=new THREE.PerspectiveCamera(39,1,.1,100);this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));this.renderer.setClearColor('#101319');this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.4;host.appendChild(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Interactive 3D engine cutaway');
+  this.renderer.domElement.addEventListener('webglcontextlost',this.lost=e=>{e.preventDefault();onError('WebGL context lost. Reload to restore the 3D view.');});
+  this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.target.set(0,1,0);this.controls.minDistance=2.6;this.controls.maxDistance=25;this.controls.maxPolarAngle=Math.PI*.88;
+  this.scene.add(new THREE.HemisphereLight(0xdce9ff,0x363039,2.2));
+  for(const [x,y,z,c,i] of [[4,7,5,0xffffff,3],[-5,3,-3,0x8abfff,2.7],[0,4,-6,0xffb574,1.4]]){const light=new THREE.DirectionalLight(c,i);light.position.set(x,y,z);this.scene.add(light);}
+  const floor=mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x11141b,roughness:.94}),this.scene,0,-.81,0);floor.rotation.x=-Math.PI/2;const grid=new THREE.GridHelper(60,60,0x3a414d,0x232a33);grid.position.y=-.80;this.scene.add(grid);
+  this.settings={rpm:3000,running:true,speed:.025,opacity:.19,exploded:false,autoRotate:false};this.angle=0;this.last=performance.now();this.lastUI=0;this.root=null;this.parts=[];
+  this.resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);});this.resize.observe(host);this.renderer.setAnimationLoop(t=>this.frame(t));
+ }
+ setEngine(engine){
+  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;
+  const cs=cylinders(engine), span=Math.max(...cs.map(c=>c.x))-Math.min(...cs.map(c=>c.x));this.span=span;
+  const steel=new THREE.MeshStandardMaterial({color:0xb7c5d4,metalness:.78,roughness:.24});const dark=new THREE.MeshStandardMaterial({color:0x414c5c,metalness:.78,roughness:.32});const bright=new THREE.MeshStandardMaterial({color:0xe0e7ef,metalness:.62,roughness:.22});const brass=new THREE.MeshStandardMaterial({color:0xcaa76b,metalness:.65,roughness:.3});
+  this.glass=new THREE.MeshStandardMaterial({color:0x9fc7e0,metalness:.08,roughness:.23,transparent:true,opacity:this.settings.opacity,depthWrite:false,side:THREE.DoubleSide});
+  const caseMesh=mesh(new THREE.BoxGeometry(span+1.10,1.22,1.26),this.glass,this.root,0,0,0);caseMesh.renderOrder=2;
+  axial(this.root,.115,span+1.8,dark,0,0,0);const fly=new THREE.Group();fly.position.x=span/2+.80;this.root.add(fly);this.fly=fly;
+  axial(fly,.65,.22,dark,0,0,0);axial(fly,.58,.25,steel,0,0,0);axial(fly,.39,.28,dark,0,0,0);axial(fly,.15,.4,bright,0,0,0);
+  for(let j=0;j<8;j++){const a=j*TAU/8;axial(fly,.055,.28,brass,.015,.47*Math.cos(a),.47*Math.sin(a));}
+  for(const c of cs){
+   const group=new THREE.Group();group.position.x=c.x;group.rotation.x=c.angle;this.root.add(group);
+   const housing=new THREE.Group();group.add(housing);const sleeve=mesh(new THREE.CylinderGeometry(.43,.43,1.64,48,1,true),this.glass,housing,0,1.55,0);sleeve.renderOrder=3;
+   mesh(new THREE.BoxGeometry(.89,.16,.93),this.glass,housing,0,2.43,0).renderOrder=3;
+   for(const y of [.73,2.35]){const rim=mesh(new THREE.TorusGeometry(.43,.037,10,48),dark,housing,0,y,0);rim.rotation.x=Math.PI/2;}
+   for(const x of [-.42,.42])for(const z of [-.42,.42]){mesh(new THREE.CylinderGeometry(.022,.022,1.62,10),steel,housing,x,1.56,z);mesh(new THREE.CylinderGeometry(.055,.055,.055,12),dark,housing,x,2.53,z);}
+   const piston=new THREE.Group();group.add(piston);mesh(new THREE.CylinderGeometry(.385,.385,.34,48),bright,piston,0,.12,0);for(const y of [.17,.23,.29])mesh(new THREE.CylinderGeometry(.39,.39,.025,48),dark,piston,0,y,0);axial(piston,.085,.72,steel,0,0,0);
+   const rod=bar(group,new THREE.Vector3(),new THREE.Vector3(0,1,0),.085,steel);const rodCore=bar(group,new THREE.Vector3(),new THREE.Vector3(0,1,0),.042,dark);const smallEnd=axial(group,.125,.2,dark,0,1,0);
+   const crank=new THREE.Group();group.add(crank);for(const x of [-.20,.20]){axial(crank,.33,.105,dark,x,-.08,0);mesh(new THREE.BoxGeometry(.12,.45,.22),steel,crank,x,.13,0);}axial(crank,.12,.44,bright,0,R,0);const bigEnd=axial(crank,.19,.22,dark,0,R,0);
+   const chamberMat=new THREE.MeshBasicMaterial({color:0xff8b35,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide});const chamber=mesh(new THREE.CylinderGeometry(.369,.369,1,40),chamberMat,group,0,2,0);chamber.renderOrder=1;
+   const spark=mesh(new THREE.SphereGeometry(.095,16,12),new THREE.MeshBasicMaterial({color:0xffd07a,transparent:true,opacity:0,depthWrite:false}),group,0,2.29,0);
+   const valves=[-.22,.22].map((z,i)=>{const valve=new THREE.Group();valve.position.set(0,2.32,z);group.add(valve);mesh(new THREE.CylinderGeometry(.035,.035,.48,16),steel,valve,0,.22,0);mesh(new THREE.CylinderGeometry(.105,.105,.045,24),i===0?bright:brass,valve,0,0,0);return valve;});
+   this.parts.push({c,group,housing,piston,rod,rodCore,smallEnd,crank,chamber,spark,valves});
+  }
+  this.resetCamera();
+ }
+ resetCamera(){const s=Math.max(1,this.span||0);this.controls.target.set(0,1.05,0);const d=4.9+s*.56;this.camera.position.set(d*.88,d*.55,d*.95);this.controls.update();}
+ update(settings){Object.assign(this.settings,settings);if(this.glass)this.glass.opacity=this.settings.opacity;this.controls.autoRotate=this.settings.autoRotate;this.controls.autoRotateSpeed=.7;}
+ step(){this.angle=mod(this.angle+Math.PI/12,CYCLE);}
+ frame(now){const dt=Math.min(.05,Math.max(0,(now-this.last)/1000));this.last=now;const s=this.settings;if(s.running)this.angle=mod(this.angle+s.rpm/60*TAU*dt*s.speed,CYCLE);
+  if(this.root){this.fly.rotation.x=this.angle;for(const p of this.parts){const st=cylinderState(this.angle,p.c);p.piston.position.y=st.y;p.crank.rotation.x=st.theta;const a=new THREE.Vector3(0,st.pinY,st.pinZ),b=new THREE.Vector3(0,st.y,0);positionBar(p.rod,a,b);positionBar(p.rodCore,a.clone().add(new THREE.Vector3(.085,0,0)),b.clone().add(new THREE.Vector3(.085,0,0)));p.smallEnd.position.y=st.y;p.housing.position.y=THREE.MathUtils.lerp(p.housing.position.y,s.exploded ? .73 : 0,.10);const top=2.28,bottom=st.y+.29;const height=Math.max(.025,top-bottom);p.chamber.position.y=bottom+height/2;p.chamber.scale.y=height;p.chamber.material.color.set(STROKES[st.stroke].color);p.chamber.material.opacity=.12+st.flash*.53;p.spark.material.opacity=st.flash;p.spark.scale.setScalar(.45+st.flash*1.5);p.valves[0].position.y=2.32-st.intake*.12;p.valves[1].position.y=2.32-st.exhaust*.12;}
+   if(now-this.lastUI>85){this.lastUI=now;this.onFrame(this.angle);}}
+  this.controls.update();this.renderer.render(this.scene,this.camera);
+ }
+ dispose(){this.renderer.setAnimationLoop(null);this.resize.disconnect();this.controls.dispose();this.renderer.domElement.removeEventListener('webglcontextlost',this.lost);disposeTree(this.scene);this.renderer.dispose();this.renderer.domElement.remove();}
+}

@@ -1,11 +1,11 @@
 {
   "name": "engine-cutaway-lab",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "node scripts/icons.mjs && vite build && node scripts/offline.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test tests/*.test.js"
   },
@@ -19,5 +19,30 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "description": "Interactive 3D engine simulator",
+  "author": "Brilord",
+  "main": "electron.cjs",
+  "build": {
+    "appId": "com.brilord.enginecutawaylab",
+    "productName": "Engine Cutaway Lab",
+    "directories": {
+      "output": "packages"
+    },
+    "files": [
+      "dist/**/*",
+      "electron.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "public/icons/icon-512.png",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Engine-Lab-Windows.exe"
+    }
   }
 }

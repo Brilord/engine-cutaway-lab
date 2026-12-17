@@ -1,4 +1,4 @@
-import React,{useRef} from 'react';
+import React from 'react';
 import {speedKmh,vehicleSpec} from './vehicle.js';
 import {Accelerator} from './EngineControls.jsx';
 import {useMomentaryPedal} from './useMomentaryPedal.js';

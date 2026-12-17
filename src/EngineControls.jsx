@@ -1,4 +1,4 @@
-import React,{useRef,useState} from 'react';
+import React,{useState} from 'react';
 import {getSpec,customSpec} from './consumption.js';
 import {TURBO_TYPES} from './turbo.js';
 import {useMomentaryPedal} from './useMomentaryPedal.js';

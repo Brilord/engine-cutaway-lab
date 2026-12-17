@@ -24,7 +24,7 @@ export function advanceVehicle(s,c,dt){
  const budget=v.hybrid?Math.max(available,(power.motorAvailableKW||0)*1000*v.efficiency):available;
  const driveForce=powerLimitedForce(Math.min(v.mass*GRAVITY*.75,raw),budget,s.speed,v.mass,dt);
  const {rolling,drag}=resistance(s.speed,v,driveForce);
- const engineBrake=selector==='D'&&!v.hybrid&&throttle===0&&s.speed>1&&power.combustion&&shaft>1050?Math.min(v.mass*.45,spec.liters*8*ratio/v.radius):0;
+ const engineBrake=selector==='D'&&!v.hybrid&&throttle===0&&s.speed>1&&(power.phase==='running'||power.combustion)&&shaft>1050?Math.min(v.mass*.45,spec.liters*8*ratio/v.radius):0;
  const requestedBrake=Math.max(brake,selector==='P'?1:0)*v.mass*8.2;
  const brakeForce=s.speed>0?requestedBrake:Math.min(requestedBrake,driveForce);
  const k=integrateLongitudinal(s.speed,driveForce-rolling-drag-engineBrake-brakeForce,v.mass,dt);

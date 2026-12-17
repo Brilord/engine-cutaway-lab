@@ -12,6 +12,7 @@ export const ENGINES = [
  {id:'i6', name:'Inline six', layout:'Inline', order:[1,5,3,6,2,4], description:'A smooth six-cylinder arrangement with even 120° firing.'},
  {id:'v6', name:'V6', layout:'V · 60°', bankAngle:30, order:[1,4,2,5,3,6], description:'Illustrative even-fire V6 with offset crank throws.'},
  {id:'v8c', name:'V8 crossplane', layout:'V · 90°', bankAngle:45, order:[1,8,4,3,6,5,7,2], description:'Crossplane crank with uneven exhaust pulses within each bank.'},
+ {id:'hybrid', name:'Hybrid inline four', layout:'Series hybrid · I4 + generator + motor', hybrid:true, order:[1,3,4,2], description:'A gasoline inline four powers a generator; a battery and electric motor operate independently of the crankshaft.'},
  {id:'v8f', name:'V8 flat-plane', layout:'V · 90°', bankAngle:45, order:[1,8,3,6,5,4,7,2], description:'Flat-plane crank with alternating bank pulses.'},
 ];
 export const STROKES = [

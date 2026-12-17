@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {cylinders,cylinderState,STROKES,R,L,TAU,CYCLE,mod} from './engine.js';
 import {buildHybrid,updateHybrid} from './hybridScene.js';
+import {buildTurbo,updateTurbo} from './turboScene.js';
 const Y=new THREE.Vector3(0,1,0), X=new THREE.Vector3(1,0,0);
 function mesh(g,m,parent,x=0,y=0,z=0){const obj=new THREE.Mesh(g,m);obj.position.set(x,y,z);parent.add(obj);return obj;}
 function axial(parent,r,length,mat,x,y,z){const o=mesh(new THREE.CylinderGeometry(r,r,length,40),mat,parent,x,y,z);o.quaternion.setFromUnitVectors(Y,X);return o;}
@@ -21,7 +22,7 @@ export class EngineScene {
   this.resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);});this.resize.observe(host);this.renderer.setAnimationLoop(t=>this.frame(t));
  }
  setEngine(engine){
-  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;this.hybrid=null;
+  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;this.hybrid=null;this.turbo=null;this.turboType='none';
   const cs=cylinders(engine), span=Math.max(...cs.map(c=>c.x))-Math.min(...cs.map(c=>c.x));this.span=span;
   const steel=new THREE.MeshStandardMaterial({color:0xb7c5d4,metalness:.42,roughness:.24});const dark=new THREE.MeshStandardMaterial({color:0x414c5c,metalness:.78,roughness:.32});const bright=new THREE.MeshStandardMaterial({color:0xe0e7ef,metalness:.38,roughness:.22});const brass=new THREE.MeshStandardMaterial({color:0xcaa76b,metalness:.65,roughness:.3});
   this.glass=new THREE.MeshStandardMaterial({color:0x9fc7e0,metalness:.08,roughness:.23,transparent:true,opacity:this.settings.opacity,depthWrite:false,side:THREE.DoubleSide});
@@ -46,12 +47,15 @@ export class EngineScene {
   if(engine.hybrid){this.hybrid=buildHybrid(this.root,span);this.span=span+3.2;}
   this.resetCamera();
  }
+ setTurbo(type){if(this.turboType===type)return;if(this.turbo){this.root.remove(this.turbo.group);disposeTree(this.turbo.group);this.turbo=null;}this.turboType=type;if(type!=='none'&&this.root)this.turbo=buildTurbo(this.root,type,this.span);}
+
  resetCamera(){const s=Math.max(1,this.span||0);this.controls.target.set(this.engine?.hybrid?1.2:0,.9,0);const d=(4.1+s*.62)*Math.max(1,.85/this.camera.aspect);this.camera.position.copy(this.controls.target).add(new THREE.Vector3(d*.62,d*.40,d*.88));this.controls.update();}
  focusPiston(number=1){const p=this.parts.find(part=>part.c.number===number);if(!p)return;const target=p.group.localToWorld(new THREE.Vector3(0,1.15,0));this.controls.target.copy(target);const d=this.camera.aspect<.85?5.9:4.25;this.camera.position.copy(target).add(new THREE.Vector3(d*.32,d*.19,d));this.controls.update();}
  update(settings){Object.assign(this.settings,settings);if(this.appliedQuality!==this.settings.quality){this.appliedQuality=this.settings.quality;this.renderer.setPixelRatio(Math.min(devicePixelRatio,this.appliedQuality==='eco'?1:1.6));this.renderer.setSize(this.host.clientWidth,this.host.clientHeight,false);}if(this.glass)this.glass.opacity=this.settings.opacity;this.controls.autoRotate=this.settings.autoRotate;this.controls.autoRotateSpeed=.7;}
  step(){this.settings.running=false;this.angle=mod(this.angle+Math.PI/12,CYCLE);this.onFrame(this.angle);}
  frame(now){if(document.hidden){this.last=now;return;}const dt=Math.min(.05,Math.max(0,(now-this.last)/1000));this.last=now;const s=this.settings;if(s.running)this.angle=mod(this.angle+s.rpm/60*TAU*dt*s.speed,CYCLE);
   if(this.root){this.fly.rotation.x=this.angle;for(const p of this.parts){const st=cylinderState(this.angle,p.c);p.piston.position.y=st.y;p.crank.rotation.x=st.theta;const a=new THREE.Vector3(0,st.pinY,st.pinZ),b=new THREE.Vector3(0,st.y,0);positionBar(p.rod,a,b);positionBar(p.rodCore,a.clone().add(new THREE.Vector3(.085,0,0)),b.clone().add(new THREE.Vector3(.085,0,0)));p.smallEnd.position.y=st.y;p.housing.position.y=THREE.MathUtils.lerp(p.housing.position.y,s.exploded ? .73 : 0,.10);const top=2.28,bottom=st.y+.29;const height=Math.max(.025,top-bottom);p.chamber.position.y=bottom+height/2;p.chamber.scale.y=height;p.chamber.material.color.set(s.combustion?STROKES[st.stroke].color:0x8193a6);p.chamber.material.opacity=s.combustion ? .12+st.flash*.53 : .045;p.spark.material.opacity=s.combustion?st.flash:0;p.spark.scale.setScalar(.45+st.flash*1.5);p.valves[0].position.y=2.32-st.intake*.12;p.valves[1].position.y=2.32-st.exhaust*.12;}
+   if(this.turbo)updateTurbo(this.turbo,s.turbo,s.running?dt*s.speed:0);
    if(this.hybrid)updateHybrid(this.hybrid,s.power,this.angle,s.running?dt*s.speed:0);
    if(now-this.lastUI>100){this.lastUI=now;this.onFrame(this.angle);}}
   if(now-this.lastRender<(s.quality==='eco'?30:0))return;this.lastRender=now;this.controls.update();this.renderer.render(this.scene,this.camera);

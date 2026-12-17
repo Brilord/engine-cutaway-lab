@@ -3,12 +3,12 @@ import {plotPoints} from './monitor.js';
 function Sparkline({samples,field,max,label,color}){
  return <svg className="monitorChart" viewBox="0 0 300 42" preserveAspectRatio="none" role="img" aria-label={label+' trend, last 30 seconds'}><path d="M0 1H300 M0 21H300 M0 41H300" stroke="#304051" strokeWidth=".6" fill="none"/><polyline points={plotPoints(samples,field,max)} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round"/></svg>;
 }
-export function Monitor({power,rates,meter,throttle,history,spec,hybrid,paused,onReset,compact=false}){
+export function Monitor({power,rates,meter,throttle,history,output,turbo,turboType,spec,hybrid,paused,onReset,compact=false}){
  const r=rates,m=meter,fmt=(v,d=1)=>v.toFixed(d),rpm=Math.round(power.rpm);
- const fuelMax=Math.max(1,...history.map(s=>s.fuel)),oxygenMax=Math.max(1,...history.map(s=>s.oxygen));
+ const hpMax=Math.max(1,...history.map(s=>s.hp||0));const fuelMax=Math.max(1,...history.map(s=>s.fuel)),oxygenMax=Math.max(1,...history.map(s=>s.oxygen));
  return <div className={'monitorPanel '+(compact?'monitorCompact':'')}>
  <div className="monitorTop"><span className={paused?'monitorPaused':'monitorLive'}><i/>{paused?'PAUSED':power.combustion?'LIVE · COMBUSTION':power.phase==='off'?'LIVE · OFF':'LIVE · '+power.phase.toUpperCase()}</span><span>{Math.floor(m.seconds)} s</span><button onClick={onReset}>Reset totals</button></div>
- <div className="monitorGrid">
+ <div className="monitorPerformance"><div><small>HORSEPOWER</small><b>{fmt(output.hp)} <em>hp</em></b><span>{fmt(output.kw)} kW</span></div><div><small>TORQUE</small><b>{fmt(output.torque)} <em>Nm</em></b><span>Crankshaft</span></div><div><small>BOOST</small><b>{fmt(turbo.boost,2)} <em>bar</em></b><span>{turboType==='none'?'NA':Math.round(turbo.shaftRPM/1000)+'k rpm turbo'}</span></div></div><div className="monitorGrid">
  <div><small>RPM</small><b>{rpm.toLocaleString('en-US')}</b><span>Limit {spec.maxRPM.toLocaleString('en-US')}</span></div>
  <div><small>THROTTLE</small><b>{Math.round(throttle*100)}%</b><span>Accelerator</span></div>
  <div><small>FUEL</small><b>{fmt(r.fuelLph,2)} <em>L/h</em></b><span>{fmt(m.fuelL*1000)} mL total</span></div>
@@ -16,8 +16,8 @@ export function Monitor({power,rates,meter,throttle,history,spec,hybrid,paused,o
  <div><small>INTAKE AIR</small><b>{fmt(r.airKgph,2)} <em>kg/h</em></b><span>{fmt(m.airKg*1000)} g total</span></div>
  <div><small>OIL LOSS*</small><b>{fmt(r.oilMlph,2)} <em>mL/h</em></b><span>{fmt(m.oilMl,3)} mL total</span></div>
  </div>
- <div className="monitorTrends"><div><small>RPM · {spec.maxRPM.toLocaleString('en-US')} MAX</small><Sparkline samples={history} field="rpm" max={spec.maxRPM} label="RPM" color="#ff9a5a"/></div><div><small>FUEL · {fmt(fuelMax)} L/h SCALE</small><Sparkline samples={history} field="fuel" max={fuelMax} label="Fuel" color="#66d8b3"/></div><div><small>O₂ · {fmt(oxygenMax)} kg/h SCALE</small><Sparkline samples={history} field="oxygen" max={oxygenMax} label="Oxygen" color="#6dbdf7"/></div></div>
+ <div className="monitorTrends"><div><small>HP · {fmt(hpMax)} SCALE</small><Sparkline samples={history} field="hp" max={hpMax} label="Horsepower" color="#ff9a5a"/></div><div><small>FUEL · {fmt(fuelMax)} L/h SCALE</small><Sparkline samples={history} field="fuel" max={fuelMax} label="Fuel" color="#66d8b3"/></div><div><small>O₂ · {fmt(oxygenMax)} kg/h SCALE</small><Sparkline samples={history} field="oxygen" max={oxygenMax} label="Oxygen" color="#6dbdf7"/></div></div>
  {hybrid&&<div className="monitorHybrid"><span>BATTERY {fmt(power.soc)}%</span><span>MOTOR {fmt(power.motorKW)} kW</span><span>GEN {fmt(power.generatorKW)} kW</span></div>}
- {!compact&&<p className="description">Live 30-second trends, sampled twice per second. Fuel and oxygen are calculated estimates; oil loss assumes 0.1% of fuel volume. Trends freeze while paused.</p>}
+ {!compact&&<p className="description">Live 30-second trends, sampled twice per second. Horsepower and torque are estimated brake output, not measured dyno results. Fuel and oxygen are calculated estimates; oil loss assumes 0.1% of fuel volume. Trends freeze while paused.</p>}
  </div>;
 }

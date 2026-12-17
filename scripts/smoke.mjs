@@ -1,6 +1,17 @@
 import {chromium,devices} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+async function assertCockpitFits(page,label){
+ const layout=await page.evaluate(()=>{
+  const viewport=window.visualViewport,nav=document.querySelector('.taskbar'),app=document.querySelector('.engineApp'),rect=nav.getBoundingClientRect();
+  return {width:viewport?.width||innerWidth,height:viewport?.height||innerHeight,nav:{left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom},appHeight:app.getBoundingClientRect().height,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,buttons:[...nav.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {label:b.textContent.trim(),left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};})};
+ });
+ assert.ok(layout.nav.bottom<=layout.height+1,label+' taskbar below viewport: '+JSON.stringify(layout));
+ assert.ok(layout.nav.left>=-1&&layout.nav.right<=layout.width+1,label+' taskbar horizontally clipped');
+ assert.ok(layout.scrollWidth<=layout.width+1&&layout.scrollHeight<=layout.height+1,label+' document scrolls');
+ assert.equal(layout.buttons.length,12,label+' all controls rendered');
+ for(const b of layout.buttons){assert.ok(b.width>0&&b.height>=38&&b.left>=layout.nav.left-1&&b.right<=layout.nav.right+1&&b.top>=layout.nav.top-1&&b.bottom<=layout.nav.bottom+1,label+' clipped '+JSON.stringify(b));}
+}
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173'],{stdio:'inherit'});
 let browser;
 try{
@@ -9,7 +20,19 @@ try{
  for(const [name,options] of [['desktop',{viewport:{width:1366,height:900}}],['android',{...devices['Pixel 7']}]]) {
  const context=await browser.newContext({...options,serviceWorkers:'block'});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error')console.log(name,msg.text());});
  await page.goto(url,{waitUntil:'networkidle'});await page.locator('.engineApp').waitFor({state:'visible',timeout:20000});const monitor=page.locator(name==='android'?'.mobileConsole .monitorPanel':'.powerPanel .monitorPanel');await monitor.waitFor({state:'visible'});assert.equal(await monitor.locator('.monitorDiagnostics').count(),1);
- if(name==='android'){await page.locator('.taskbar .taskIgnition').click();await page.waitForTimeout(1300);const pedal=page.locator('.taskbar .acceleratorPedal');await pedal.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();const speed=await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent();assert.ok(Number(speed)>0,'accelerator should move simulated vehicle');const brake=page.locator('.taskbar .brakePedal');await brake.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();assert.ok(Number(await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent())<Number(speed),'brakes reduce speed');await page.locator('.consoleHeadingActions').getByRole('button',{name:'Lab',exact:true}).click();await page.locator('.mobileConsole .engineering').waitFor({state:'visible'});await page.locator('.mobileConsole').getByRole('button',{name:'Full RPM sweep'}).click();await page.locator('.mobileConsole .dynoChart').waitFor({state:'visible'});await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();await page.locator('#mobileEngine').selectOption('i4');await page.locator('.stageTop h2').filter({hasText:'Inline four'}).waitFor();await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});}
+ if(name==='android'){await assertCockpitFits(page,'initial mobile');await page.locator('.taskbar .taskIgnition').click();await page.waitForTimeout(1300);const pedal=page.locator('.taskbar .acceleratorPedal');await pedal.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();const speed=await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent();assert.ok(Number(speed)>0,'accelerator should move simulated vehicle');const brake=page.locator('.taskbar .brakePedal');await brake.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();assert.ok(Number(await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent())<Number(speed),'brakes reduce speed');await page.locator('.consoleHeadingActions').getByRole('button',{name:'Lab',exact:true}).click();await page.locator('.mobileConsole .engineering').waitFor({state:'visible'});await page.locator('.mobileConsole').getByRole('button',{name:'Full RPM sweep'}).click();await page.locator('.mobileConsole .dynoChart').waitFor({state:'visible'});await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();await page.locator('#mobileEngine').selectOption('i4');await page.locator('.stageTop h2').filter({hasText:'Inline four'}).waitFor();await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});}
+ if(name==='android'){
+  for(const size of [{width:320,height:480},{width:360,height:640},{width:393,height:600},{width:412,height:915},{width:740,height:360},{width:915,height:412}]){
+   await page.setViewportSize(size);await page.waitForTimeout(200);
+   await assertCockpitFits(page,JSON.stringify(size));
+   await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();
+   await assertCockpitFits(page,'engines '+JSON.stringify(size));
+   await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();
+   await assertCockpitFits(page,'monitor '+JSON.stringify(size));
+  }
+  await page.evaluate(()=>document.documentElement.style.setProperty('--native-bottom-clearance','24px'));
+  await assertCockpitFits(page,'native safe clearance');
+ }
  await page.waitForTimeout(400);assert.deepEqual(errors,[],name+' browser runtime errors');assert.equal(await page.locator('.appRecovery').count(),0,name+' recovery screen');console.log(name+' startup and monitor verified');await context.close();
  }
 }finally{await browser?.close();server.kill();}

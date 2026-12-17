@@ -22,7 +22,7 @@ export class EngineScene {
  setEngine(engine){
   if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;
   const cs=cylinders(engine), span=Math.max(...cs.map(c=>c.x))-Math.min(...cs.map(c=>c.x));this.span=span;
-  const steel=new THREE.MeshStandardMaterial({color:0xb7c5d4,metalness:.78,roughness:.24});const dark=new THREE.MeshStandardMaterial({color:0x414c5c,metalness:.78,roughness:.32});const bright=new THREE.MeshStandardMaterial({color:0xe0e7ef,metalness:.62,roughness:.22});const brass=new THREE.MeshStandardMaterial({color:0xcaa76b,metalness:.65,roughness:.3});
+  const steel=new THREE.MeshStandardMaterial({color:0xb7c5d4,metalness:.42,roughness:.24});const dark=new THREE.MeshStandardMaterial({color:0x414c5c,metalness:.78,roughness:.32});const bright=new THREE.MeshStandardMaterial({color:0xe0e7ef,metalness:.38,roughness:.22});const brass=new THREE.MeshStandardMaterial({color:0xcaa76b,metalness:.65,roughness:.3});
   this.glass=new THREE.MeshStandardMaterial({color:0x9fc7e0,metalness:.08,roughness:.23,transparent:true,opacity:this.settings.opacity,depthWrite:false,side:THREE.DoubleSide});
   const caseMesh=mesh(new THREE.BoxGeometry(span+1.10,1.22,1.26),this.glass,this.root,0,0,0);caseMesh.renderOrder=2;
   axial(this.root,.115,span+1.8,dark,0,0,0);const fly=new THREE.Group();fly.position.x=span/2+.80;this.root.add(fly);this.fly=fly;
@@ -44,9 +44,10 @@ export class EngineScene {
   }
   this.resetCamera();
  }
- resetCamera(){const s=Math.max(1,this.span||0);this.controls.target.set(0,1.05,0);const d=4.9+s*.56;this.camera.position.set(d*.88,d*.55,d*.95);this.controls.update();}
+ resetCamera(){const s=Math.max(1,this.span||0);this.controls.target.set(0,1.05,0);const d=(4.1+s*.62)*Math.max(1,.85/this.camera.aspect);this.camera.position.set(d*.88,d*.55,d*.95);this.controls.update();}
+ focusPiston(number=1){const p=this.parts.find(part=>part.c.number===number);if(!p)return;const target=p.group.localToWorld(new THREE.Vector3(0,1.15,0));this.controls.target.copy(target);const d=this.camera.aspect<.85?5.9:4.25;this.camera.position.copy(target).add(new THREE.Vector3(d*.32,d*.19,d));this.controls.update();}
  update(settings){Object.assign(this.settings,settings);if(this.glass)this.glass.opacity=this.settings.opacity;this.controls.autoRotate=this.settings.autoRotate;this.controls.autoRotateSpeed=.7;}
- step(){this.angle=mod(this.angle+Math.PI/12,CYCLE);}
+ step(){this.settings.running=false;this.angle=mod(this.angle+Math.PI/12,CYCLE);this.onFrame(this.angle);}
  frame(now){const dt=Math.min(.05,Math.max(0,(now-this.last)/1000));this.last=now;const s=this.settings;if(s.running)this.angle=mod(this.angle+s.rpm/60*TAU*dt*s.speed,CYCLE);
   if(this.root){this.fly.rotation.x=this.angle;for(const p of this.parts){const st=cylinderState(this.angle,p.c);p.piston.position.y=st.y;p.crank.rotation.x=st.theta;const a=new THREE.Vector3(0,st.pinY,st.pinZ),b=new THREE.Vector3(0,st.y,0);positionBar(p.rod,a,b);positionBar(p.rodCore,a.clone().add(new THREE.Vector3(.085,0,0)),b.clone().add(new THREE.Vector3(.085,0,0)));p.smallEnd.position.y=st.y;p.housing.position.y=THREE.MathUtils.lerp(p.housing.position.y,s.exploded ? .73 : 0,.10);const top=2.28,bottom=st.y+.29;const height=Math.max(.025,top-bottom);p.chamber.position.y=bottom+height/2;p.chamber.scale.y=height;p.chamber.material.color.set(STROKES[st.stroke].color);p.chamber.material.opacity=.12+st.flash*.53;p.spark.material.opacity=st.flash;p.spark.scale.setScalar(.45+st.flash*1.5);p.valves[0].position.y=2.32-st.intake*.12;p.valves[1].position.y=2.32-st.exhaust*.12;}
    if(now-this.lastUI>85){this.lastUI=now;this.onFrame(this.angle);}}

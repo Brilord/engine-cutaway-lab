@@ -18,7 +18,7 @@ Open the local URL printed by Vite. `npm test` checks firing intervals, four-str
 - Single, inline 2/3/4/5/6, even-fire V6, crossplane and flat-plane V8.
 - Transparent cylinder housing, rotating crankshaft/flywheel, articulated connecting rods, piston rings, valve movement and colored combustion chambers.
 - 600–9000 RPM, pulse frequency, firing order, tachometer, slow motion, pause and 15-degree stepping.
-- Orbit and zoom, exploded housing, adjustable opacity, live four-stroke visualization.
+- Orbit and zoom, individual piston close-up, up to 100× slow motion, exploded housing, adjustable opacity, live four-stroke visualization.
 - Stereo procedural exhaust pulse synthesis using Web Audio; opt in via Sound off button. Slow motion affects visuals only. Sound muted while paused.
 - Responsive design and capped renderer pixel ratio for mobile devices.
 

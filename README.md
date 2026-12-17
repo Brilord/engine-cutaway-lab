@@ -35,3 +35,5 @@ Choose Hybrid inline four for an illustrative series-hybrid engine bench: the cr
 ## Accelerator (v1.5)
 
 Start ignition and hold the accelerator pedal to rev; drag vertically or use the momentary slider for partial throttle. Release to return to 800 RPM idle. The RPM slider sets the rev ceiling (up to 9000, or 6500 for hybrid). The bottom mobile taskbar includes an always-accessible accelerator; Space also revs when focus is outside interactive controls. Pedal releases on cancellation, loss of focus, pause and ignition changes. In hybrid mode accelerator input temporarily increases motor demand above the base electrical demand slider; Auto may start the engine at high demand and stop it again at low demand, while EV remains electric. RPM response is an illustrative bounded ramp and not a manufacturer-calibrated throttle model.
+
+Visual playback defaults to real-time (1×). Optional slow-motion modes remain in View settings; at high RPM individual rotations may appear aliased due to display refresh rate.

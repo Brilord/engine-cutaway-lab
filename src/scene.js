@@ -17,7 +17,7 @@ export class EngineScene {
   this.scene.add(new THREE.HemisphereLight(0xdce9ff,0x363039,2.2));
   for(const [x,y,z,c,i] of [[4,7,5,0xffffff,3],[-5,3,-3,0x8abfff,2.7],[0,4,-6,0xffb574,1.4]]){const light=new THREE.DirectionalLight(c,i);light.position.set(x,y,z);this.scene.add(light);}
   const floor=mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x11141b,roughness:.94}),this.scene,0,-.81,0);floor.rotation.x=-Math.PI/2;
-  this.settings={rpm:0,running:true,speed:.025,opacity:.19,exploded:false,autoRotate:false,combustion:false,power:null,quality:matchMedia('(pointer:coarse)').matches?'eco':'high'};this.lastRender=0;this.angle=0;this.last=performance.now();this.lastUI=0;this.root=null;this.parts=[];
+  this.settings={rpm:0,running:true,speed:1,opacity:.19,exploded:false,autoRotate:false,combustion:false,power:null,quality:matchMedia('(pointer:coarse)').matches?'eco':'high'};this.lastRender=0;this.angle=0;this.last=performance.now();this.lastUI=0;this.root=null;this.parts=[];
   this.resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);});this.resize.observe(host);this.renderer.setAnimationLoop(t=>this.frame(t));
  }
  setEngine(engine){

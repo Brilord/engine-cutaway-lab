@@ -28,6 +28,15 @@ try{
   await page.waitForTimeout(1600);
   await panel.getByRole('button',{name:'Cycle',exact:true}).click();
   await panel.getByRole('img',{name:'Modeled cylinder pressure-volume loop'}).waitFor();
+  const profiles=page.locator('.enginePanel .vehicleProfilePanel');
+  await profiles.getByLabel('Vehicle configuration').selectOption('elantra-n');
+  await page.locator('.stageTop h2').filter({hasText:'Elantra N'}).waitFor();
+  assert.equal(await panel.locator('[data-testid="gear-count"]').textContent(),'8');
+  await profiles.getByRole('button',{name:'Run stock acceleration test'}).click();
+  await profiles.getByRole('img',{name:'Simulated launch speed over time'}).waitFor();
+  await profiles.getByLabel('Vehicle configuration').selectOption('mustang-gt');
+  await page.locator('.stageTop h2').filter({hasText:'Mustang GT'}).waitFor();
+  assert.equal(await panel.locator('[data-testid="gear-count"]').textContent(),'10');
  }
  if(name==='android'){await assertCockpitFits(page,'initial mobile');await page.locator('.taskbar .taskIgnition').click();await page.waitForTimeout(1300);const pedal=page.locator('.taskbar .acceleratorPedal');await pedal.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();const speed=await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent();assert.ok(Number(speed)>0,'accelerator should move simulated vehicle');const brake=page.locator('.taskbar .brakePedal');await brake.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();assert.ok(Number(await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent())<Number(speed),'brakes reduce speed');await page.locator('.consoleHeadingActions').getByRole('button',{name:'Lab',exact:true}).click();await page.locator('.mobileConsole .engineering').waitFor({state:'visible'});await page.locator('.mobileConsole').getByRole('button',{name:'Full RPM sweep'}).click();await page.locator('.mobileConsole .dynoChart').waitFor({state:'visible'});
  await page.locator('.mobileConsole').getByRole('button',{name:'Cycle',exact:true}).click();
@@ -61,6 +70,17 @@ try{
   await assertCockpitFits(page,'12-speed truck');
   await page.evaluate(()=>document.documentElement.style.setProperty('--native-bottom-clearance','24px'));
   await assertCockpitFits(page,'native safe clearance');
+  await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();
+  const profiles=page.locator('.mobileConsole .vehicleProfilePanel');
+  await profiles.getByLabel('Vehicle configuration').selectOption('prius-le');
+  await page.locator('.stageTop h2').filter({hasText:'Prius LE'}).waitFor();
+  await profiles.getByRole('button',{name:'Run stock acceleration test'}).click();
+  await profiles.getByRole('img',{name:'Simulated launch speed over time'}).waitFor();
+  await assertCockpitFits(page,'Prius benchmark');
+  await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();
+  await page.locator('.mobileConsole').getByRole('button',{name:'Drive',exact:true}).click();
+  await page.locator('.mobileConsole .transmissionPanel').getByText('e-CVT',{exact:true}).waitFor();
+  await assertCockpitFits(page,'Prius e-CVT');
  }
  await page.waitForTimeout(400);assert.deepEqual(errors,[],name+' browser runtime errors');assert.equal(await page.locator('.appRecovery').count(),0,name+' recovery screen');console.log(name+' startup and monitor verified');await context.close();
  }

@@ -7,12 +7,14 @@ import {defaultTune,initialBench} from './bench.js';
 import {initialTurbo,TURBO_TYPES} from './turbo.js';
 import {initialSimulation,stepSimulation} from './simulation.js';
 import {initialVehicle} from './vehicle.js';
+import {findVehicle,vehicleEngine} from './vehicleProfiles.js';
 import {addSample} from './monitor.js';
 import {startSimulationClock,bindDrivingKeys} from './runtime.js';
 
 export function useEngineLab(){
- const [id,setId]=useState('single'),[custom,setCustom]=useState(null);
- const engine=useMemo(()=>{const e=ENGINES.find(e=>e.id===id)||ENGINES[0];return custom?.id===e.id?{...e,customSpec:custom}:e;},[id,custom]);
+ const [id,setEngineId]=useState('single'),[custom,setCustom]=useState(null),[vehicleId,setVehicleId]=useState('');
+ const selectedVehicle=findVehicle(vehicleId);
+ const engine=useMemo(()=>{if(selectedVehicle)return vehicleEngine(selectedVehicle);const e=ENGINES.find(e=>e.id===id)||ENGINES[0];return custom?.id===e.id?{...e,customSpec:custom}:e;},[id,custom,selectedVehicle]);
  const spec=getSpec(engine);
  const [targetRPM,setTargetRPM]=useState(9000),[throttle,setThrottle]=useState(0),[brake,setBrake]=useState(0),[selector,setSelector]=useState('D'),[ignition,setIgnition]=useState(false),[paused,setPaused]=useState(false);
  const [speed,setSpeed]=useState(1),[opacity,setOpacity]=useState(.19),[exploded,setExploded]=useState(false),[autoRotate,setAutoRotate]=useState(false),[quality,setQuality]=useState('high'),[angle,setAngle]=useState(0),[focus,setFocus]=useState(1),[tab,setTab]=useState('monitor');
@@ -27,6 +29,12 @@ export function useEngineLab(){
  const releaseThrottle=useCallback(()=>{latest.current.throttle=0;setThrottle(0);},[]);
  const releaseBrake=useCallback(()=>{latest.current.brake=0;setBrake(0);},[]);
  const releasePedals=useCallback(()=>{releaseThrottle();releaseBrake();},[releaseThrottle,releaseBrake]);
+ function setId(value){if(selectedVehicle){setVehicleId('');setTune(defaultTune());setTurboType('single');setBoostLimit(1);setTargetRPM(9000);setCustom(null);setIgnition(false);}setEngineId(value);}
+ function selectVehicle(value){
+  const p=findVehicle(value);releasePedals();setVehicleId(p?.id||'');setCustom(null);setTune({...defaultTune(),payloadKg:p?75:0});setIgnition(false);setPaused(false);setSelector('D');
+  if(p){setEngineId(p.engineId);setTargetRPM(p.dimensions.maxRPM);setTurboType(p.induction);setBoostLimit(p.boost);}
+  else{setTargetRPM(9000);setTurboType('single');setBoostLimit(1);}
+ }
  function changeThrottle(v){const n=ignition&&!paused&&latest.current.brake<.02?Math.max(0,Math.min(1,v)):0;if(n>0&&latest.current.throttle===0&&navigator.vibrate){try{navigator.vibrate(10);}catch{}}latest.current.throttle=n;setThrottle(n);}
  function changeBrake(v){const n=paused?0:Math.max(0,Math.min(1,v));if(n>.02)releaseThrottle();latest.current.brake=n;setBrake(n);}
  function changeSelector(v){if(!['P','N','D'].includes(v)||v==='P'&&simulation.current.vehicle.speed>.3)return;releasePedals();latest.current.selector=v;setSelector(v);}
@@ -58,7 +66,7 @@ export function useEngineLab(){
  useEffect(()=>{scene.current?.update({running:!paused,speed,opacity,exploded,autoRotate,quality});if(paused||!sound||!power.combustion)audio.current?.setVolume(0);},[paused,speed,opacity,exploded,autoRotate,quality,sound,power.combustion]);
  async function toggleAudio(){if(audioStarting.current)return;if(sound){setSound(false);audio.current?.setVolume(0);return;}audioStarting.current=true;try{await audio.current.start(engine,Math.max(1,simulation.current.power.rpm),0);setSound(true);setAudioError('');}catch(e){setAudioError(e.message||'Unable to start audio.');}finally{audioStarting.current=false;}}
  function repairBench(){simulation.current={...simulation.current,bench:initialBench()};publish();setTune(v=>({...v,oilLevel:100}));}
- function loadSetup(s){const e=ENGINES.find(e=>e.id===s?.id);if(!e)return;setId(e.id);setCustom(s.custom?customSpec(e,s.custom):null);setTune({...defaultTune(),...(s.tune||{})});const type=Object.hasOwn(TURBO_TYPES,s.type)?s.type:'none';setTurboType(type);setBoostLimit(Number.isFinite(s.limit)?Math.max(0,Math.min(TURBO_TYPES[type].max,s.limit)):1);}
+ function loadSetup(s){if(s?.vehicleId&&findVehicle(s.vehicleId)){selectVehicle(s.vehicleId);setTune({...defaultTune(),...(s.tune||{}),driveLayout:'auto'});return;}const e=ENGINES.find(e=>e.id===s?.id);if(!e)return;setId(e.id);setCustom(s.custom?customSpec(e,s.custom):null);setTune({...defaultTune(),...(s.tune||{})});const type=Object.hasOwn(TURBO_TYPES,s.type)?s.type:'none';setTurboType(type);setBoostLimit(Number.isFinite(s.limit)?Math.max(0,Math.min(TURBO_TYPES[type].max,s.limit)):1);}
  function resetMeter(){const s=simulation.current;simulation.current={...s,bench:{...s.bench,co2:0,peakHP:0,peakTorque:0},meter:emptyMeter()};publish();historyRef.current=[];setHistory([]);sampleAt.current=0;}
  function toggleIgnition(){releasePedals();setIgnition(v=>!v);setPaused(false);}
  function togglePause(){releasePedals();setPaused(v=>!v);}
@@ -66,5 +74,5 @@ export function useEngineLab(){
  function resetBattery(){const s=simulation.current;simulation.current={...s,power:{...s.power,soc:65}};publish();}
  function selectTab(t){setTab(current=>current===t?'home':t);}
  const rpm=Math.round(power.rpm),states=cylinders(engine).map(c=>({...c,...cylinderState(angle,c,tune.valveTiming||0)})),active=states.find(s=>s.number===focus)||states[0],crankDegrees=Math.floor(angle*180/Math.PI)%(engine.twoStroke?360:720);
- return {id,setId,custom,setCustom,engine,spec,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune,setTune,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,changeBrake,releaseBrake,changeSelector,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
+ return {id,setId,selectedVehicle,selectVehicle,custom,setCustom,engine,spec,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune,setTune,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,changeBrake,releaseBrake,changeSelector,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
 }

@@ -3,7 +3,7 @@ import {clamp} from './physicsMath.js';
 export const GEARS=Object.freeze([3.8,2.25,1.52,1.14,.86,.68]); // legacy fallback
 export const gearCount=v=>v.hybrid?1:(v.gears||GEARS).length;
 export const wheelRPM=(speed,v)=>Math.max(0,speed)*60/(2*Math.PI*v.radius);
-export const gearRatio=(gear,v)=>v.hybrid?v.motorRatio:(v.gears||GEARS)[clamp(Math.round(gear)||1,1,gearCount(v))-1]*v.finalDrive;
+export const gearRatio=(gear,v)=>{if(v.hybrid)return v.motorRatio;const i=clamp(Math.round(gear)||1,1,gearCount(v))-1;return (v.gears||GEARS)[i]*(v.transmission?.finalDrives?.[i]??v.finalDrive);};
 export const shaftRPM=(speed,gear,v)=>wheelRPM(speed,v)*gearRatio(gear,v);
 export const speedAtRPM=(rpm,gear,v)=>rpm/gearRatio(gear,v)*(2*Math.PI*v.radius)*.06;
 export function shiftThresholds(v,spec,throttle){
@@ -29,6 +29,7 @@ export function planTransmission(s,v,spec,throttle,selector,dt){
 export function couplingState(s,v,spec,throttle,selector,gear,dt,shiftTime=0){
  if(selector!=='D'||v.hybrid)return {lock:0,target:null,multiplier:1};
  const shaft=shaftRPM(s.speed,gear,v),type=v.transmission?.kind||'converter';
+ if(type==='ecvt')return {lock:0,target:800+throttle*(spec.maxRPM-800)*clamp(.5+s.speed/20,0,1),multiplier:1};
  const stall=Math.min(spec.maxRPM,800+throttle*Math.min(type==='converter'?1800:1250,spec.maxRPM*.29));
  const lockTarget=shiftTime>0?0:clamp((shaft-850)/(type==='converter'?1150:650),0,1);
  const lock=(s.converterLock||0)+(lockTarget-(s.converterLock||0))*(1-Math.exp(-dt/(lockTarget>(s.converterLock||0)?.3:.12)));

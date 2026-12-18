@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const modules=['physicsMath.js','combustion.js','traction.js','hybridPresets.js','transmission.js','transmissionPresets.js','longitudinal.js','vehicle.js','engineDynamics.js','hybrid.js','power.js','engine.js','consumption.js','turbo.js','bench.js','simulation.js'];
+const modules=['physicsMath.js','vehicleProfiles.js','combustion.js','traction.js','hybridPresets.js','transmission.js','transmissionPresets.js','longitudinal.js','vehicle.js','engineDynamics.js','hybrid.js','power.js','engine.js','consumption.js','turbo.js','bench.js','simulation.js','vehicleBenchmark.js'];
 const graph=new Map();
 for(const name of modules){
  const source=readFileSync(new URL('../src/'+name,import.meta.url),'utf8');

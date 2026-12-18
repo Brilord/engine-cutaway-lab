@@ -93,3 +93,18 @@ Every engine preset selects a representative gearbox application in `transmissio
 - **Road experiment:** Drive → Road & Traction offers dry, wet, gravel and ice, forward-only road slopes from −15% to +15%, FWD/RWD/AWD load transfer, traction-control toggle, thermal friction-brake fade, a traction-demand slip index, and a launch-to-100 km/h timer. Fixed marine/aircraft benches do not use road surface/grade controls. No steering, reverse or independently rotating tire/ABS model.
 - **Series hybrids:** Brake regeneration is limited by motor torque/power, traction, speed, battery charge rate and state-of-charge headroom; unrecovered braking uses friction brakes. Actual recovered energy enters battery accounting once, and the generator backs off to honor charge limits. All seven presets support it, with a toggle and recuperated energy monitor.
 - **Tests:** Existing physics and architecture tests plus pressure/volume, airflow, valve overlap, knock, coupling, grade, axle traction, braking and regeneration invariants. Desktop and mobile smoke checks cover the new panels. This is still an educational simulation with representative parameters; no manufacturer calibration, predictive failure analysis or validated dynamometer measurements.
+
+## v2.6 Real Vehicle Lab
+
+Five separately selectable, versioned stock profiles (Engines → Vehicle configuration):
+- 2025 Hyundai Elantra N DCT (US), 3,296 lb / approximately 1,495 kg manufacturer curb mass.
+- 2025 BMW M340i xDrive EU specification (May 2024 data), 1,725 kg DIN mass (1,800 kg EU).
+- 2024 Ford Mustang GT convertible, automatic, Performance package and active exhaust, 4,096 lb / approximately 1,858 kg as measured by MotorTrend.
+- Standard Bugatti Chiron 1,500 PS, 1,995 kg DIN empty.
+- 2024 Toyota Prius LE FWD (US), 3,097 lb / approximately 1,405 kg manufacturer curb mass.
+
+Model-specific rated engine torque/power, mass, nominal tire radius, layout, wheelbase and transmission enter the actual 100 Hz solver. Driver/cargo changes physical mass (75 kg default for real profiles; adjustable while stopped). Hyundai's two distinct final drives are applied per gear; BMW and Ford use documented ratio sets; Chiron overall ratios are derived from manufacturer gear-speed figures, not claimed published internal gear ratios. BMW uses the ICE rating, without separate mild-hybrid assistance. Prius uses a reduced-order e-CVT traction model with a combined system power cap, limited finite battery assist, surplus engine charging and regenerative braking. It is not a planetary MG1/MG2 speed solver or Toyota's proprietary strategy. Generic series hybrid models remain unchanged. Fixed road-layout and stock induction controls prevent accidentally mislabeling a different configuration as a stock car. Generic motorcycle twin mass and heavy hybrid geometry defaults were corrected.
+
+The reference dashboard runs an independent reproducible acceleration experiment in the same simulation, on a dry level road with a warm engine, full throttle, user-selected payload and no rollout. It compares to a separately cited published 0–60 mph or 0–100 km/h figure (not interchanged), showing percentage time error, not an accuracy score. Published tests and simulated conditions may differ. No curve points or shift timings were fitted to the reference acceleration times. Torque curves between published peaks, rolling radius, boost, unverified aerodynamic area, tire friction, losses, CG height and some redlines are assumptions. Refer to in-app sources and model notes; not certified performance predictions.
+
+See [vehicle data provenance](docs/vehicle-profiles.md).

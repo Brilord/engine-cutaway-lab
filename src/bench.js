@@ -1,11 +1,23 @@
 import {consumption,getSpec} from './consumption.js';
 import {engineOutput,advanceTurbo,initialTurbo} from './turbo.js';
 import {cycleParameters,peakPressure,knockRisk} from './combustion.js';
+import {interpolateTorque} from './vehicleProfiles.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-export const defaultTune=()=>({brake:0,cooling:1,oilLevel:100,timing:0,valveTiming:0,mixture:0,intercooler:true,labels:true,systems:true,roadSurface:"dry",roadGrade:0,driveLayout:"auto",tractionControl:true,regen:true});
+export const defaultTune=()=>({brake:0,cooling:1,oilLevel:100,timing:0,valveTiming:0,mixture:0,intercooler:true,labels:true,systems:true,roadSurface:"dry",roadGrade:0,driveLayout:"auto",tractionControl:true,regen:true,payloadKg:0});
 export const initialBench=()=>({coolant:25,oilTemp:25,exhaust:25,oilPressure:0,health:100,co2:0,peakHP:0,peakTorque:0,efficiency:0,pressure:0,fuelPressure:0,loadKW:0,cycle:null,bsfc:0,bmep:0,knock:0});
 export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
  const o=engineOutput(engine,power,rates,throttle,spec);
+ if(spec.vehicleProfile&&power.combustion&&power.rpm>0){
+  const p=spec.vehicleProfile,omega=power.rpm*Math.PI/30;
+  // Estimated stock torque curve constrained by published peaks. Boost buildup
+  // and actual air/fuel energy can reduce torque, never create extra power.
+  const boostFactor=p.boost>0?clamp(.52+.48*(Math.max(0,rates.manifoldBar-1.01325)/p.boost),.52,1):1;
+  const derate=clamp(bench.health/100,.15,1)*(bench.coolant>115?.75:1);
+  const torque=interpolateTorque(p,power.rpm)*clamp(throttle,0,1)*boostFactor*derate;
+  const kw=Math.min(p.peakKW,torque*omega/1000,rates.thermalKW*.43);
+  return {kw,hp:kw/.745699872,torque:kw*1000/omega,availableKW:kw};
+ }
+
  const risk=power.combustion?knockRisk(spec,{manifoldBar:rates.manifoldBar||.2},tune,bench.coolant):0;
  const factor=(1-.20*risk)*clamp(1-Math.abs((tune.timing||0)-2)*.003,.8,1)*clamp(bench.health/100,.15,1)*(bench.coolant>115?.75:1)*( ['roots','screw','centrifugal'].includes(type)?.89:1);
  const compressionFactor=clamp(1+(spec.compression-10)*.012,.85,1.12);const availableKW=o.availableKW*factor*compressionFactor;const kw=engine.hybrid?Math.min(availableKW,Math.max(0,power.engineKW||0)):availableKW;return {...o,availableKW,kw,hp:kw/.745699872,torque:power.rpm>0?kw*1000/(power.rpm*Math.PI/30):0};

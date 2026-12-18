@@ -12,7 +12,7 @@ export function initialSimulation(engine){const power=initialPower();return {pow
 function fuelRates(c,p,turbo,throttle){return consumption(c.engine,p,throttle,c.engine.twoStroke?.02:.001,turbo.boost*(c.tune.intercooler?1:.88),c.tune);}
 function estimateOutput(c,p,turbo,throttle,spec,bench){const rates=fuelRates(c,p,turbo,throttle);return tunedOutput(c.engine,p,rates,throttle,spec,c.tune,bench,c.turboType);}
 function stepOnce(s,c,dt){
- const spec=getSpec(c.engine),v=vehicleSpec(spec,c.engine.hybrid),selector=c.selector||'N';
+ const spec=getSpec(c.engine),v=vehicleSpec(spec,c.engine.hybrid,c.tune?.payloadKg),selector=c.selector||'N';
  const throttle=c.brake>.02?0:clamp(c.throttle||0,0,1),revCeiling=clamp(c.targetRPM||spec.maxRPM,800,spec.maxRPM);
  const shiftSpec={...spec,maxRPM:revCeiling};
  const tx=planTransmission(s.vehicle,v,shiftSpec,throttle,selector,dt);
@@ -22,7 +22,7 @@ function stepOnce(s,c,dt){
  const hp=spec.hybridProfile;
  const hybridLoad=selector==='D'?throttle:Math.max(c.load||0,throttle);
  const motorDemand=c.engine.hybrid&&selector==='D'?Math.min(hp.motorKW*throttle,hp.motorNm*throttle*Math.max(45,rpmToOmega(shaft))/1000):undefined;
- const fuelCut=!c.engine.hybrid&&(selector==='D'&&(shaft>revCeiling||throttle===0&&shaft>1250)||selector!=='D'&&throttle===0&&s.power.rpm>1350);
+ const fuelCut=!c.engine.hybrid&&(selector==='D'&&(!v.powerSplit&&(shaft>revCeiling||throttle===0&&shaft>1250))||selector!=='D'&&throttle===0&&s.power.rpm>1350);
  const preview={...s.power,rpm:Math.max(650,s.power.rpm),combustion:true,fuelCut:false};
  const available=estimateOutput(c,preview,s.turbo,throttle,spec,s.bench);
  const d=dynamics(spec,available,s.bench,{...c.tune,brake:selector==='D'?0:c.tune.brake});

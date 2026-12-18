@@ -2,8 +2,8 @@ import {clamp,GRAVITY} from './physicsMath.js';
 // Illustrative dry/wet/low-grip surfaces, not measured tire curves.
 export const SURFACES=Object.freeze({dry:.95,wet:.55,gravel:.38,ice:.14});
 export function roadConditions(v,tune={}){
- const layout=v.transmission.bench?'AWD':['FWD','RWD','AWD'].includes(tune.driveLayout)?tune.driveLayout:v.layout;
- const mu=v.transmission.bench?SURFACES.dry:(SURFACES[tune.roadSurface]??SURFACES.dry);
+ const layout=v.transmission.bench?'AWD':v.realProfile?v.layout:['FWD','RWD','AWD'].includes(tune.driveLayout)?tune.driveLayout:v.layout;
+ const mu=v.transmission.bench?SURFACES.dry:(SURFACES[tune.roadSurface]??SURFACES.dry)*(v.mu?v.mu/SURFACES.dry:1);
  const grade=v.transmission.bench?0:clamp(Number(tune.roadGrade)||0,-15,15)/100;
  const angle=Math.atan(grade);
  return {mu,layout,grade,normal:v.mass*GRAVITY*Math.cos(angle),gradeForce:v.mass*GRAVITY*Math.sin(angle)};

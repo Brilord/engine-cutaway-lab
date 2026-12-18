@@ -81,3 +81,12 @@
 .realismDrive{margin:9px 0;padding:8px 0;border-top:1px solid #33404e;border-bottom:1px solid #33404e}
 .realismSettings select{width:100%;min-width:0}
 .realismDrive .consoleMetrics b{white-space:normal;overflow-wrap:anywhere}
+
+.vehicleProfilePanel{padding:9px 0;margin-bottom:8px;border-bottom:1px solid #354452}
+.vehicleProfilePanel select{display:block;width:100%;max-width:100%;margin:5px 0 8px}
+.vehicleProfilePanel .consoleMetrics b{white-space:normal;overflow-wrap:anywhere}
+.vehicleProfilePanel a{color:#8fcee9;text-decoration:underline;overflow-wrap:anywhere}
+.vehicleSources{font-size:11px;color:#bccbd9;margin:8px 0}
+.vehicleSources summary{cursor:pointer;min-height:35px;padding:8px 0}
+.vehicleSources ul{padding-left:17px}
+.vehicleSources li{margin:5px 0}

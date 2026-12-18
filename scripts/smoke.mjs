@@ -54,11 +54,21 @@ try{
   await profiles.getByRole('img',{name:'Simulated launch speed over time'}).waitFor();
   await profiles.getByText('BRAKING DISTANCE',{exact:true}).waitFor();
   await profiles.getByText('STEADY HIGHWAY ESTIMATE',{exact:true}).waitFor();
+  await profiles.getByRole('img',{name:'Simulated top speed endurance run'}).waitFor();
   await profiles.getByLabel('Vehicle configuration').selectOption('mustang-gt');
   await page.locator('.stageTop h2').filter({hasText:'Mustang GT'}).waitFor();
   assert.equal(await panel.locator('[data-testid="gear-count"]').textContent(),'10');
+  await profiles.getByLabel('Vehicle configuration').selectOption('chiron');
+  await profiles.getByLabel('Aero and speed mode').selectOption('road');
+  await profiles.getByText('380 km/h',{exact:true}).waitFor();
+  await profiles.getByLabel('Aero and speed mode').selectOption('top');
+  await profiles.getByRole('button',{name:'Run performance tests'}).click();
+  await profiles.getByText('HIGH-SPEED BRAKING',{exact:true}).waitFor();
+  await panel.getByRole('button',{name:'Tests',exact:true}).click();
+  await panel.getByRole('button',{name:'Test current model'}).click();
+  await panel.locator('[data-testid="physics-passed"]').filter({hasText:'12/12'}).waitFor({timeout:20000});
  }
- if(name==='android'){await assertCockpitFits(page,'initial mobile');await page.locator('.taskbar .taskIgnition').click();await page.waitForTimeout(1300);const pedal=page.locator('.taskbar .acceleratorPedal');await pedal.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();const speed=await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent();assert.ok(Number(speed)>0,'accelerator should move simulated vehicle');const brake=page.locator('.taskbar .brakePedal');await brake.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();assert.ok(Number(await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent())<Number(speed),'brakes reduce speed');await page.locator('.consoleHeadingActions').getByRole('button',{name:'Lab',exact:true}).click();await page.locator('.mobileConsole .engineering').waitFor({state:'visible'});await page.locator('.mobileConsole').getByRole('button',{name:'Full RPM sweep'}).click();await page.locator('.mobileConsole .dynoChart').waitFor({state:'visible'});
+ if(name==='android'){await assertCockpitFits(page,'initial mobile');await page.locator('.taskbar .taskIgnition').click();await page.waitForTimeout(1300);const pedal=page.locator('.taskbar .acceleratorPedal');await pedal.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();const speed=await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent();assert.ok(Number(speed)>0,'accelerator should move simulated vehicle');const brake=page.locator('.taskbar .brakePedal');await brake.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();assert.ok(Number(await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent())<Number(speed),'brakes reduce speed');await page.locator('.consoleHeadingActions').getByRole('button',{name:'Lab',exact:true}).click();await page.locator('.mobileConsole .engineering').waitFor({state:'visible'});await page.locator('.mobileConsole').getByRole('button',{name:'Full RPM sweep'}).click();await page.locator('.mobileConsole .dynoChart').waitFor({state:'visible'});await page.locator('.mobileConsole').getByRole('button',{name:'Tests',exact:true}).click();await page.locator('.mobileConsole').getByRole('button',{name:'Test current model'}).click();await page.locator('.mobileConsole [data-testid="physics-passed"]').waitFor({timeout:20000});
  await page.locator('.mobileConsole').getByRole('button',{name:'Cycle',exact:true}).click();
  await page.locator('.mobileConsole').getByRole('img',{name:'Modeled cylinder pressure-volume loop'}).waitFor();await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();await page.locator('#mobileEngine').selectOption('i4');await page.locator('.stageTop h2').filter({hasText:'Inline four'}).waitFor();await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});}
  if(name==='android'){

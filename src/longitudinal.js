@@ -1,7 +1,9 @@
 import {clamp,GRAVITY,AIR_DENSITY} from './physicsMath.js';
 export const kineticEnergy=(mass,speed)=>.5*mass*speed*speed;
+// Optional fitted quadratic road-load term represents unmeasured high-speed
+// tire/driveline losses in addition to published aerodynamic drag.
 export function resistance(speed,v,driveForce){
- return {rolling:speed>0||driveForce>0?v.mass*GRAVITY*v.crr:0,drag:.5*AIR_DENSITY*v.cdA*speed*speed};
+ return {rolling:speed>0||driveForce>0?v.mass*GRAVITY*(v.crr+(v.highSpeedCrr||0)*(speed/100)**2):0,drag:.5*AIR_DENSITY*v.cdA*speed*speed};
 }
 // Exact constant-force stopping distance within one step; no reverse motion or phantom heat at rest.
 export function integrateLongitudinal(speed,force,mass,dt){

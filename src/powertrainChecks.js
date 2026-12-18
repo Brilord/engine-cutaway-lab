@@ -1,0 +1,64 @@
+// Deterministic system checks on the live solver; no real-world targets for generic configurations.
+import {ENGINES} from './engine.js';
+import {VEHICLE_PROFILES,vehicleEngine} from './vehicleProfiles.js';
+import {getSpec} from './consumption.js';
+import {initialSimulation,stepSimulation} from './simulation.js';
+import {defaultTune} from './bench.js';
+import {vehicleSpec} from './vehicle.js';
+import {gearCount} from './transmission.js';
+import {runVehicleSuite} from './vehicleBenchmark.js';
+const DT=.01;
+export const TEST_MODELS=[...ENGINES,...VEHICLE_PROFILES.map(vehicleEngine)];
+export const checkId=e=>e.vehicleProfile?.id||e.id;
+export const checkName=e=>e.vehicleProfile?.name||e.name;
+const finiteTree=x=>Object.values(x).every(v=>typeof v==='number'?Number.isFinite(v):v&&typeof v==='object'?finiteTree(v):true);
+export function runPowertrainChecks(engine){
+ const spec=getSpec(engine),p=engine.vehicleProfile,v=vehicleSpec(spec,engine.hybrid,p?75:0),benchOnly=v.transmission.bench;
+ const c={engine,ignition:true,selector:'N',targetRPM:spec.maxRPM,throttle:0,brake:0,mode:'auto',load:0,turboType:p?.induction??'none',boostLimit:p?.boost??0,tune:{...defaultTune(),payloadKg:p?75:0}};
+ let s=initialSimulation(engine),finite=true,bounds=true,thermal=true,energy=true,oxygen=true,gears=true,battery=true,peakRPM=0,peakSpeed=0,peakKW=0,peakCoolant=25,maximumGear=1,regen=0,started=false;
+ const advance=(config,seconds)=>{
+  for(let i=0;i<Math.round(seconds/DT);i++){
+   const prev=s;s=stepSimulation(s,config,DT);const x=s.vehicle;
+   finite&&=finiteTree(s);bounds&&=s.power.rpm>=0&&s.power.rpm<=spec.maxRPM+1e-5&&x.speed>=0&&x.distance>=prev.vehicle.distance-1e-7&&s.bench.health>=0&&s.bench.health<=100;
+   gears&&=Number.isInteger(x.gear)&&x.gear>=1&&x.gear<=gearCount(v);
+   thermal&&=Math.abs(s.bench.thermal.energyResidualKJ)<1e-6&&s.bench.thermal.rejectedKW>=0;
+   const available=engine.hybrid?s.power.motorAvailableKW:p?.powerSplit?p.powerSplit.systemKW:s.output.kw;
+   energy&&=x.wheelKW<=available*v.efficiency+1e-4&&x.wheelKW>=0&&s.output.kw>=0&&s.output.kw<=s.rates.thermalKW+1e-4;
+   oxygen&&=s.rates.oxygenKgph<=s.rates.oxygenInKgph+1e-6&&s.rates.fuelKgph>=0&&s.meter.fuelKg>=prev.meter.fuelKg-1e-9;
+   battery&&=s.power.soc>=0&&s.power.soc<=100&&x.batterySOC>=30&&x.batterySOC<=80;
+   peakRPM=Math.max(peakRPM,s.power.rpm);peakSpeed=Math.max(peakSpeed,x.speed*3.6);peakKW=Math.max(peakKW,s.output.kw);peakCoolant=Math.max(peakCoolant,s.bench.coolant);maximumGear=Math.max(maximumGear,x.gear);regen+=x.regenKW*DT/3600;
+   started||=s.power.combustion;
+  }
+ };
+ advance({...c,mode:engine.hybrid?'charge':'auto',load:engine.hybrid?.7:0},4);
+ const idleRPM=s.power.rpm;
+ advance({...c,selector:benchOnly?'N':'D',throttle:1,load:1,tune:{...c.tune,brake:benchOnly?.25:0}},45);
+ const before=s.vehicle.speed;
+ advance({...c,selector:benchOnly?'N':'D',throttle:0},3);
+ const coast=s.vehicle.speed;
+ const beforeBrake=s.vehicle.speed;
+ advance({...c,selector:benchOnly?'N':'D',brake:1},40);
+ const stopped=s.vehicle.speed<.05;
+ advance({...c,ignition:false,selector:'P',brake:1},5);
+ const checks=[
+  ['Cold start / combustion',started&&idleRPM>100],
+  ['Finite solver state',finite],
+  ['RPM, distance & condition bounds',bounds],
+  ['Gear range',gears],
+  ['Fuel / oxygen conservation',oxygen],
+  ['Shaft energy bound',energy],
+  ['Cooling energy balance',thermal],
+  ['Battery range',battery],
+  [benchOnly?'Bench output':'Acceleration response',peakKW>0&&(benchOnly||peakSpeed>5)],
+  ...(!benchOnly?[['Coasting resistance',coast<before+1e-4],['Service brake / stop',beforeBrake>0&&stopped],...(engine.hybrid||p?.powerSplit?[['Regenerative braking',regen>0]]:[])]:[]),
+  ['Ignition-off fuel cut',s.rates.fuelKgph===0]
+ ].map(([label,pass])=>({label,pass:!!pass}));
+ return {id:checkId(engine),name:checkName(engine),benchOnly,checks,passed:checks.filter(x=>x.pass).length,total:checks.length,peakRPM,peakSpeed,peakKW,peakCoolant,maximumGear,regenWh:regen*1000,health:s.bench.health};
+}
+export function runModelReport(engine){
+ const result=runPowertrainChecks(engine),p=engine.vehicleProfile;
+ if(!p)return result;
+ const suite=runVehicleSuite(p);
+ const comparisons=[{label:p.benchmark.label,actual:suite.seconds,target:p.benchmark.seconds,unit:'s',kind:'fit'},...suite.checkpoints.map(c=>({label:c.label,actual:c.simulated,target:c.seconds,unit:'s',kind:c.fit?'fit':'comparison'})),{label:'Speed limit',actual:suite.topSpeed.finalSpeed,target:suite.topSpeed.target,unit:'km/h',kind:p.topSpeedProxy?'related trim':'governed'},{label:'Braking',actual:suite.braking.distance,target:p.calibration.brake.meters,unit:'m',kind:p.calibration.brake.proxy?'related trim':'fit'},...suite.brakeChecks.map(b=>({label:b.speed+'–0 km/h',actual:b.distance,target:b.meters,unit:'m',kind:'comparison'}))].map(x=>({...x,error:x.actual==null||!x.target?null:100*(x.actual/x.target-1)}));
+ return {...result,comparisons,topSpeed:suite.topSpeed.finalSpeed};
+}

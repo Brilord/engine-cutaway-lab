@@ -4,7 +4,7 @@ import {cycleParameters,peakPressure,knockRisk} from './combustion.js';
 import {stockTorque} from './vehicleProfiles.js';
 import {initialCooling,stepCooling,thermalDerate} from './cooling.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-export const defaultTune=()=>({brake:0,cooling:1,fanMode:"auto",ambientC:25,pumpEfficiency:1,thermostatMode:"auto",oilLevel:100,timing:0,valveTiming:0,mixture:0,intercooler:true,labels:true,systems:true,roadSurface:"dry",roadGrade:0,driveLayout:"auto",tractionControl:true,regen:true,payloadKg:0});
+export const defaultTune=()=>({brake:0,cooling:1,fanMode:"auto",ambientC:25,pumpEfficiency:1,thermostatMode:"auto",oilLevel:100,timing:0,valveTiming:0,mixture:0,intercooler:true,labels:true,systems:true,roadSurface:"dry",roadGrade:0,driveLayout:"auto",tractionControl:true,regen:true,payloadKg:0,aeroMode:"top"});
 export const initialBench=(ambient=25)=>({coolant:ambient,thermal:initialCooling(ambient),oilTemp:ambient,exhaust:ambient,oilPressure:0,health:100,co2:0,peakHP:0,peakTorque:0,efficiency:0,pressure:0,fuelPressure:0,loadKW:0,cycle:null,bsfc:0,bmep:0,knock:0});
 export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
  const o=engineOutput(engine,power,rates,throttle,spec);
@@ -33,7 +33,10 @@ export function advanceBench(s,p,r,o,spec,t,dt){
  const exhaust=s.exhaust+(exhaustTarget-s.exhaust)*(1-Math.exp(-dt/3));
  const cycle=cycleParameters(spec,p,r,t,s.coolant);
  const damage=running?(Math.max(0,Math.max(coolant,thermal.blockTemp-35)-112)*.018+(oilPressure<.7?( .7-oilPressure)*.9:0)):0;
- return {thermal,cycle,knock:cycle.knock,bsfc:o.kw>.5?r.fuelKgph*1000/o.kw:0,bmep:o.torque*(spec.twoStroke||spec.rotary?2:4)*Math.PI/(spec.liters*100),coolant,oilTemp,exhaust,oilPressure,health:clamp(s.health-(damage+(running?cycle.knock*cycle.knock*.055:0))*dt,0,100),co2:s.co2+r.co2Kgph*dt/3600,peakHP:Math.max(s.peakHP,o.hp),peakTorque:Math.max(s.peakTorque,o.torque),efficiency:r.thermalKW>0?100*o.kw/r.thermalKW:0,pressure:peakPressure(spec,cycle),fuelPressure:running?(spec.fuel==='Diesel'?350+spin*1450:spec.fuel==='Hydrogen'?12:4+spin*196):0,loadKW:Math.min(o.kw,spec.liters*160*t.brake*p.rpm/9550)};
+ // Stock ECU knock control is implicit in the rated torque map. Ordinary
+ // knock-risk estimates do not imply accumulating stock-engine damage.
+ const damagingKnock=spec.vehicleProfile?Math.max(0,cycle.knock-.65):cycle.knock;
+ return {thermal,cycle,knock:cycle.knock,bsfc:o.kw>.5?r.fuelKgph*1000/o.kw:0,bmep:o.torque*(spec.twoStroke||spec.rotary?2:4)*Math.PI/(spec.liters*100),coolant,oilTemp,exhaust,oilPressure,health:clamp(s.health-(damage+(running?damagingKnock*damagingKnock*.055:0))*dt,0,100),co2:s.co2+r.co2Kgph*dt/3600,peakHP:Math.max(s.peakHP,o.hp),peakTorque:Math.max(s.peakTorque,o.torque),efficiency:r.thermalKW>0?100*o.kw/r.thermalKW:0,pressure:peakPressure(spec,cycle),fuelPressure:running?(spec.fuel==='Diesel'?350+spin*1450:spec.fuel==='Hydrogen'?12:4+spin*196):0,loadKW:Math.min(o.kw,spec.liters*160*t.brake*p.rpm/9550)};
 }
 export function dynoSweep(engine,type,limit,tune,bench){
  const spec=getSpec(engine),points=[],rpms=new Set([spec.maxRPM]);

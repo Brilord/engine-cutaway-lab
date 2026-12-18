@@ -1,5 +1,7 @@
 import React,{memo} from 'react';
 import face from './assets/analog-gauge-face.webp';
+import {vehicleSpec} from './vehicle.js';
+import {speedAtRPM,gearCount} from './transmission.js';
 const C=100,START=-135,SWEEP=270;
 const angle=(v,max)=>START+Math.max(0,Math.min(1,v/max))*SWEEP;
 const point=(degrees,r)=>{const a=degrees*Math.PI/180;return [C+Math.sin(a)*r,C-Math.cos(a)*r];};
@@ -47,7 +49,9 @@ export function Gauge({rpm,maxRPM=9000,coolant=25}){
 }
 export function SpeedGauge({vehicle,selector,hybrid,spec}){
  const kmh=Math.max(0,vehicle.speed*3.6),profile=spec.vehicleProfile;
- const limit=profile?.topKmh??({ 'elantra-n':280,'mustang-gt':280,'prius-le':200 }[profile?.id]??(spec.liters>8?140:spec.liters<.5?200:240));
+ const v=vehicleSpec(spec,!!spec.hybridProfile);
+ const theoretical=v.transmission.bench?160:speedAtRPM(v.hybrid?v.motorMaxRPM:spec.maxRPM,gearCount(v),v);
+ const limit=Math.max(kmh,profile?.topKmh??theoretical,80);
  const step=limit>=320?60:limit<=160?20:40,max=Math.ceil(limit/step)*step;
  const gear=selector==='D'?(hybrid?'D':'D'+vehicle.gear):selector;
  return <Dial label={`Speedometer: ${kmh.toFixed(1)} kilometers per hour, gear ${gear}`} className="speedDial" max={max} step={step} format={speedLabel} value={kmh} unit="km/h" readout={kmh.toFixed(1)} readoutTestId="vehicle-speed" secondary={gear+(vehicle.shiftTime>0?' · SHIFT':hybrid?' · E-DRIVE':' · GEAR')} secondaryTestId="vehicle-gear"/>;

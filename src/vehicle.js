@@ -8,9 +8,10 @@ import {roadConditions,tractionCapacity,brakeFade,tractiveForce} from './tractio
 export {GEARS,wheelRPM,shaftRPM,selectGear,coupledRPM};
 export const REGEN_EFF=.82;
 export const initialVehicle=()=>({speed:0,gear:1,shiftTime:0,shiftCooldown:0,distance:0,acceleration:0,brakeTemp:25,brakeEnergy:0,wheelRPM:0,driveForce:0,brakeForce:0,wheelKW:0,shaftRPM:0,converterSlip:0,converterLock:0,transmissionTemp:25,tractionLimited:false,slip:0,gripForce:0,regenKW:0,regenForce:0,regenEnergy:0,gradeForce:0,elapsed:0,zeroTo100:null,batterySOC:65,motorAssistKW:0,systemInputKW:0,engineChargeKW:0});
-export function vehicleSpec(spec,hybrid=false,payloadKg=0){
+export function vehicleSpec(spec,hybrid=false,payloadKg=0,aeroMode='top'){
  const real=spec.vehicleProfile;
- if(real)return {realProfile:true,mass:real.mass+clamp(Number(payloadKg)||0,0,600),curbMass:real.mass,radius:real.radius,finalDrive:real.transmission.finalDrive,gears:real.transmission.ratios,transmission:real.transmission,hybrid:false,cdA:real.cdA,crr:real.crr,efficiency:real.efficiency,layout:real.layout,wheelbase:real.wheelbase,cgHeight:real.cgHeight,frontWeight:real.frontWeight,mu:real.mu,topKmh:real.topKmh,brakeMu:real.calibration?.brakeMu,airBrakeCdA:real.calibration?.airBrakeCdA,powerSplit:real.powerSplit};
+ const aero=real?.aeroModes?.[aeroMode]||real?.aeroModes?.top;
+ if(real)return {realProfile:true,mass:real.mass+clamp(Number(payloadKg)||0,0,600),curbMass:real.mass,radius:real.radius,finalDrive:real.transmission.finalDrive,gears:real.transmission.ratios,transmission:real.transmission,hybrid:false,cdA:aero?.cdA??real.cdA,highSpeedCdA:aero?.highSpeedCdA,crr:real.crr,highSpeedCrr:real.highSpeedCrr,efficiency:real.efficiency,layout:real.layout,wheelbase:real.wheelbase,cgHeight:real.cgHeight,frontWeight:real.frontWeight,mu:real.mu,topKmh:aero?.topKmh??real.topKmh,brakeMu:real.calibration?.brakeMu,airBrakeCdA:real.calibration?.airBrakeCdA,powerSplit:real.powerSplit};
 
  const heavy=spec.liters>8,moto=spec.liters<.5||['single','i2','two250'].includes(spec.id);
  const mass=moto?(spec.id==='i2'?240:260):heavy?clamp(spec.liters*850,7000,26000):clamp(1050+spec.liters*170,1100,2600),radius=heavy?.52:moto?.30:.32;
@@ -18,18 +19,20 @@ export function vehicleSpec(spec,hybrid=false,payloadKg=0){
  const layout=moto||heavy||['v8c','v8f','v10','v12','i6','boxer6','rotary'].includes(spec.id)?'RWD':spec.id==='w16'?'AWD':'FWD';
  return {mass:(p?.mass??mass)+clamp(Number(payloadKg)||0,0,600),curbMass:p?.mass??mass,radius:p?.radius??radius,finalDrive:transmission.finalDrive,gears:transmission.ratios,transmission,hybrid,motorRatio:p?.motorRatio??8.5,motorMaxRPM:p?.motorMaxRPM??10500,motorNm:p?.motorNm??210,cdA:p?.cdA??(heavy?4.8:spec.liters<.5?.48:.67),crr:.012,efficiency:.88,layout:spec.id==='hybrid_truck'?'RWD':layout,wheelbase:heavy||spec.id==='hybrid_truck'?4.8:moto?1.45:2.7,cgHeight:heavy||spec.id==='hybrid_truck'?1.15:moto?.58:.53,frontWeight:spec.id==='hybrid_truck'?.49:layout==='FWD'?.60:.49};
 }
+// Soft electronic limiter is separate from redline. It removes drive torque, not momentum.
+export const governorFactor=(speed,v)=>v.topKmh?clamp((v.topKmh/3.6-speed)/.25,0,1):1;
 export function advanceVehicle(s,c,dt){
  dt=clamp(dt,0,.1);
- const {spec,power,output,selector}=c,v=vehicleSpec(spec,c.hybrid,c.tune?.payloadKg),brake=clamp(c.brake||0,0,1),throttle=brake>.02?0:clamp(c.throttle||0,0,1),tune=c.tune||{};
+ const {spec,power,output,selector}=c,v=vehicleSpec(spec,c.hybrid,c.tune?.payloadKg,c.tune?.aeroMode),brake=clamp(c.brake||0,0,1),throttle=brake>.02?0:clamp(c.throttle||0,0,1),tune=c.tune||{};
  const tx=c.transmission||planTransmission(s,v,spec,throttle,selector,dt),ratio=gearRatio(tx.gear,v),shaft=shaftRPM(s.speed,tx.gear,v);
  const coupling=c.coupling||couplingState(s,v,spec,throttle,selector,tx.gear,dt,tx.shiftTime);
  const cap=c.revCeiling??spec.maxRPM,canDrive=selector==='D'&&c.ignition&&throttle>0&&(v.hybrid?power.motorKW>0:power.combustion);
  const torque=v.hybrid?(power.motorTorque??Math.min(v.motorNm,(power.motorKW||0)*1000/Math.max(45,rpmToOmega(shaft)))):Math.max(0,output.torque);
- const limiter=v.powerSplit?1:v.hybrid?clamp((v.motorMaxRPM-shaft)/500,0,1):clamp((cap-shaft)/Math.max(80,cap*.035),0,1);
+ const limiter=v.powerSplit?1:v.hybrid?clamp((v.motorMaxRPM-shaft)/500,0,1):clamp((cap-shaft)/Math.max(5,cap*.002),0,1);
  const speedRatio=clamp(shaft/Math.max(800,power.rpm||800),0,1);
  const multiplier=v.transmission.kind==='converter'?1+(1-coupling.lock)*.65*(1-speedRatio):1;
  const transfer=tx.shiftTime>0?(v.transmission.shiftTransfer??.22):1;let raw=canDrive?torque*ratio*v.efficiency*transfer*limiter*multiplier/v.radius:0;
- const speedGovernor=v.topKmh?clamp((v.topKmh/3.6-s.speed)/1.0,0,1):1;
+ const speedGovernor=c.speedGoverned?1:governorFactor(s.speed,v);
  raw*=speedGovernor;
  const available=Math.max(0,v.hybrid?power.motorKW:output.kw)*1000*v.efficiency;
  let budget=v.hybrid?Math.max(available,(power.motorAvailableKW||0)*1000*v.efficiency):available;
@@ -44,7 +47,10 @@ export function advanceVehicle(s,c,dt){
  const powerBound=powerLimitedForce(raw,budget,s.speed+Math.max(0,-road.gradeForce/v.mass)*dt,v.mass,dt);
  const tractive=tractiveForce(powerBound,grip,tune.tractionControl!==false);
  const driveForce=tractive.force;
- const {rolling,drag}=resistance(s.speed,v.airBrakeCdA&&brake>.5?{...v,cdA:v.airBrakeCdA}:v,driveForce+Math.max(0,-road.gradeForce));
+ const airBrake=v.airBrakeCdA?clamp((brake-.5)*2,0,1)*clamp((s.speed-20)/15,0,1):0;
+ const baseCdA=v.highSpeedCdA&&s.speed>=50?v.highSpeedCdA:v.cdA;
+ const cdA=baseCdA+airBrake*((v.airBrakeCdA??baseCdA)-baseCdA);
+ const {rolling,drag}=resistance(s.speed,{...v,cdA},driveForce+Math.max(0,-road.gradeForce));
  const engineBrake=selector==='D'&&!v.hybrid&&!ps&&throttle===0&&s.speed>1&&(power.phase==='running'||power.combustion)&&shaft>1050?Math.min(grip,v.mass*.45,spec.liters*8*ratio/v.radius)*coupling.lock:0;
  const brakeMu=v.brakeMu?road.mu*v.brakeMu/(v.mu||.95):road.mu;
  const requestedBrake=Math.max(brake,selector==='P'?1:0)*v.mass*(v.brakeMu?v.brakeMu*GRAVITY:8.2);

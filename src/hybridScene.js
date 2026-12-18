@@ -37,8 +37,8 @@ export function updateHybrid(h,p,crank,dt){
  h.generator.rotor.rotation.x=crank;
  h.motorAngle=(h.motorAngle+p.motorRPM/60*TAU*dt)%TAU;h.motor.rotor.rotation.x=h.motorAngle;
  h.generator.lamp.material.color.set(p.starterKW>.01?0xf7bd60:p.generatorKW>.01?0x55e5b2:0x415466);
- h.motor.lamp.material.color.set(p.motorKW>.01?0x52d4ff:0x415466);
+ h.motor.lamp.material.color.set(p.regenKW>.01?0x55e5b2:p.motorKW>.01?0x52d4ff:0x415466);
  h.a.color.set(p.starterKW>.01?0xf7bd60:p.generatorKW>.01?0x55e5b2:0x314d59);
- h.b.color.set(p.motorKW>.01?0x52d4ff:0x314d59);
+ h.b.color.set(p.regenKW>.01?0x55e5b2:p.motorKW>.01?0x52d4ff:0x314d59);
  h.cells.forEach((cell,i)=>{const filled=p.soc/100*h.cells.length>i;cell.material.color.set(filled?0x6bd6b0:0x33444b);cell.material.emissiveIntensity=filled?.65:.08;});
 }

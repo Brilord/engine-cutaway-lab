@@ -24,11 +24,13 @@ const byEngine=Object.freeze({
  truck13:'truck',marine100:'marine',radial9:'radial',hydrogen4:'compact'
 });
 export function transmissionProfile(spec,radius,hybridProfile=null){
- if(hybridProfile)return {label:'Single-speed electric reduction',ratios:[1],finalDrive:hybridProfile.motorRatio,designKmh:null,shiftSeconds:0,cooldown:0};
+ if(hybridProfile)return {kind:'electric',label:'Single-speed electric reduction',ratios:[1],finalDrive:hybridProfile.motorRatio,designKmh:null,shiftSeconds:0,cooldown:0};
  const p=P[byEngine[spec.id]]||P.compact;
  const top=p.ratios[p.ratios.length-1];
  // Fixed-ratio marine/aircraft examples represent shaft reduction, not a calibrated road vehicle.
  const bench=spec.id==='marine100'||spec.id==='radial9';
  const finalDrive=bench?1:spec.maxRPM*(2*Math.PI*radius)*.06/(p.designKmh*top);
- return {...p,finalDrive,bench};
+ const key=byEngine[spec.id]||'compact';
+ const kind=bench?'fixed':['moto','twin','sport','hyper','truck'].includes(key)?'clutch':'converter';
+ return {...p,finalDrive,bench,kind};
 }

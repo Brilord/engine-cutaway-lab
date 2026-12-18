@@ -16,11 +16,22 @@ const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','
 let browser;
 try{
  const url='http://127.0.0.1:4173';for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
- browser=await chromium.launch({headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  for(const [name,options] of [['desktop',{viewport:{width:1366,height:900}}],['android',{...devices['Pixel 7']}]]) {
  const context=await browser.newContext({...options,serviceWorkers:'block'});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error')console.log(name,msg.text());});
  await page.goto(url,{waitUntil:'networkidle'});await page.locator('.engineApp').waitFor({state:'visible',timeout:20000});const monitor=page.locator(name==='android'?'.mobileConsole .monitorPanel':'.powerPanel .monitorPanel');await monitor.waitFor({state:'visible'});assert.equal(await monitor.locator('.monitorDiagnostics').count(),1);
- if(name==='android'){await assertCockpitFits(page,'initial mobile');await page.locator('.taskbar .taskIgnition').click();await page.waitForTimeout(1300);const pedal=page.locator('.taskbar .acceleratorPedal');await pedal.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();const speed=await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent();assert.ok(Number(speed)>0,'accelerator should move simulated vehicle');const brake=page.locator('.taskbar .brakePedal');await brake.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();assert.ok(Number(await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent())<Number(speed),'brakes reduce speed');await page.locator('.consoleHeadingActions').getByRole('button',{name:'Lab',exact:true}).click();await page.locator('.mobileConsole .engineering').waitFor({state:'visible'});await page.locator('.mobileConsole').getByRole('button',{name:'Full RPM sweep'}).click();await page.locator('.mobileConsole .dynoChart').waitFor({state:'visible'});await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();await page.locator('#mobileEngine').selectOption('i4');await page.locator('.stageTop h2').filter({hasText:'Inline four'}).waitFor();await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});}
+ if(name==='desktop'){
+  const panel=page.locator('.powerPanel');
+  await panel.getByLabel('Road surface',{exact:true}).selectOption('wet');
+  await panel.getByLabel('Driven axle',{exact:true}).selectOption('AWD');
+  await panel.getByRole('button',{name:'Start engine',exact:true}).click();
+  await page.waitForTimeout(1600);
+  await panel.getByRole('button',{name:'Cycle',exact:true}).click();
+  await panel.getByRole('img',{name:'Modeled cylinder pressure-volume loop'}).waitFor();
+ }
+ if(name==='android'){await assertCockpitFits(page,'initial mobile');await page.locator('.taskbar .taskIgnition').click();await page.waitForTimeout(1300);const pedal=page.locator('.taskbar .acceleratorPedal');await pedal.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();const speed=await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent();assert.ok(Number(speed)>0,'accelerator should move simulated vehicle');const brake=page.locator('.taskbar .brakePedal');await brake.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();assert.ok(Number(await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent())<Number(speed),'brakes reduce speed');await page.locator('.consoleHeadingActions').getByRole('button',{name:'Lab',exact:true}).click();await page.locator('.mobileConsole .engineering').waitFor({state:'visible'});await page.locator('.mobileConsole').getByRole('button',{name:'Full RPM sweep'}).click();await page.locator('.mobileConsole .dynoChart').waitFor({state:'visible'});
+ await page.locator('.mobileConsole').getByRole('button',{name:'Cycle',exact:true}).click();
+ await page.locator('.mobileConsole').getByRole('img',{name:'Modeled cylinder pressure-volume loop'}).waitFor();await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();await page.locator('#mobileEngine').selectOption('i4');await page.locator('.stageTop h2').filter({hasText:'Inline four'}).waitFor();await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});}
  if(name==='android'){
   for(const size of [{width:320,height:480},{width:360,height:640},{width:393,height:600},{width:412,height:915},{width:740,height:360},{width:915,height:412}]){
    await page.setViewportSize(size);await page.waitForTimeout(200);
@@ -44,6 +55,9 @@ try{
   await page.locator('.mobileConsole').getByRole('button',{name:'Drive',exact:true}).click();
   await page.locator('.mobileConsole [data-testid="gear-count"]').filter({hasText:'12'}).waitFor();
   assert.equal(await page.locator('.mobileConsole .gearRow').count(),13);
+ await page.locator('.mobileConsole').getByLabel('Road surface',{exact:true}).selectOption('ice');
+ await page.locator('.mobileConsole').getByLabel('Driven axle',{exact:true}).selectOption('AWD');
+ await assertCockpitFits(page,'realism controls');
   await assertCockpitFits(page,'12-speed truck');
   await page.evaluate(()=>document.documentElement.style.setProperty('--native-bottom-clearance','24px'));
   await assertCockpitFits(page,'native safe clearance');

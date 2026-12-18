@@ -25,9 +25,19 @@ export function planTransmission(s,v,spec,throttle,selector,dt){
  const changed=gear!==s.gear,p=v.transmission||{};
  return {gear,shiftTime:changed?(p.shiftSeconds??.22):Math.max(0,s.shiftTime-dt),shiftCooldown:changed?(p.cooldown??.7):Math.max(0,(s.shiftCooldown||0)-dt)};
 }
+// Approximate launch clutch / converter coupling. Lock factor ramps from 0 to 1.
+export function couplingState(s,v,spec,throttle,selector,gear,dt,shiftTime=0){
+ if(selector!=='D'||v.hybrid)return {lock:0,target:null,multiplier:1};
+ const shaft=shaftRPM(s.speed,gear,v),type=v.transmission?.kind||'converter';
+ const stall=Math.min(spec.maxRPM,800+throttle*Math.min(type==='converter'?1800:1250,spec.maxRPM*.29));
+ const lockTarget=shiftTime>0?0:clamp((shaft-850)/(type==='converter'?1150:650),0,1);
+ const lock=(s.converterLock||0)+(lockTarget-(s.converterLock||0))*(1-Math.exp(-dt/(lockTarget>(s.converterLock||0)?.3:.12)));
+ const target=Math.max(800,shaft+(Math.max(shaft,stall)-shaft)*(1-lock));
+ const slipRatio=clamp(shaft/Math.max(800,target),0,1);
+ const multiplier=type==='converter'?1+(1-lock)*.65*(1-slipRatio):1;
+ return {lock,target,multiplier};
+}
 export function coupledRPM(s,v,spec,throttle,selector,gear=selectGear(s,v,spec,throttle)){
  if(selector!=='D'||v.hybrid)return null;
- const lock=shaftRPM(s.speed,gear,v);
- const stall=Math.min(spec.maxRPM,800+throttle*Math.min(1600,spec.maxRPM*.27));
- return Math.max(800,lock,stall);
+ return couplingState(s,v,spec,throttle,selector,gear,.01).target;
 }

@@ -49,10 +49,16 @@ export function cylinders(engine){
  });
 }
 export function pistonHeight(theta){return R*Math.cos(theta)+Math.sqrt(L*L-R*R*Math.sin(theta)**2);}
-export function cylinderState(crank,cylinder){
+// Smooth cam lift with representative overlap near gas-exchange TDC.
+export function valveLift(phase,start,end){
+ const d=mod(phase*180/Math.PI-start,720),duration=end-start;
+ return d<duration?Math.sin(Math.PI*d/duration)**2:0;
+}
+export function cylinderState(crank,cylinder,valveTiming=0){
  const phase=mod((crank-cylinder.firing)*(cylinder.twoStroke?2:1),CYCLE), theta=cylinder.twoStroke?phase/2:phase%TAU;
- const stroke=Math.min(3,Math.floor(phase/Math.PI));
+ const degrees=theta*180/Math.PI;
+ const stroke=cylinder.twoStroke?(degrees<125?0:degrees<160?1:degrees<235?2:3):Math.min(3,Math.floor(phase/Math.PI));
  const progress=(phase%Math.PI)/Math.PI;
- return {phase,theta,stroke,progress,y:pistonHeight(theta),pinY:R*Math.cos(theta),pinZ:R*Math.sin(theta),intake:stroke===2?Math.sin(Math.PI*progress):0,exhaust:stroke===1?Math.sin(Math.PI*progress):0,flash:stroke===0?Math.exp(-progress*8):0};
+ return {phase,theta,stroke,progress,y:pistonHeight(theta),pinY:R*Math.cos(theta),pinZ:R*Math.sin(theta),intake:cylinder.twoStroke?0:valveLift(phase,348-valveTiming,580-valveTiming),exhaust:cylinder.twoStroke?0:valveLift(phase,145,374),flash:stroke===0?Math.exp(-phase/Math.PI*8):0};
 }
 export function pulsesPerSecond(rpm,n,engine){return rpm*n/(engine?.twoStroke||engine?.rotary?60:120);}

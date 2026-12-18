@@ -24,7 +24,7 @@ export class EngineAudio {
   }
   this.source=this.ctx.createBufferSource();this.source.buffer=buffer;this.source.loop=true;this.source.playbackRate.value=rpm/1800;this.source.connect(this.filter);this.source.start();
  }
- update(rpm,turboRPM=0,boost=0){if(!this.ctx||!this.source)return;this.source.playbackRate.setTargetAtTime(rpm/1800,this.ctx.currentTime,.045);this.filter.frequency.setTargetAtTime(Math.min(6500,900+rpm*.55),this.ctx.currentTime,.05);this.whistle?.frequency.setTargetAtTime(300+turboRPM*.018,this.ctx.currentTime,.08);this.whistleGain?.gain.setTargetAtTime(Math.min(.11,boost*.055),this.ctx.currentTime,.08);}
+ update(rpm,turboRPM=0,boost=0,load=0){if(!this.ctx||!this.source)return;this.source.playbackRate.setTargetAtTime(rpm/1800,this.ctx.currentTime,.045);this.filter.frequency.setTargetAtTime(Math.min(6500,550+rpm*.40+load*1800),this.ctx.currentTime,.05);this.whistle?.frequency.setTargetAtTime(300+turboRPM*.018,this.ctx.currentTime,.08);this.whistleGain?.gain.setTargetAtTime(Math.min(.11,boost*.055),this.ctx.currentTime,.08);}
  setVolume(v){if(this.gain)this.gain.gain.setTargetAtTime(v*.32,this.ctx.currentTime,.05);}
  dispose(){try{this.whistle?.stop();}catch{}if(this.source){try{this.source.stop();}catch{}this.source.disconnect();}this.ctx?.close();this.ctx=null;this.source=null;}
 }

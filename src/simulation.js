@@ -3,7 +3,7 @@ import {getSpec,emptyMeter,consumption,integrateMeter} from './consumption.js';
 import {initialTurbo,advanceTurbo} from './turbo.js';
 import {initialBench,tunedOutput,dynamics,advanceBench} from './bench.js';
 import {initialVehicle,vehicleSpec,advanceVehicle} from './vehicle.js';
-import {planTransmission,coupledRPM,shaftRPM} from './transmission.js';
+import {planTransmission,couplingState,shaftRPM} from './transmission.js';
 import {hybridPower} from './hybrid.js';
 import {clamp,rpmToOmega} from './physicsMath.js';
 
@@ -16,7 +16,8 @@ function stepOnce(s,c,dt){
  const throttle=c.brake>.02?0:clamp(c.throttle||0,0,1),revCeiling=clamp(c.targetRPM||spec.maxRPM,800,spec.maxRPM);
  const shiftSpec={...spec,maxRPM:revCeiling};
  const tx=planTransmission(s.vehicle,v,shiftSpec,throttle,selector,dt);
- const driveRPM=coupledRPM(s.vehicle,v,shiftSpec,throttle,selector,tx.gear);
+ const coupling=couplingState(s.vehicle,v,shiftSpec,throttle,selector,tx.gear,dt,tx.shiftTime);
+ const driveRPM=coupling.target;
  const shaft=shaftRPM(s.vehicle.speed,tx.gear,v);
  const hp=spec.hybridProfile;
  const hybridLoad=selector==='D'?throttle:Math.max(c.load||0,throttle);
@@ -37,10 +38,10 @@ function stepOnce(s,c,dt){
   const electric=hybridPower(s.power,{...command,generatorLimit:output.availableKW,motorDemand:motorLimit},power,hybridLoad,dt,power.wantsEngine);
   power={...power,...electric,motorTorque:selector==='D'?Math.min(hp.motorNm*throttle,electric.motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
  }
- const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:c.ignition,hybrid:c.engine.hybrid,throttle,brake:c.brake,transmission:tx,revCeiling},dt);
+ const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:c.ignition,hybrid:c.engine.hybrid,throttle,brake:c.brake,transmission:tx,coupling,tune:c.tune,previousSOC:s.power.soc,revCeiling},dt);
  if(c.engine.hybrid){
   const actualMotorKW=selector==='D'?vehicle.wheelKW/v.efficiency:undefined;
-  const electric=hybridPower(s.power,{...command,generatorLimit:output.availableKW,actualMotorKW,motorShaftRPM:selector==='D'?vehicle.shaftRPM:undefined},power,hybridLoad,dt,power.wantsEngine);
+  const electric=hybridPower(s.power,{...command,generatorLimit:output.availableKW,actualMotorKW,regenKW:vehicle.regenKW,motorShaftRPM:selector==='D'?vehicle.shaftRPM:undefined},power,hybridLoad,dt,power.wantsEngine);
   power={...power,...electric};output=tunedOutput(c.engine,power,rates,fueling,spec,c.tune,s.bench,c.turboType);
  }
  const bench=advanceBench(s.bench,power,rates,output,spec,{...c.tune,brake:selector==='D'?0:c.tune.brake},dt);

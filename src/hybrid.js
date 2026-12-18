@@ -15,14 +15,15 @@ export function hybridPower(s,c,motion,load,dt,wantsEngine){
  const discharge=dt>0?Math.min(p.dischargeKW,Math.max(0,s.soc-RESERVE_SOC)*p.batteryKWh*.01*3600/dt):0;
  const charge=dt>0?Math.min(p.chargeKW,Math.max(0,100-s.soc)*p.batteryKWh*.01*3600/dt):0;
  const genCapacity=motion.phase==='running'?Math.min(p.generatorKW,Math.max(0,(motion.rpm-650)*p.generatorKW/3800),Math.max(0,c.generatorLimit??Infinity)*GEN_EFF):0;
+ const regenKW=clamp(c.regenKW||0,0,charge);
  const desiredCharge=s.soc<95?p.chargeTargetKW*(c.mode==='charge'?1:.5):0;
- const generatorKW=Math.min(genCapacity,demand/MOTOR_EFF+starterKW+Math.min(charge,desiredCharge));
+ const generatorKW=Math.min(genCapacity,Math.max(0,demand/MOTOR_EFF+starterKW+Math.min(charge,desiredCharge)-regenKW));
  const motorAvailableKW=Math.min(demand,Math.max(0,generatorKW+discharge-starterKW)*MOTOR_EFF);
  const motorKW=Math.min(motorAvailableKW,Math.max(0,c.actualMotorKW??motorAvailableKW));
- const actualGenerator=Math.min(generatorKW,motorKW/MOTOR_EFF+starterKW+charge);
- const batteryKW=motorKW/MOTOR_EFF+starterKW-actualGenerator;
+ const actualGenerator=Math.min(generatorKW,Math.max(0,motorKW/MOTOR_EFF+starterKW+charge-regenKW));
+ const batteryKW=motorKW/MOTOR_EFF+starterKW-actualGenerator-regenKW;
  const soc=clamp(s.soc-batteryKW*dt/(3600*p.batteryKWh)*100,RESERVE_SOC,100);
  const target=c.motorShaftRPM??(c.ignition&&motorKW>.01?600+load*(p.motorMaxRPM*.73-600):0);
  const motorRPM=c.motorShaftRPM!=null?Math.max(0,target):s.motorRPM+clamp(target-s.motorRPM,-3000*dt,4000*dt);
- return {soc,motorRPM,engineKW:actualGenerator/GEN_EFF,generatorKW:actualGenerator,motorKW,motorAvailableKW,batteryKW,starterKW,wantsEngine};
+ return {soc,motorRPM,regenKW,engineKW:actualGenerator/GEN_EFF,generatorKW:actualGenerator,motorKW,motorAvailableKW,batteryKW,starterKW,wantsEngine};
 }

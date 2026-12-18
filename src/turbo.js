@@ -21,8 +21,8 @@ export function engineOutput(engine,power,rates,throttle,spec){
  if(!power.combustion||power.rpm<=0)return {kw:0,hp:0,torque:0,availableKW:0};
  const speed=Math.max(0,Math.min(1,power.rpm/spec.maxRPM));
  const diesel=spec.fuel==='Diesel';
- const efficiency=(diesel?.39:.32)*(.72+.28*Math.sin(Math.PI*speed*.85));
- const friction=spec.liters*(.7+2.3*speed*speed);
+ const efficiency=(diesel?.39:.32)*(.76+.24*Math.sin(Math.PI*speed*.9));
+ const friction=spec.liters*(.40+1.0*speed+2.1*speed*speed);
  const availableKW=Math.max(0,rates.thermalKW*efficiency-friction);
  // Series hybrid crankshaft is loaded by the generator. Do not add motor power to ICE power.
  const kw=engine.hybrid?Math.min(availableKW,Math.max(0,power.engineKW||0)):availableKW;

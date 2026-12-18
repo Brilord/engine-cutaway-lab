@@ -112,3 +112,10 @@ See [vehicle data provenance](docs/vehicle-profiles.md).
 ## v2.7 Calibrated Vehicle Lab
 
 Real vehicle performance tests now compare optimized warm acceleration (with MotorTrend's one-foot rollout where applicable), additional published checkpoints, dry braking distances, a 75 mph steady-state fuel estimate and the rated ICE output anchors. All values are computed by the same solver or the shared road-load/fuel map. Profile-specific launch/shift coupling, road grip, brakes and airflow-dependent cooling now affect live driving. Braking references for BMW/Prius are related-trim proxies. Higher-speed comparisons are not fitted directly, and EPA/WLTP ratings are shown only as context, not as validation against a steady-speed estimate. See [model provenance and calibration protocol](docs/vehicle-profiles.md).
+
+## v2.8 Thermal & Instrument Lab
+
+- Original generated analog gauge face (optimized WebP), with live tachometer and speedometer needles, model-specific RPM scale/redline, numeric speed, gear and coolant temperature. Artwork is not a static readout; all markings and values are rendered from the simulation.
+- Separate block and coolant thermal masses with an explicit coolant flow, thermostat, radiator inlet/outlet, automatic/manual fan, road airflow, ambient temperature, pump/thermostat fault modes, post-run cooling and gradual thermal derating. Severe overheat triggers a simulated protective shutdown; Repair / cool resets it. Cooling is a lumped educational estimate, not manufacturer cooling-system calibration.
+- Click Install / Downloads → **Download full offline app (.html)**. The single file embeds every JS/CSS/3D/audio/image asset, requires no server, and opens in a WebGL-capable desktop browser with no internet. Some Android file viewers do not execute downloaded HTML; use the full Android APK or installed PWA in that case. Native Android/Windows builds are published when the respective CI jobs succeed.
+- [Cooling model, analog cluster and offline build details](docs/thermal-and-instruments.md).

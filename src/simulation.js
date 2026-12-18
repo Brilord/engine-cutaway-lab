@@ -26,7 +26,7 @@ function stepOnce(s,c,dt){
  const preview={...s.power,rpm:Math.max(650,s.power.rpm),combustion:true,fuelCut:false};
  const available=estimateOutput(c,preview,s.turbo,throttle,spec,s.bench);
  const d=dynamics(spec,available,s.bench,{...c.tune,brake:selector==='D'?0:c.tune.brake});
- const command={ignition:c.ignition,hybrid:c.engine.hybrid,hybridProfile:hp,targetRPM:revCeiling,maxRPM:spec.maxRPM,mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle,driveRPM,dynamics:d,fuelCut,motorDemand,motorShaftRPM:c.engine.hybrid&&selector==='D'?shaft:undefined};
+ const command={ignition:c.ignition&&!s.bench.thermal?.shutdown,hybrid:c.engine.hybrid,hybridProfile:hp,targetRPM:revCeiling,maxRPM:spec.maxRPM,mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle,driveRPM,dynamics:d,fuelCut,motorDemand,motorShaftRPM:c.engine.hybrid&&selector==='D'?shaft:undefined};
  let power=advancePower(s.power,command,dt);
  const turbo=advanceTurbo(s.turbo,power,throttle,spec,c.turboType,c.boostLimit,dt);
  // Neutral free-rev fueling follows the governor, rather than reporting full load at the setpoint.
@@ -38,7 +38,7 @@ function stepOnce(s,c,dt){
   const electric=hybridPower(s.power,{...command,generatorLimit:output.availableKW,motorDemand:motorLimit},power,hybridLoad,dt,power.wantsEngine);
   power={...power,...electric,motorTorque:selector==='D'?Math.min(hp.motorNm*throttle,electric.motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
  }
- const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:c.ignition,hybrid:c.engine.hybrid,throttle,brake:c.brake,transmission:tx,coupling,tune:c.tune,previousSOC:s.power.soc,revCeiling},dt);
+ const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:command.ignition,hybrid:c.engine.hybrid,throttle,brake:c.brake,transmission:tx,coupling,tune:c.tune,previousSOC:s.power.soc,revCeiling},dt);
  if(c.engine.hybrid){
   const actualMotorKW=selector==='D'?vehicle.wheelKW/v.efficiency:undefined;
   const electric=hybridPower(s.power,{...command,generatorLimit:output.availableKW,actualMotorKW,regenKW:vehicle.regenKW,motorShaftRPM:selector==='D'?vehicle.shaftRPM:undefined},power,hybridLoad,dt,power.wantsEngine);

@@ -2,7 +2,7 @@ import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 function walk(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);}
-const files=walk('dist').filter(x=>!x.endsWith('sw.js')).sort();
+const files=walk('dist').filter(x=>!x.endsWith('sw.js')&&!x.replaceAll('\\','/').includes('/downloads/')).sort();
 const hash=createHash('sha256');for(const f of files)hash.update(f).update(readFileSync(f));const version=hash.digest('hex').slice(0,16);
 const urls=files.map(f=>'/'+f.slice(5).replaceAll('\\','/'));
 const script="const CACHE='engine-lab-"+version+"';\nconst ASSETS="+JSON.stringify(urls)+";\n"+`

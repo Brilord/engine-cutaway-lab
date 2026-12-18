@@ -3,6 +3,7 @@
 import {vehicleEngine,interpolateTorque,HP_KW} from './vehicleProfiles.js';
 import {initialSimulation,stepSimulation} from './simulation.js';
 import {defaultTune,dynoSweep} from './bench.js';
+import {initialCooling} from './cooling.js';
 import {getSpec} from './consumption.js';
 import {vehicleSpec} from './vehicle.js';
 import {shaftRPM,gearCount} from './transmission.js';
@@ -15,7 +16,7 @@ function setup(profile,payloadKg){
  const engine=vehicleEngine(profile),spec=getSpec(engine);
  const config={engine,ignition:true,selector:'D',targetRPM:spec.maxRPM,throttle:1,brake:0,mode:'auto',load:.2,turboType:profile.induction,boostLimit:profile.boost,tune:{...defaultTune(),payloadKg}};
  const init=initialSimulation(engine);
- return {engine,spec,config,state:{...init,power:{...init.power,rpm:800,phase:'running',combustion:true,wantsEngine:true},bench:{...init.bench,coolant:90,oilTemp:90}}};
+ return {engine,spec,config,state:{...init,power:{...init.power,rpm:800,phase:'running',combustion:true,wantsEngine:true},bench:{...init.bench,coolant:90,oilTemp:90,thermal:{...initialCooling(90),blockTemp:96,thermostat:.55}}}};
 }
 export function runVehicleBenchmark(profile,payloadKg=75,optimized=true){
  const {config,state:initial}=setup(profile,payloadKg),c=profile.calibration,threshold=profile.benchmark.speed/3.6;

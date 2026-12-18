@@ -1,6 +1,9 @@
 import {chromium,devices} from 'playwright';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+import {readFileSync} from 'node:fs';
 async function assertCockpitFits(page,label){
  const layout=await page.evaluate(()=>{
   const viewport=window.visualViewport,nav=document.querySelector('.taskbar'),app=document.querySelector('.engineApp'),rect=nav.getBoundingClientRect();
@@ -20,12 +23,27 @@ try{
  for(const [name,options] of [['desktop',{viewport:{width:1366,height:900}}],['android',{...devices['Pixel 7']}]]) {
  const context=await browser.newContext({...options,serviceWorkers:'block'});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error')console.log(name,msg.text());});
  await page.goto(url,{waitUntil:'networkidle'});await page.locator('.engineApp').waitFor({state:'visible',timeout:20000});const monitor=page.locator(name==='android'?'.mobileConsole .monitorPanel':'.powerPanel .monitorPanel');await monitor.waitFor({state:'visible'});assert.equal(await monitor.locator('.monitorDiagnostics').count(),1);
+ assert.equal(await page.locator('.analogFace').count(),2);
+ await page.waitForFunction(()=>[...document.querySelectorAll('.analogFace')].every(x=>x.complete&&x.naturalWidth>0));
  if(name==='desktop'){
   const panel=page.locator('.powerPanel');
   await panel.getByLabel('Road surface',{exact:true}).selectOption('wet');
   await panel.getByLabel('Driven axle',{exact:true}).selectOption('AWD');
   await panel.getByRole('button',{name:'Start engine',exact:true}).click();
   await page.waitForTimeout(1600);
+  await panel.getByRole('button',{name:'Systems',exact:true}).click();
+  await panel.getByRole('region',{name:'Cooling system'}).waitFor();
+  await panel.getByLabel('Fan control').selectOption('manual');
+  await panel.getByLabel('Thermostat').selectOption('closed');
+  await panel.getByLabel('Thermostat').selectOption('auto');
+  await panel.getByLabel('Fan control').selectOption('auto');
+  await panel.getByRole('img',{name:'Engine block, coolant and radiator outlet temperature trends'}).waitFor();
+  await page.getByRole('button',{name:'Install or download app'}).click();
+  const downloaded=page.waitForEvent('download');
+  await page.getByRole('link',{name:'Download full offline app (.html) ↓'}).click();
+  const file=await downloaded; assert.equal(file.suggestedFilename(),'Engine-Lab-Full.html');
+  assert.ok(readFileSync(await file.path(),'utf8').includes('data-standalone="true"'));
+  await page.getByRole('button',{name:'Close install panel'}).click();
   await panel.getByRole('button',{name:'Cycle',exact:true}).click();
   await panel.getByRole('img',{name:'Modeled cylinder pressure-volume loop'}).waitFor();
   const profiles=page.locator('.enginePanel .vehicleProfilePanel');
@@ -88,4 +106,19 @@ try{
  }
  await page.waitForTimeout(400);assert.deepEqual(errors,[],name+' browser runtime errors');assert.equal(await page.locator('.appRecovery').count(),0,name+' recovery screen');console.log(name+' startup and monitor verified');await context.close();
  }
+ // Open the actual downloadable file with all HTTP traffic disabled.
+ const offline=await browser.newContext({viewport:{width:1366,height:900},offline:true,serviceWorkers:'block'});
+ const local=await offline.newPage(),errors=[];
+ local.on('pageerror',e=>errors.push(e.message));
+ await local.goto(pathToFileURL(resolve('dist/downloads/Engine-Lab-Full.html')).href);
+ await local.locator('.engineApp').waitFor({state:'visible',timeout:20000});
+ await local.waitForFunction(()=>[...document.querySelectorAll('.analogFace')].every(x=>x.complete&&x.naturalWidth>0));
+ assert.equal(await local.locator('.viewport canvas').count(),1);
+ await local.locator('.enginePanel .vehicleProfilePanel').getByLabel('Vehicle configuration').selectOption('chiron');
+ await local.locator('.stageTop h2').filter({hasText:'Chiron'}).waitFor();
+ await local.locator('.powerPanel').getByRole('button',{name:'Start engine',exact:true}).click();
+ await local.waitForFunction(()=>Number(document.querySelector('[data-testid="analog-rpm"]').textContent.replaceAll(',',''))>0);
+ await local.locator('.powerPanel').getByRole('button',{name:'Systems',exact:true}).click();
+ await local.getByRole('region',{name:'Cooling system'}).waitFor();
+ assert.deepEqual(errors,[]);console.log('full downloaded HTML runs with HTTP disabled');await offline.close();
 }finally{await browser?.close();server.kill();}

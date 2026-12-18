@@ -92,3 +92,44 @@
 .vehicleSources li{margin:5px 0}
 
 .vehicleCompare{display:grid;gap:4px;margin:6px 0}.vehicleCompare>div{display:grid;grid-template-columns:1.15fr 1fr 1fr .7fr;gap:4px;font-size:10px;color:#b8c4d1;align-items:center;background:#14212b;padding:5px;border-radius:4px}.vehicleCompare b{color:#eef3f7;font-size:10px}.vehicleCompare span{overflow-wrap:anywhere}
+
+/* Generated analog backing with precision-rendered scale and live needle. */
+.analogDial.gauge{position:relative;flex:0 0 auto;display:block;width:clamp(142px,17vw,208px);aspect-ratio:1;background:radial-gradient(circle,#17191d 0 65%,#35383c 67%,#0a0c10 70%);border-radius:50%;isolation:isolate;filter:drop-shadow(0 3px 8px #000a)}
+.analogFace,.analogOverlay{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+.analogFace{pointer-events:none;user-select:none}
+.analogOverlay{overflow:visible;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.dialUnit{font-size:8.5px;letter-spacing:1.1px;font-weight:600;fill:#bcc1c8}
+.dialNumber{font-size:19px;font-weight:650;letter-spacing:.25px;fill:#fff}
+.dialSecondary{font-size:9px;letter-spacing:.65px;font-weight:600;fill:#c2c7d0}
+.dialWarning{fill:#ff7867}
+.analogNeedle{transition:transform .085s linear}
+.stageGauges{align-items:center;gap:5px}
+.stageDrive.stageSpeedDial{border:none;padding:0;background:transparent;margin:0;min-height:0;border-radius:50%;line-height:0}
+.stageDrive.stageSpeedDial:hover,.stageDrive.stageSpeedDial:focus-visible{filter:brightness(1.1)}
+.stageDrive .analogDial.gauge{width:clamp(127px,15vw,190px)}
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .engineApp .stageBottom .analogDial.gauge{width:clamp(84px,26vw,128px)}
+ .engineApp .stageBottom .stageSpeedDial .analogDial.gauge{width:clamp(76px,23vw,118px)}
+ .engineApp .stageGauges{gap:2px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .engineApp .stageBottom .analogDial.gauge{width:clamp(76px,16vh,105px)}
+ .engineApp .stageBottom .stageSpeedDial .analogDial.gauge{width:clamp(70px,15vh,95px)}
+}
+@media(prefers-reduced-motion:reduce){.analogNeedle{transition:none}}
+.coolingPanel{margin:10px 0;padding:9px 0;border-top:1px solid #354452;border-bottom:1px solid #354452}
+.coolingPanel .panelTitle{margin-bottom:8px}
+.thermalStatus{color:#9cceb6;font-size:9px}.thermalWarning{color:#ffd077}.thermalDanger{color:#ff796c!important}
+.thermalCircuit{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr) 26px minmax(0,1fr);gap:3px;align-items:center}
+.thermalNode{text-align:center;background:#10171e;border:1px solid #4c5054;border-radius:7px;padding:8px 3px;min-width:0;overflow-wrap:anywhere}
+.thermalNode small,.thermalNode span{display:block;color:#9ca9b6;font:9px ui-monospace,monospace;line-height:1.3}
+.thermalNode strong{font-size:20px;display:block;color:#efbf7a;margin:5px 0;font-variant-numeric:tabular-nums}
+.thermalNode.hot{border-color:#795044}.thermalNode.hot strong{color:#ffa38b}
+.thermalNode.cold{border-color:#355f76}.thermalNode.cold strong{color:#8cdbf1}
+.thermalArrow{text-align:center;color:#9bb2c0;font-size:18px;line-height:1}
+.thermalArrow small{display:block;font-size:7px;line-height:1.15;margin-top:4px}
+.thermalReturn{display:flex;justify-content:space-between;border-bottom:1px dashed #50606c;padding:6px 1px 8px;color:#b2bcc5;font:10px ui-monospace,monospace;gap:4px}
+.thermalChart{padding:6px;background:#111920;border:1px solid #34424e;border-radius:5px;margin:8px 0}
+.thermalChart svg{display:block;width:100%;height:auto}.thermalLegend{display:flex;gap:8px;justify-content:center;font-size:9px;flex-wrap:wrap}.thermalLegend span:nth-child(1){color:#ff8a6c}.thermalLegend span:nth-child(2){color:#f3ba65}.thermalLegend span:nth-child(3){color:#72cee8}
+.coolingPanel .label{display:block}.coolingPanel .label select{display:block;margin-top:5px;max-width:100%}
+.downloadLink.fullDownload{display:block;text-align:center;color:#101319;background:#f2ae7a;border-color:#f4b98e;font-weight:750;padding:11px 8px;text-decoration:none;border-radius:7px}

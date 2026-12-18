@@ -6,6 +6,7 @@ on:
       - '.github/workflows/native.yml'
       - 'src/**'
       - 'package.json'
+      - 'package-lock.json'
       - 'public/**'
       - 'scripts/**'
   workflow_dispatch:
@@ -57,8 +58,22 @@ jobs:
         with:
           name: Windows-EXE
           path: packages/Engine-Lab-Windows.exe
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test && npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Full-Offline-HTML
+          path: dist/downloads/Engine-Lab-Full.html
   release:
-    needs: [android, windows]
+    needs: [android, windows, offline]
+    if: ${{ always() && needs.offline.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -73,8 +88,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v$(node -p "require('./package.json').version")"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" packages/Engine-Lab-Android.apk packages/Engine-Lab-Windows.exe --clobber
-          else
-            gh release create "$TAG" packages/Engine-Lab-Android.apk packages/Engine-Lab-Windows.exe --target "$GITHUB_SHA" --title "Engine Lab $TAG" --notes "Android debug-signed APK and unsigned Windows x64 portable EXE. Both contain the offline simulator. Use the PWA for browser-managed installation."
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Engine Lab $TAG" --notes "Full self-contained offline HTML. Where available: Android debug-signed APK and unsigned Windows x64 portable EXE. All contain the complete simulator."
           fi
+          for asset in packages/Engine-Lab-Full.html packages/Engine-Lab-Android.apk packages/Engine-Lab-Windows.exe; do
+            if [ -f "$asset" ]; then gh release upload "$TAG" "$asset" --clobber; fi
+          done

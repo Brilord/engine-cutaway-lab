@@ -9,7 +9,7 @@
   grid-template-rows:auto minmax(0,1fr) auto;
   gap:5px;
   width:100%;max-width:none;min-width:0;min-height:0;
-  height:100vh;height:100dvh;height:var(--visible-viewport-height,100dvh);
+  height:100vh;height:100dvh;height:min(100dvh,var(--visible-viewport-height,100dvh));
   margin:0;
   padding:max(5px,env(safe-area-inset-top,0px)) max(5px,env(safe-area-inset-right,0px)) var(--bottom-clearance) max(5px,env(safe-area-inset-left,0px));
   overflow:hidden;

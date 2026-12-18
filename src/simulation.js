@@ -44,7 +44,7 @@ function stepOnce(s,c,dt){
   const electric=hybridPower(s.power,{...command,generatorLimit:output.availableKW,actualMotorKW,regenKW:vehicle.regenKW,motorShaftRPM:selector==='D'?vehicle.shaftRPM:undefined},power,hybridLoad,dt,power.wantsEngine);
   power={...power,...electric};output=tunedOutput(c.engine,power,rates,fueling,spec,c.tune,s.bench,c.turboType);
  }
- const bench=advanceBench(s.bench,power,rates,output,spec,{...c.tune,brake:selector==='D'?0:c.tune.brake},dt);
+ const bench=advanceBench(s.bench,power,rates,output,spec,{...c.tune,roadSpeed:vehicle.speed,brake:selector==='D'?0:c.tune.brake},dt);
  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt)};
 }
 // Integrate with a bounded 10 ms step, independent of UI or display refresh.

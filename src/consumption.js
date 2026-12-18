@@ -1,5 +1,7 @@
 import {HYBRID_PRESETS,hybridProfile} from './hybridPresets.js';
 import {airCharge} from './combustion.js';
+import {stockTorque} from './vehicleProfiles.js';
+import {stockFuelLph} from './stockFuel.js';
 // Representative educational configurations, not manufacturer specifications.
 // Displacement is derived from bore, stroke and cylinder count.
 export const PRESETS={
@@ -28,10 +30,17 @@ export function consumption(engine,power,throttle,oilRatio=.001,boost=0,tune={})
  const load=engine.hybrid?Math.max(t,Math.min(1,(power.engineKW||0)/((spec.hybridProfile?.generatorKW||42)/.90))):t;
  const diesel=spec.fuel==='Diesel',charge=airCharge(spec,rpm,load,boost,tune);
  const {ve,manifoldBar,densityRatio}=charge;
- const airKgph=spec.liters*.001*rpm/(engine.twoStroke||engine.rotary?1:2)*60*1.184*ve*densityRatio;
+ let airKgph=spec.liters*.001*rpm/(engine.twoStroke||engine.rotary?1:2)*60*1.184*ve*densityRatio;
  if(!power.combustion||power.fuelCut||rpm===0)return {fuelLph:0,fuelKgph:0,oxygenKgph:0,airKgph,oilMlph:0,oxygenInKgph:airKgph*.232,lambda:0,thermalKW:0,co2Kgph:0,afr:0,ve,manifoldBar};
  const lambda=spec.fuel==='Hydrogen'?2.4-.9*load:diesel?5-3.55*load:Math.max(1,1.02-.02*load+(tune.mixture||0));
- const fuelKgph=airKgph/(fuel.oxygen/.232*lambda);
+ let fuelKgph=airKgph/(fuel.oxygen/.232*lambda);
+ if(spec.vehicleProfile?.calibration){
+  const kw=stockTorque(spec.vehicleProfile,rpm,t,manifoldBar)*rpm*Math.PI/30000;
+  fuelKgph=stockFuelLph(spec.vehicleProfile,rpm,kw)*fuel.density;
+  // Air/oxygen flows follow the estimated commanded mixture; manifold pressure
+  // remains a separate reduced-order cylinder illustration.
+  airKgph=fuelKgph*fuel.oxygen/.232*lambda;
+ }
  const fuelLph=fuelKgph/fuel.density,oxygenKgph=fuelKgph*fuel.oxygen;
  return {ve,manifoldBar,fuelLph,fuelKgph,oxygenKgph,airKgph,oilMlph:fuelLph*1000*Math.max(0,Math.min(.03,oilRatio)),oxygenInKgph:airKgph*.232,lambda,thermalKW:fuelKgph*fuel.lhv/3.6,co2Kgph:fuelKgph*({Gasoline:3.08,Diesel:3.1,Ethanol:1.91,LPG:2.99,Hydrogen:0}[spec.fuel]),afr:airKgph/Math.max(.000001,fuelKgph)};
 }

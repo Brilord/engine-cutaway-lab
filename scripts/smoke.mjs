@@ -32,8 +32,10 @@ try{
   await profiles.getByLabel('Vehicle configuration').selectOption('elantra-n');
   await page.locator('.stageTop h2').filter({hasText:'Elantra N'}).waitFor();
   assert.equal(await panel.locator('[data-testid="gear-count"]').textContent(),'8');
-  await profiles.getByRole('button',{name:'Run stock acceleration test'}).click();
+  await profiles.getByRole('button',{name:'Run performance tests'}).click();
   await profiles.getByRole('img',{name:'Simulated launch speed over time'}).waitFor();
+  await profiles.getByText('BRAKING DISTANCE',{exact:true}).waitFor();
+  await profiles.getByText('STEADY HIGHWAY ESTIMATE',{exact:true}).waitFor();
   await profiles.getByLabel('Vehicle configuration').selectOption('mustang-gt');
   await page.locator('.stageTop h2').filter({hasText:'Mustang GT'}).waitFor();
   assert.equal(await panel.locator('[data-testid="gear-count"]').textContent(),'10');
@@ -74,8 +76,10 @@ try{
   const profiles=page.locator('.mobileConsole .vehicleProfilePanel');
   await profiles.getByLabel('Vehicle configuration').selectOption('prius-le');
   await page.locator('.stageTop h2').filter({hasText:'Prius LE'}).waitFor();
-  await profiles.getByRole('button',{name:'Run stock acceleration test'}).click();
+  await profiles.getByRole('button',{name:'Run performance tests'}).click();
   await profiles.getByRole('img',{name:'Simulated launch speed over time'}).waitFor();
+  await profiles.getByText('BRAKING DISTANCE',{exact:true}).waitFor();
+  await profiles.getByText('STEADY HIGHWAY ESTIMATE',{exact:true}).waitFor();
   await assertCockpitFits(page,'Prius benchmark');
   await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();
   await page.locator('.mobileConsole').getByRole('button',{name:'Drive',exact:true}).click();

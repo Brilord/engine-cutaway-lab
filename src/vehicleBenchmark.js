@@ -1,21 +1,83 @@
-// A reproducible simulated launch, never a hardcoded or claimed measured result.
-// Stock profile, dry level road, no rollout, warmed engine, chosen payload.
-// Stops when the reference speed is crossed or after 45 simulated seconds.
-import {vehicleEngine} from './vehicleProfiles.js';
+// Reproducible benchmarks using the live fixed-step solver, not canned times.
+// Published targets are never read by the force solver.
+import {vehicleEngine,interpolateTorque,HP_KW} from './vehicleProfiles.js';
 import {initialSimulation,stepSimulation} from './simulation.js';
-import {defaultTune} from './bench.js';
+import {defaultTune,dynoSweep} from './bench.js';
 import {getSpec} from './consumption.js';
-export function runVehicleBenchmark(profile,payloadKg=75){
- const engine=vehicleEngine(profile),spec=getSpec(engine),dt=.01,threshold=profile.benchmark.speed/3.6;
+import {vehicleSpec} from './vehicle.js';
+import {shaftRPM,gearCount} from './transmission.js';
+import {resistance} from './longitudinal.js';
+import {stockFuelLph} from './stockFuel.js';
+import {rpmToOmega,clamp} from './physicsMath.js';
+const DT=.01;
+const crossing=(before,after,target,t)=>t-DT+DT*clamp((target-before)/Math.max(1e-9,after-before),0,1);
+function setup(profile,payloadKg){
+ const engine=vehicleEngine(profile),spec=getSpec(engine);
  const config={engine,ignition:true,selector:'D',targetRPM:spec.maxRPM,throttle:1,brake:0,mode:'auto',load:.2,turboType:profile.induction,boostLimit:profile.boost,tune:{...defaultTune(),payloadKg}};
- let state=initialSimulation(engine);
- state={...state,power:{...state.power,rpm:800,phase:'running',combustion:true,wantsEngine:true},bench:{...state.bench,coolant:90,oilTemp:90}};
- let points=[{time:0,speed:0}],seconds=null;
+ const init=initialSimulation(engine);
+ return {engine,spec,config,state:{...init,power:{...init.power,rpm:800,phase:'running',combustion:true,wantsEngine:true},bench:{...init.bench,coolant:90,oilTemp:90}}};
+}
+export function runVehicleBenchmark(profile,payloadKg=75,optimized=true){
+ const {config,state:initial}=setup(profile,payloadKg),c=profile.calibration,threshold=profile.benchmark.speed/3.6;
+ let state=initial;
+ if(optimized)state={...state,power:{...state.power,rpm:c.launchRPM},turbo:{...state.turbo,boost:profile.boost*c.preboost}};
+ const rolloutM=optimized?c.rolloutM:0,checkpoints=(c.checks||[]).map(x=>({...x,simulated:null}));
+ let points=[{time:0,speed:0}],standingSeconds=null,rolloutSeconds=rolloutM===0?0:null;
  for(let i=0;i<4500;i++){
-  const previous=state.vehicle.speed;state=stepSimulation(state,config,dt);
-  const current=state.vehicle.speed,t=(i+1)*dt;
-  if(current>=threshold){seconds=t-dt+dt*(threshold-previous)/Math.max(1e-9,current-previous);points.push({time:seconds,speed:profile.benchmark.speed});break;}
-  if(i%25===24)points.push({time:t,speed:current*3.6});
+  const prev=state.vehicle;state=stepSimulation(state,config,DT);
+  const now=state.vehicle,t=(i+1)*DT;
+  if(rolloutSeconds===null&&now.distance>=rolloutM)rolloutSeconds=crossing(prev.distance,now.distance,rolloutM,t);
+  if(standingSeconds===null){
+   if(now.speed>=threshold){
+    standingSeconds=crossing(prev.speed,now.speed,threshold,t);
+    points.push({time:standingSeconds,speed:profile.benchmark.speed});
+   }else if(i%25===24)points.push({time:t,speed:now.speed*3.6});
+  }
+  for(const x of checkpoints){
+   if(x.simulated!==null)continue;
+   const target=x.speed?x.speed/3.6:x.distance;
+   const before=x.speed?prev.speed:prev.distance,after=x.speed?now.speed:now.distance;
+   if(after>=target)x.simulated=crossing(before,after,target,t)-(rolloutSeconds??0);
+  }
+  if(standingSeconds!==null&&checkpoints.every(x=>x.simulated!==null))break;
  }
- return {seconds,delta:seconds===null?null:seconds-profile.benchmark.seconds,errorPercent:seconds===null?null:100*(seconds/profile.benchmark.seconds-1),points,finalSpeed:state.vehicle.speed*3.6,payloadKg};
+ const seconds=standingSeconds===null?null:standingSeconds-(rolloutSeconds??0);
+ return {seconds,standingSeconds,rolloutSeconds,optimized,delta:seconds===null?null:seconds-profile.benchmark.seconds,errorPercent:seconds===null?null:100*(seconds/profile.benchmark.seconds-1),points,checkpoints,finalSpeed:state.vehicle.speed*3.6,payloadKg};
+}
+export function runBrakeBenchmark(profile,payloadKg=75,surface='dry'){
+ const {spec,config,state:initial}=setup(profile,payloadKg),reference=profile.calibration.brake;
+ const v=vehicleSpec(spec,false,payloadKg),speed=reference.speed/3.6;
+ let gear=1;
+ while(gear<gearCount(v)&&shaftRPM(speed,gear,v)>spec.maxRPM*.7)gear++;
+ let state={...initial,power:{...initial.power,rpm:Math.max(800,shaftRPM(speed,gear,v))},vehicle:{...initial.vehicle,speed,gear,converterLock:1}};
+ const c={...config,throttle:0,brake:1,tune:{...config.tune,roadSurface:surface}};
+ const points=[{time:0,speed:reference.speed}];
+ let seconds=null;
+ for(let i=0;i<3000;i++){
+  const previous=state.vehicle;state=stepSimulation(state,c,DT);
+  if(state.vehicle.speed===0){seconds=i*DT+Math.min(DT,2*(state.vehicle.distance-previous.distance)/Math.max(1e-6,previous.speed));points.push({time:seconds,speed:0});break;}
+  if(i%25===24)points.push({time:(i+1)*DT,speed:state.vehicle.speed*3.6});
+ }
+ const distance=seconds===null?null:state.vehicle.distance;
+ return {seconds,distance,errorPercent:distance===null?null:100*(distance/reference.meters-1),points,regenWh:state.vehicle.regenEnergy*1000,brakeEnergyKJ:state.vehicle.brakeEnergy/1000};
+}
+// Steady-state road-load estimate at constant speed, warm, flat, no wind or
+// battery depletion. Same fuel-map function as live drive, not an EPA/WLTP cycle.
+export function runCruiseBenchmark(profile,payloadKg=75,speedKmh=120.7008){
+ const spec=getSpec(vehicleEngine(profile)),v=vehicleSpec(spec,false,payloadKg),speed=speedKmh/3.6;
+ const {rolling,drag}=resistance(speed,v,1),wheelKW=(rolling+drag)*speed/1000,engineKW=wheelKW/v.efficiency;
+ let gear=gearCount(v),rpm=shaftRPM(speed,gear,v);
+ if(v.powerSplit){rpm=clamp(1300+engineKW*28,1300,spec.maxRPM);}
+ else while(gear>1&&(rpm<1100||interpolateTorque(profile,rpm)*rpmToOmega(rpm)/1000<engineKW*1.35)){gear--;rpm=shaftRPM(speed,gear,v);}
+ const fuelLph=stockFuelLph(profile,rpm,engineKW),litersPer100=fuelLph/speedKmh*100;
+ return {speedKmh,wheelKW,engineKW,rpm,gear:v.powerSplit?null:gear,fuelLph,litersPer100,mpg:235.214583/litersPer100};
+}
+
+export function runDynoBenchmark(profile){
+ const {engine,state}=setup(profile,0);
+ const points=dynoSweep(engine,profile.induction,profile.boost,defaultTune(),state.bench);
+ return {peakKW:Math.max(...points.map(p=>p.hp))*HP_KW,peakNm:Math.max(...points.map(p=>p.torque))};
+}
+export function runVehicleSuite(profile,payloadKg=75){
+ return {...runVehicleBenchmark(profile,payloadKg),braking:runBrakeBenchmark(profile,payloadKg),cruise:runCruiseBenchmark(profile,payloadKg),dyno:runDynoBenchmark(profile)};
 }

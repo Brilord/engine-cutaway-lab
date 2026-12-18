@@ -7,7 +7,7 @@ export function advanceTurbo(s,power,throttle,spec,type,limit,dt){
  if(t.max===0)return initialTurbo();
  dt=clamp(dt,0,.25);
  const rpm=clamp((power.rpm||0)/spec.maxRPM,0,1),load=clamp(throttle||0,0,1);
- const exhaust=power.combustion?Math.pow(load,.85)*clamp((rpm-t.threshold)/(.68-t.threshold),0,1):0;
+ const exhaust=power.combustion?Math.pow(load,.85)*clamp((rpm-t.threshold)/(Math.max(t.threshold+.08,(spec.vehicleProfile?.calibration?.fullBoostRPM??(.68*spec.maxRPM))/spec.maxRPM)-t.threshold),0,1):0;
  const supercharged=['roots','screw','centrifugal'].includes(type);const drive=power.combustion&&supercharged?load*(type==='centrifugal'?rpm*rpm:Math.min(1,rpm*2.7)):exhaust;
  const target=clamp(limit,0,t.max)*drive;
  const tau=target>s.boost?t.spool:.24;

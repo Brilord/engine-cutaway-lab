@@ -1,9 +1,27 @@
 import React,{useState} from 'react';
 import {VEHICLE_PROFILES,HP_KW} from './vehicleProfiles.js';
-import {runVehicleBenchmark} from './vehicleBenchmark.js';
+import {runVehicleSuite} from './vehicleBenchmark.js';
 import {vehicleSpec} from './vehicle.js';
 function Metric({label,value}){return <div><small>{label}</small><b>{value}</b></div>;}
 const kg=n=>Math.round(n).toLocaleString('en-US')+' kg';
+const seconds=n=>n==null?'Not reached':n.toFixed(2)+' s';
+const percent=n=>n==null?'—':(n>=0?'+':'')+n.toFixed(1)+'%';
+const Source=({href,children})=><a href={href} target="_blank" rel="noreferrer">{children}</a>;
+function SuiteResults({p,result}){
+ const c=p.calibration,b=result.braking,f=result.cruise,d=result.dyno;
+ return <>
+ {result.checkpoints.length>0&&<><div className="panelTitle"><span>EXTRA ACCELERATION CHECKS</span><span>NOT FITTED</span></div><div className="vehicleCompare">{result.checkpoints.map(x=><div key={x.label}><b>{x.label}</b><span>{seconds(x.seconds)} ref.</span><span>{seconds(x.simulated)} sim.</span><span>{x.simulated==null?'—':percent(100*(x.simulated/x.seconds-1))}</span></div>)}</div></>}
+ <div className="panelTitle"><span>BRAKING DISTANCE</span><span>{c.brake.proxy?'RELATED TRIM':'FIT TARGET'}</span></div>
+ <div className="consoleMetrics"><Metric label="START SPEED" value={c.brake.speed.toFixed(1)+' km/h'}/><Metric label="REFERENCE" value={c.brake.meters.toFixed(1)+' m'}/><Metric label="SIMULATED" value={b.distance==null?'Not stopped':b.distance.toFixed(1)+' m'}/><Metric label="DISTANCE ERROR" value={percent(b.errorPercent)}/><Metric label="STOP TIME" value={seconds(b.seconds)}/>{p.powerSplit&&<Metric label="RECOVERED ENERGY" value={b.regenWh.toFixed(1)+' Wh'}/>}</div>
+ <p className="consoleNote"><Source href={c.brake.url}>{c.brake.basis}</Source>. Full brake on dry, level road; excludes driver reaction distance. {c.brake.proxy?'Different tires/trim: approximate braking target only.':'Effective braking grip fitted to this test.'}</p>
+ <div className="panelTitle"><span>STEADY HIGHWAY ESTIMATE</span><span>75 MPH</span></div>
+ <div className="consoleMetrics"><Metric label="FUEL CONSUMPTION" value={f.litersPer100.toFixed(2)+' L/100 km'}/><Metric label="US MPG" value={f.mpg.toFixed(1)}/><Metric label="ROAD LOAD" value={f.wheelKW.toFixed(1)+' kW'}/><Metric label="EST. ENGINE RPM" value={Math.round(f.rpm)}/>{c.cruise&&<Metric label="RELATED TEST MPG" value={c.cruise.mpg}/>}</div>
+ <p className="consoleNote">Warm, flat, steady cruise; same estimated fuel map as driving, no battery depletion. {c.cruise&&<> <Source href={c.cruise.url}>{c.cruise.basis}: {c.cruise.mpg} mpg at 75 mph</Source>. Comparison only, not fitted.</>} <Source href={c.economy.url}>{c.economy.label}: {c.economy.value}</Source> is a published drive-cycle rating, not directly comparable to constant speed.</p>
+ <div className="panelTitle"><span>ENGINE OUTPUT CHECK</span><span>RATED ANCHORS</span></div>
+ <div className="consoleMetrics"><Metric label="RATED ICE POWER" value={Math.round(p.peakKW)+' kW'}/><Metric label="SIMULATED PEAK" value={d.peakKW.toFixed(1)+' kW'}/><Metric label="RATED TORQUE" value={Math.round(p.peakNm)+' Nm'}/><Metric label="SIMULATED PEAK" value={d.peakNm.toFixed(1)+' Nm'}/></div>
+ <p className="consoleNote">Rated crank power and torque constrain the modeled dyno curve. Not an independent measured chassis dyno.</p>
+ </>;
+}
 export function VehicleProfilePanel({lab}){
  const {selectedVehicle,selectVehicle,spec,engine,tune,setTune,vehicle}=lab,p=selectedVehicle;
  const [result,setResult]=useState(null);
@@ -11,16 +29,18 @@ export function VehicleProfilePanel({lab}){
  const shown=result?.id===p?.id&&result?.payload===payload?result.data:null;
  return <section className="vehicleProfilePanel" aria-label="Real vehicle profiles">
  <label className="label">Vehicle configuration<select aria-label="Vehicle configuration" value={p?.id||''} onChange={e=>{setResult(null);selectVehicle(e.target.value);}}><option value="">Generic engine lab</option>{VEHICLE_PROFILES.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>
- {p&&<><div className="panelTitle"><span>VEHICLE SPECIFICATION</span><span>STOCK MODEL</span></div>
+ {p&&<><div className="panelTitle"><span>VEHICLE SPECIFICATION</span><span>CALIBRATED MODEL</span></div>
  <div className="consoleMetrics"><Metric label="BASE MASS" value={kg(p.mass)}/><Metric label="TOTAL MASS" value={kg(v.mass)}/><Metric label="DRIVETRAIN" value={p.layout}/><Metric label="RATED ICE POWER" value={Math.round(p.peakKW/HP_KW)+' hp'}/><Metric label="RATED ICE TORQUE" value={Math.round(p.peakNm)+' Nm'}/><Metric label="WHEELBASE" value={p.wheelbase.toFixed(3)+' m'}/>{p.powerSplit&&<Metric label="COMBINED RATING" value={Math.round(p.powerSplit.systemKW/HP_KW)+' hp'}/>}<Metric label="CdA" value={p.cdA.toFixed(2)+' m²'}/>{p.topKmh&&<Metric label="PUBLISHED SPEED LIMIT" value={p.topKmh+" km/h"}/>}<Metric label="TIRE RADIUS*" value={(p.radius*100).toFixed(1)+' cm'}/></div>
  <p className="consoleNote">{p.massBasis}. Tire: {p.tire}. {p.cdALabel}. *Radius derived from nominal tire dimensions, not measured loaded radius.</p>
  <label className="benchRange">Driver / cargo mass <b>{kg(payload)}</b><input aria-label="Driver and cargo mass" type="range" min="0" max="500" step="5" disabled={vehicle.speed>.1} value={payload} onChange={e=>setTune(t=>({...t,payloadKg:+e.target.value}))}/></label>
- <div className="panelTitle"><span>ACCELERATION BENCHMARK</span><span>{p.benchmark.label}</span></div>
- <div className="consoleMetrics"><Metric label="REFERENCE" value={p.benchmark.seconds.toFixed(2)+' s'}/><Metric label="SIMULATED" value={shown?(shown.seconds==null?'Not reached':shown.seconds.toFixed(2)+' s'):'—'}/><Metric label="TIME ERROR" value={shown?.errorPercent!=null?(shown.errorPercent>=0?'+':'')+shown.errorPercent.toFixed(1)+'%':'—'}/></div>
- <button type="button" className="wide selected" onClick={()=>setResult({id:p.id,payload,data:runVehicleBenchmark(p,payload)})}>Run stock acceleration test</button>
+ <div className="panelTitle"><span>ACCELERATION · FIT TARGET</span><span>{p.benchmark.label}</span></div>
+ <div className="consoleMetrics"><Metric label="REFERENCE" value={p.benchmark.seconds.toFixed(2)+' s'}/><Metric label="SIMULATED" value={shown?seconds(shown.seconds):'—'}/><Metric label="TIME ERROR" value={percent(shown?.errorPercent)}/></div>
+ <button type="button" className="wide selected" onClick={()=>setResult({id:p.id,payload,data:runVehicleSuite(p,payload)})}>Run performance tests</button>
  {shown&&<div className="cyclePlot"><svg viewBox="0 0 300 105" role="img" aria-label="Simulated launch speed over time"><path d="M28 8V85H290 M28 8H290 M28 46H290" stroke="#445362" fill="none"/><polyline fill="none" stroke="#ffad6c" strokeWidth="2" points={shown.points.map(x=>[28+262*x.time/Math.max(.1,shown.points.at(-1).time),85-77*x.speed/p.benchmark.speed].join(',')).join(' ')}/><text x="29" y="100" fill="#b8c4d1" fontSize="9">0 s</text><text x="290" y="100" textAnchor="end" fill="#b8c4d1" fontSize="9">{shown.points.at(-1).time.toFixed(2)} s</text><text x="0" y="12" fill="#b8c4d1" fontSize="8">{Math.round(p.benchmark.speed)}</text></svg></div>}
- <p className="consoleNote"><a href={p.benchmark.url} target="_blank" rel="noreferrer">Reference: {p.benchmark.basis}</a>. Stock benchmark uses dry level road, warm engine, full throttle, selected load and no rollout; real tests may use launch control, different tires, rollout or different mass. Error is a comparison, not a validated accuracy rating.</p>
- <details className="vehicleSources"><summary>Specifications & model assumptions</summary><ul>{p.sources.map(([label,url])=><li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>)}</ul><p className="consoleNote">{p.transmission.ratioBasis}. Torque curve between rated points, shift timing, redline assumptions, tire grip, CG height, efficiency and boost response are estimated. {p.note||''}</p></details></>}
+ {shown&&<div className="consoleMetrics"><Metric label="FROM STANDSTILL" value={seconds(shown.standingSeconds)}/><Metric label="ROLLOUT EXCLUDED" value={seconds(shown.rolloutSeconds)}/></div>}
+ <p className="consoleNote"><Source href={p.benchmark.url}>{p.benchmark.basis}</Source>. {p.calibration.accelerationBasis} {p.calibration.methodUrl&&<Source href={p.calibration.methodUrl}>Timing method.</Source>} Dry, level road and selected payload; plotted time starts at standstill. These are fitted targets, not independent validation.</p>
+ {shown&&<SuiteResults p={p} result={shown}/>}
+ <details className="vehicleSources"><summary>Specifications & model assumptions</summary><ul>{p.sources.map(([label,url])=><li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>)}</ul><p className="consoleNote">{p.transmission.ratioBasis}. Torque curve between rated points, shift timing, redline assumptions, tire grip, CG height, efficiency, launch setup, braking grip, fuel map, cooling and boost response are estimated. {p.note||''}</p></details></>}
  {!p&&<p className="consoleNote">Choose a vehicle to load its documented mass, stock engine and transmission. Generic engines remain available below.</p>}
  </section>;
 }

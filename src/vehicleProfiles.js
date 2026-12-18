@@ -3,6 +3,7 @@
 // driveline efficiency and unreported geometry are modeled assumptions.
 import {ENGINES} from './engine.js';
 import {clamp,rpmToOmega} from './physicsMath.js';
+import {CALIBRATION} from './vehicleCalibration.js';
 export const LB_KG=.45359237,HP_KW=.745699872,LBFT_NM=1.355817948;
 export const tireRadius=(width,aspect,rim)=>(rim*.0254/2+width*.001*aspect/100);
 const base={upLow:.48,upHigh:.98,downLow:.21,downHigh:.43,cooldown:.3};
@@ -15,7 +16,10 @@ export const VEHICLE_PROFILES=Object.freeze([
  {id:'mustang-gt',name:'2024 Ford Mustang GT convertible · 10AT Performance',engineId:'v8c',dimensions:{bore:93,stroke:92.7,compression:12,maxRPM:7500},mass:4096*LB_KG,massBasis:'MotorTrend measured test-car mass (4,096 lb)',layout:'RWD',wheelbase:107*.0254,tire:'275/40R19 rear',radius:tireRadius(275,40,19),cdA:.78,cdALabel:'Estimated CdA',frontWeight:.54,cgHeight:.55,crr:.013,efficiency:.89,mu:1.10,peakKW:486*HP_KW,peakNm:418*LBFT_NM,ratedRPM:7250,curve:[[800,160],[1800,330],[3000,470],[4900,418*LBFT_NM],[6000,530],[7250,486*HP_KW*1000/rpmToOmega(7250)],[7500,425]],induction:'none',boost:0,transmission:tx('10-speed SelectShift automatic','converter',[4.696,2.985,2.146,1.769,1.52,1.275,1,.854,.689,.636],3.55,.15,{ratioBasis:'Ford ratios; Performance package axle'}),benchmark:{speed:96.56064,label:'0–60 mph',seconds:3.9,basis:'MotorTrend measured automatic convertible, active exhaust and Performance package',url:'https://www.motortrend.com/features/2024-ford-mustang-gt-dark-horse-ecoboost-s650-0-60-mph-quarter-mile-acceleration'},sources:[['Ford technical specifications','https://media.ford.com/content/dam/fordmedia/North%20America/US/2022/09/14/2024-mustang-technical-specifications.pdf'],['MotorTrend measured weight and performance','https://www.motortrend.com/features/2024-ford-mustang-gt-dark-horse-ecoboost-s650-0-60-mph-quarter-mile-acceleration']]},
  {id:'chiron',name:'Bugatti Chiron · standard 1,500 PS (2016–)',engineId:'w16',dimensions:{bore:86,stroke:86,compression:9,maxRPM:6700},mass:1995,massBasis:'Bugatti DIN empty mass',layout:'AWD',wheelbase:2.711,tire:'285/30R20 F · 355/25R21 R',radius:chironRadius,cdA:.40*2.05,cdALabel:'Published Cd 0.40 × estimated area 2.05 m²',frontWeight:.44,cgHeight:.44,crr:.014,efficiency:.87,mu:1.22,peakKW:1103,peakNm:1600,ratedRPM:6700,curve:[[800,430],[1400,900],[2000,1600],[6000,1600],[6700,1103000/rpmToOmega(6700)]],induction:'quad',boost:1.8,topKmh:420,transmission:tx('7-speed DCT · overall ratios derived','clutch',chironSpeeds.map(kmh=>6700*2*Math.PI*chironRadius*.06/kmh),1,.10,{overallOnly:true,ratioBasis:'Derived from published gear speeds at 6,700 RPM; 7th is road-limited, individual internal ratios unavailable'}),benchmark:{speed:100,label:'0–100 km/h',seconds:2.4,basis:'Bugatti published acceleration',url:'https://bugatti-newsroom.imgix.net/6670487131d99cf64fc74076/211122_BU_Chiron%20ENG-1.pdf'},sources:[['Bugatti Chiron technical sheet','https://bugatti-newsroom.imgix.net/6670487131d99cf64fc74076/211122_BU_Chiron%20ENG-1.pdf']],note:'Fixed aero approximation; no selectable top-speed wing mode.'},
  {id:'prius-le',name:'2024 Toyota Prius LE · FWD (US)',engineId:'i4',dimensions:{bore:80.5,stroke:97.6,compression:14,maxRPM:6000},mass:3097*LB_KG,massBasis:'Toyota US curb mass (3,097 lb)',layout:'FWD',wheelbase:108.3*.0254,tire:'195/60R17',radius:tireRadius(195,60,17),cdA:.56,cdALabel:'Estimated CdA',frontWeight:.59,cgHeight:.52,crr:.009,efficiency:.90,mu:.95,peakKW:150*HP_KW,peakNm:139*LBFT_NM,ratedRPM:6000,curve:[[800,70],[1600,115],[3000,160],[4400,139*LBFT_NM],[5200,139*LBFT_NM],[6000,150*HP_KW*1000/rpmToOmega(6000)]],induction:'none',boost:0,transmission:tx('Planetary e-CVT · system equivalent','ecvt',[1],4.11,0,{ratioBasis:'Final reduction reference (secondary listing); continuously variable planetary power split, no discrete gears'}),powerSplit:{systemKW:194*HP_KW,motorKW:83,batteryKWh:.9,dischargeKW:35,chargeKW:25,launchForce:6200},benchmark:{speed:96.56064,label:'0–60 mph',seconds:7.2,basis:'Toyota manufacturer-estimated FWD acceleration',url:'https://pressroom.toyota.com/stunning-style-and-elevated-efficiency-the-2024-toyota-prius/'},sources:[['Toyota US 2024 brochure (curb mass, ICE and hybrid rating)','https://www.toyota.com/content/dam/toyota/brochures/pdf/2024/prius_ebrochure.pdf'],['Toyota newsroom: power split and acceleration','https://pressroom.toyota.com/stunning-style-and-elevated-efficiency-the-2024-toyota-prius/'],['Dealer specification listing: final axle ratio','https://www.motorcarsofnashville.com/details-2024-toyota-prius-le-used-jtdacaau4r3039348.html']],note:'Reduced-order combined ICE/motor power and battery accounting, not planetary MG1/MG2 speed or factory hybrid control. Battery capacity, charge/discharge limits, surplus engine charging and tractive force are estimates.'}
-]);
+ ].map(p=>{
+ const c=CALIBRATION[p.id];
+ return {...p,calibration:c,mu:c.grip,frontWeight:c.frontWeight??p.frontWeight,powerSplit:p.powerSplit?{...p.powerSplit,launchForce:c.launchForce??p.powerSplit.launchForce}:undefined,transmission:{...p.transmission,stallRPM:c.stallRPM,shiftSeconds:c.shiftSeconds??p.transmission.shiftSeconds,shiftTransfer:c.shiftTransfer}};
+}));
 export const findVehicle=id=>VEHICLE_PROFILES.find(p=>p.id===id)||null;
 export function vehicleEngine(profile){
  const base=ENGINES.find(e=>e.id===profile.engineId);
@@ -27,4 +31,11 @@ export function interpolateTorque(profile,rpm){
  if(rpm<=points[0][0])torque=points[0][1]*rpm/points[0][0];
  else for(let i=1;i<points.length;i++)if(rpm<=points[i][0]){const [r0,t0]=points[i-1],[r1,t1]=points[i];torque=t0+(t1-t0)*(rpm-r0)/(r1-r0);break;}
  return clamp(torque,0,Math.min(profile.peakNm,profile.peakKW*1000/Math.max(1,rpmToOmega(rpm))));
+}
+
+// The stock demand map is shared by fuel accounting and crank output. The
+// manufacturer peak is a hard cap; boost and throttle only reduce it.
+export function stockTorque(profile,rpm,throttle,manifoldBar){
+ const boostFactor=profile.boost>0?clamp(.52+.48*Math.max(0,manifoldBar-1.01325)/profile.boost,.52,1):1;
+ return interpolateTorque(profile,rpm)*clamp(throttle,0,1)*boostFactor;
 }

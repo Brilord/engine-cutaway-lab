@@ -10,7 +10,7 @@ export const REGEN_EFF=.82;
 export const initialVehicle=()=>({speed:0,gear:1,shiftTime:0,shiftCooldown:0,distance:0,acceleration:0,brakeTemp:25,brakeEnergy:0,wheelRPM:0,driveForce:0,brakeForce:0,wheelKW:0,shaftRPM:0,converterSlip:0,converterLock:0,transmissionTemp:25,tractionLimited:false,slip:0,gripForce:0,regenKW:0,regenForce:0,regenEnergy:0,gradeForce:0,elapsed:0,zeroTo100:null,batterySOC:65,motorAssistKW:0,systemInputKW:0,engineChargeKW:0});
 export function vehicleSpec(spec,hybrid=false,payloadKg=0){
  const real=spec.vehicleProfile;
- if(real)return {realProfile:true,mass:real.mass+clamp(Number(payloadKg)||0,0,600),curbMass:real.mass,radius:real.radius,finalDrive:real.transmission.finalDrive,gears:real.transmission.ratios,transmission:real.transmission,hybrid:false,cdA:real.cdA,crr:real.crr,efficiency:real.efficiency,layout:real.layout,wheelbase:real.wheelbase,cgHeight:real.cgHeight,frontWeight:real.frontWeight,mu:real.mu,topKmh:real.topKmh,powerSplit:real.powerSplit};
+ if(real)return {realProfile:true,mass:real.mass+clamp(Number(payloadKg)||0,0,600),curbMass:real.mass,radius:real.radius,finalDrive:real.transmission.finalDrive,gears:real.transmission.ratios,transmission:real.transmission,hybrid:false,cdA:real.cdA,crr:real.crr,efficiency:real.efficiency,layout:real.layout,wheelbase:real.wheelbase,cgHeight:real.cgHeight,frontWeight:real.frontWeight,mu:real.mu,topKmh:real.topKmh,brakeMu:real.calibration?.brakeMu,airBrakeCdA:real.calibration?.airBrakeCdA,powerSplit:real.powerSplit};
 
  const heavy=spec.liters>8,moto=spec.liters<.5||['single','i2','two250'].includes(spec.id);
  const mass=moto?(spec.id==='i2'?240:260):heavy?clamp(spec.liters*850,7000,26000):clamp(1050+spec.liters*170,1100,2600),radius=heavy?.52:moto?.30:.32;
@@ -28,7 +28,7 @@ export function advanceVehicle(s,c,dt){
  const limiter=v.powerSplit?1:v.hybrid?clamp((v.motorMaxRPM-shaft)/500,0,1):clamp((cap-shaft)/Math.max(80,cap*.035),0,1);
  const speedRatio=clamp(shaft/Math.max(800,power.rpm||800),0,1);
  const multiplier=v.transmission.kind==='converter'?1+(1-coupling.lock)*.65*(1-speedRatio):1;
- const transfer=tx.shiftTime>0?.22:1;let raw=canDrive?torque*ratio*v.efficiency*transfer*limiter*multiplier/v.radius:0;
+ const transfer=tx.shiftTime>0?(v.transmission.shiftTransfer??.22):1;let raw=canDrive?torque*ratio*v.efficiency*transfer*limiter*multiplier/v.radius:0;
  const speedGovernor=v.topKmh?clamp((v.topKmh/3.6-s.speed)/1.0,0,1):1;
  raw*=speedGovernor;
  const available=Math.max(0,v.hybrid?power.motorKW:output.kw)*1000*v.efficiency;
@@ -44,11 +44,12 @@ export function advanceVehicle(s,c,dt){
  const powerBound=powerLimitedForce(raw,budget,s.speed+Math.max(0,-road.gradeForce/v.mass)*dt,v.mass,dt);
  const tractive=tractiveForce(powerBound,grip,tune.tractionControl!==false);
  const driveForce=tractive.force;
- const {rolling,drag}=resistance(s.speed,v,driveForce+Math.max(0,-road.gradeForce));
+ const {rolling,drag}=resistance(s.speed,v.airBrakeCdA&&brake>.5?{...v,cdA:v.airBrakeCdA}:v,driveForce+Math.max(0,-road.gradeForce));
  const engineBrake=selector==='D'&&!v.hybrid&&!ps&&throttle===0&&s.speed>1&&(power.phase==='running'||power.combustion)&&shaft>1050?Math.min(grip,v.mass*.45,spec.liters*8*ratio/v.radius)*coupling.lock:0;
- const requestedBrake=Math.max(brake,selector==='P'?1:0)*v.mass*8.2;
+ const brakeMu=v.brakeMu?road.mu*v.brakeMu/(v.mu||.95):road.mu;
+ const requestedBrake=Math.max(brake,selector==='P'?1:0)*v.mass*(v.brakeMu?v.brakeMu*GRAVITY:8.2);
  // Total tire braking capacity includes engine braking. A parked vehicle holds against grade.
- const totalBrake=Math.min(Math.max(0,road.mu*road.normal-engineBrake),requestedBrake);
+ const totalBrake=Math.min(Math.max(0,brakeMu*road.normal-engineBrake),requestedBrake);
  let regenForce=0;
  if(v.hybrid&&selector==='D'&&c.ignition&&tune.regen!==false&&s.speed>.5&&brake>0){
   const hp=spec.hybridProfile||DEFAULT_HYBRID;

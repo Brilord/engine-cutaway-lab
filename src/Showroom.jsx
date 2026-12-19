@@ -1,22 +1,63 @@
-import React,{useState} from 'react';
-import {VEHICLE_PROFILES,HP_KW} from './vehicleProfiles.js';
-import {ENGINES} from './engine.js';
-import {getSpec,engineTitle} from './consumption.js';
+import React,{useEffect,useRef,useState} from 'react';
+import {HP_KW} from './vehicleProfiles.js';
+import {engineTitle} from './consumption.js';
+import {CATALOG,CATALOG_BY_KEY,searchCatalog,recentPowertrainKeys} from './powertrainCatalog.js';
+import {Icon} from './EngineControls.jsx';
 import elantra from './assets/showroom/elantra-n.webp';
 import bmw from './assets/showroom/m340i.webp';
 import mustang from './assets/showroom/mustang-gt.webp';
 import chiron from './assets/showroom/chiron.webp';
 import prius from './assets/showroom/prius-le.webp';
-import generic from './assets/showroom/engine.webp';
 const PHOTOS={'elantra-n':elantra,'m340i':bmw,'mustang-gt':mustang,chiron,'prius-le':prius};
-const labels={'elantra-n':'Hyundai Elantra N','m340i':'BMW M340i xDrive','mustang-gt':'Ford Mustang GT','chiron':'Bugatti Chiron','prius-le':'Toyota Prius LE'};
-const names={'elantra-n':'2025 · 8-speed DCT','m340i':'2025 · 8-speed automatic','mustang-gt':'2024 · Convertible 10AT','chiron':'Standard · 7-speed DCT','prius-le':'2024 · FWD power split'};
-export function Showroom({lab,dialog,onVehicle,onEngine}){
- const [query,setQuery]=useState('');
- const shown=ENGINES.filter(e=>(engineTitle(e)+' '+getSpec(e).fuel+' '+e.layout).toLowerCase().includes(query.trim().toLowerCase()));
- const cards=VEHICLE_PROFILES;
- return <dialog ref={dialog} className="workDialog showroomDialog" aria-label="Vehicle showroom"><div className="dialogHead"><div><h2>Garage</h2><p>Choose a stock vehicle or build your own powertrain.</p></div><button onClick={()=>dialog.current?.close()} aria-label="Close garage">×</button></div><div className="showroomGrid">
- {cards.map(p=>{const engine=ENGINES.find(e=>e.id===p.engineId),spec=getSpec({...engine,customSpec:p.dimensions,vehicleProfile:p}),selected=lab.selectedVehicle?.id===p.id;return <button key={p.id} className={'showroomCard '+(selected?'selected':'')} onClick={()=>onVehicle(p.id)} aria-pressed={selected} aria-label={'Select '+labels[p.id]}><img src={PHOTOS[p.id]} alt={'Illustrative studio rendering of '+labels[p.id]} draggable="false"/>{selected&&<span className="selectedVehicleTag">ACTIVE</span>}<div className="carDetails"><strong>{labels[p.id]}</strong><p>{names[p.id]} · {spec.liters.toFixed(1)} L</p><div className="carFacts"><span>Rated {p.powerSplit?'system':'ICE'}<b>{Math.round((p.powerSplit?.systemKW??p.peakKW)/HP_KW)} hp</b></span><span>Base mass<b>{Math.round(p.mass).toLocaleString()} kg</b></span><span>Drivetrain<b>{p.layout}</b></span><span>{p.topSpeedProxy?'Assumed limit':'Speed limit'}<b>{p.topKmh.toFixed(0)} km/h</b></span></div></div></button>})}
- <button className={'showroomCard '+(!lab.selectedVehicle?'selected':'')} aria-label="Browse generic engines" onClick={()=>{dialog.current?.querySelector('.genericSearch')?.scrollIntoView({block:'nearest',behavior:'instant'});dialog.current?.querySelector('.genericSearch')?.focus();}}><img src={generic} alt="Illustrative cutaway engine on a stand" draggable="false"/>{!lab.selectedVehicle&&<span className="selectedVehicleTag">ACTIVE</span>}<div className="carDetails"><strong>Engine lab</strong><p>{ENGINES.length} representative configurations</p><div className="carFacts"><span>Custom geometry<b>Build & tune</b></span><span>Test mode<b>Drive / shaft</b></span></div></div></button>
- </div><p className="garageCaption">AI-generated studio illustrations, not manufacturer photos. Ratings and mass come from profile data; some speed limits are related-trim assumptions.</p><section className="garageGeneric"><h3>Generic engines</h3><input className="genericSearch" aria-label="Search generic engines" value={query} placeholder="Search displacement, fuel or engine type" onChange={e=>setQuery(e.target.value)}/><div className="genericEngineGrid">{shown.map(e=><button key={e.id} className={!lab.selectedVehicle&&lab.id===e.id?'selected':''} onClick={()=>onEngine(e.id)} aria-label={'Select generic '+engineTitle(e)}><b>{engineTitle(e)}</b><small>{getSpec(e).fuel} · {e.hybrid?'Series hybrid':e.layout}</small></button>)}</div>{!shown.length&&<p className="description">No engines match your search.</p>}</section></dialog>;
+const vehicleDetails={'elantra-n':'2025 · 8-speed DCT','m340i':'2025 · 8-speed automatic','mustang-gt':'2024 · Convertible 10AT','chiron':'Standard · 7-speed DCT','prius-le':'2024 · FWD power split'};
+const families=['All','Inline / single','V / W','Boxer','Hybrid','Rotary','Two-stroke','Heavy duty','Radial'];
+const readRecent=()=>{try{return recentPowertrainKeys(JSON.parse(localStorage.getItem('engine-lab-recent-powertrains')||'[]'));}catch{return [];}};
+const totalEngines=CATALOG.filter(x=>x.kind==='engines').length,totalVehicles=CATALOG.length-totalEngines;
+function EngineCard({item,active,onChoose}){
+ const {engine,spec}=item;
+ return <button className={'enginePickerCard '+(active?'selected':'')} onClick={()=>onChoose(item)} aria-pressed={active} aria-label={'Select generic '+item.name}>
+  <span className="pickerEngineIcon"><Icon name={engine.hybrid?'power':'engine'}/></span><span className="enginePickerText"><b>{item.shortName}</b><small>{spec.liters.toFixed(spec.liters<1?2:1)} L · {spec.fuel} · {spec.cylinders} {engine.rotary?'rotors':'cyl'}</small></span>
+  <span className="pickerCardEnd">{active?'✓':'›'}</span>
+ </button>;
+}
+function VehicleCard({item,active,onChoose}){
+ const p=item.vehicle;
+ return <button className={'showroomCard '+(active?'selected':'')} onClick={()=>onChoose(item)} aria-pressed={active} aria-label={'Select '+item.name}>
+  <img src={PHOTOS[p.id]} alt={'Illustrative studio rendering of '+item.name} draggable="false"/>{active&&<span className="selectedVehicleTag">ACTIVE</span>}
+  <div className="carDetails"><strong>{item.name}</strong><p>{vehicleDetails[p.id]} · {item.spec.liters.toFixed(1)} L</p><div className="carFacts"><span>Rated {p.powerSplit?'system':'ICE'}<b>{Math.round((p.powerSplit?.systemKW??p.peakKW)/HP_KW)} hp</b></span><span>Base mass<b>{Math.round(p.mass).toLocaleString()} kg</b></span><span>Drivetrain<b>{p.layout}</b></span><span>{p.topSpeedProxy?'Assumed limit':'Speed limit'}<b>{p.topKmh.toFixed(0)} km/h</b></span></div></div>
+ </button>;
+}
+export function Showroom({lab,dialog,session,onVehicle,onEngine}){
+ const [query,setQuery]=useState(''),[category,setCategory]=useState('engines'),[family,setFamily]=useState('All'),[recent,setRecent]=useState(readRecent);
+ const results=useRef(null),search=useRef(null);
+ const activeKey=lab.selectedVehicle?'vehicle:'+lab.selectedVehicle.id:'engine:'+lab.id;
+ const currentName=lab.selectedVehicle?CATALOG_BY_KEY.get(activeKey)?.name:engineTitle(lab.engine);
+ useEffect(()=>{setQuery('');setFamily('All');setCategory(lab.selectedVehicle?'vehicles':'engines');if(results.current)results.current.scrollTop=0;},[session]);
+ const shown=searchCatalog(query,category,family);
+ const engines=shown.filter(x=>x.kind==='engines'),vehicles=shown.filter(x=>x.kind==='vehicles');
+ const choose=item=>{
+  const keys=recentPowertrainKeys([item.key,activeKey,...recent]);setRecent(keys);
+  try{localStorage.setItem('engine-lab-recent-powertrains',JSON.stringify(keys));}catch{}
+  if(item.kind==='vehicles')onVehicle(item.id);else onEngine(item.id);
+ };
+ const filter=kind=>{setCategory(kind);setFamily('All');if(results.current)results.current.scrollTop=0;};
+ const changeQuery=value=>{setQuery(value);setCategory(value.trim()?'all':lab.selectedVehicle?'vehicles':'engines');setFamily('All');if(results.current)results.current.scrollTop=0;};
+ const recentItems=recent.filter(k=>k!==activeKey).map(k=>CATALOG_BY_KEY.get(k)).filter(Boolean);
+ const quickRecent=!query.trim()&&family==='All'&&recentItems.length>0;
+ return <dialog ref={dialog} className="workDialog showroomDialog powertrainPicker" aria-label="Choose engine or vehicle">
+  <div className="pickerTop">
+   <div className="dialogHead"><div><h2>Choose engine or vehicle</h2><p>Current: <b>{currentName}</b></p></div><button onClick={()=>dialog.current?.close()} aria-label="Close engine picker">×</button></div>
+   <div className="pickerSearch"><Icon name="search"/><input ref={search} type="search" aria-label="Search engines and vehicles" placeholder="Search V8, diesel, Chiron…" value={query} onChange={e=>changeQuery(e.target.value)}/>{query&&<button aria-label="Clear search" onClick={()=>{changeQuery('');search.current?.focus();}}>×</button>}</div>
+   <div className="pickerTabs" role="group" aria-label="Powertrain category">{[['engines','Engines',totalEngines],['vehicles','Vehicles',totalVehicles],['all','All',CATALOG.length]].map(([key,label,count])=><button key={key} aria-pressed={category===key} onClick={()=>filter(key)}><Icon name={key==='vehicles'?'car':key==='engines'?'engine':'layers'}/><span>{label}</span><small>{count}</small></button>)}</div>
+   {category==='engines'&&!query.trim()&&<div className="pickerFamilies" role="group" aria-label="Engine configuration">{families.map(f=><button key={f} aria-pressed={family===f} onClick={()=>{setFamily(f);if(results.current)results.current.scrollTop=0;}}>{f}</button>)}</div>}
+   {lab.ignition&&<p className="pickerResetNote">Switching to a different powertrain stops the engine and resets the simulation.</p>}
+  </div>
+  <div className="pickerResults" ref={results}>
+   {quickRecent&&<section className="pickerRecent" aria-label="Recently used powertrains"><h3>Recently used</h3><div>{recentItems.map(item=><button onClick={()=>choose(item)} key={item.key} aria-label={'Switch back to '+item.name}><Icon name={item.kind==='vehicles'?'car':'engine'}/><span>{item.shortName}</span><span>›</span></button>)}</div></section>}
+   <div className="pickerResultCount" role="status">{shown.length} {shown.length===1?'match':'matches'}</div>
+   {engines.length>0&&<section aria-label="Engine results"><h3>Engine configurations</h3><div className="enginePickerGrid">{engines.map(item=><EngineCard key={item.key} item={item} active={activeKey===item.key} onChoose={choose}/>)}</div></section>}
+   {vehicles.length>0&&<section aria-label="Vehicle results"><h3>Stock vehicles</h3><div className="showroomGrid">{vehicles.map(item=><VehicleCard key={item.key} item={item} active={activeKey===item.key} onChoose={choose}/>)}</div><p className="garageCaption">AI-generated studio illustrations, not manufacturer photos. Ratings and mass come from profile data; some limits are related-trim assumptions.</p></section>}
+   {shown.length===0&&<div className="pickerEmpty"><Icon name="search"/><b>No matching powertrains</b><p>Try a cylinder count, fuel type, or vehicle name.</p><button onClick={()=>{setQuery('');filter('all');}}>Show all {CATALOG.length}</button></div>}
+  </div>
+ </dialog>;
 }

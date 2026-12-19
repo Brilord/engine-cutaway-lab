@@ -128,3 +128,6 @@ All 36 configurations tested, including 31 generic engine-specific warm dyno env
 
 ## V3.0 — cockpit workbench
 Five focused mode workspaces (Drive, Engineering, Dyno, Testing, Systems), a visual Garage with all five stock vehicles and 31 searchable generic engines, live analog gauges and swipable data pages, interactive 3D component selection, thermal coloring, and comparative dyno graphs. Responsive portrait/landscape cockpit, resizeable desktop inspector, persistent pedals, and adaptive/high-refresh/efficiency graphics options. Select Testing to run the complete model validation suite; use Garage to switch vehicles. See [V3 design and controls](docs/ui-ux-v3.md). The physics audit from V2.10 remains included.
+
+## V3.1 — quick powertrain switching
+Use the highlighted **Switch engine** button in the top bar (or **Change** beside the current model, or press **E** on desktop). Engines and vehicles are now separate one-tap categories; each engine is directly selectable, with configuration filters and search across all 36 powertrains. Recently selected models are retained locally for quick switching. Switching to another preset stops and resets the simulation but keeps the selected workspace and panel layout. Selecting the current model dismisses the picker without resetting it.

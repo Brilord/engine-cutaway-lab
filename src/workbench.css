@@ -37,3 +37,99 @@ body{background:#090d10}
  .workbench[data-collapsed=false] .clusterCenter .miniMeters{display:none}
  .workbench[data-collapsed=false] .stageHeader{padding-top:4px;padding-bottom:4px}
 }
+
+/* V3.1: the model picker is a primary action, not a hidden garage. */
+.brandCompact{display:none}
+.workbench .switchEngineButton{background:#9ce0c4;color:#10251d;border:1px solid #a5ebd1;padding:7px 14px;min-width:132px;font-size:13px;font-weight:750;flex-shrink:0}
+.workbench .switchEngineButton:hover{background:#b6f1da;border-color:#d1f9e8;color:#10251d}
+.workbench .switchEngineButton svg{flex-shrink:0;width:18px;height:18px}
+.stageVehicle{flex:1;min-width:0}
+.workbench .stageModelButton{max-width:100%;min-height:30px!important;gap:9px!important}
+.stageModelButton>span{min-width:0}
+.stageModelButton .changeEnginePill{display:inline-flex;align-items:center;gap:4px;border:1px solid #557e70;background:#203831;border-radius:6px;color:#c0f1dc;padding:4px 7px;font-size:11px;font-weight:700;letter-spacing:0;white-space:nowrap}
+.stageModelButton:hover .changeEnginePill{background:#315448;border-color:#91e0be}
+.stageModelButton .changeEnginePill span{font-size:12px}
+.powertrainPicker[open]{display:flex;flex-direction:column;overflow:hidden;padding:0;width:min(900px,calc(100vw - 30px));height:min(730px,calc(100dvh - 36px))}
+.pickerTop{padding:19px 20px 12px;flex-shrink:0;background:#19252b;border-bottom:1px solid #35484c}
+.powertrainPicker .dialogHead{margin:0 0 12px}
+.powertrainPicker .dialogHead h2{font-size:24px}
+.powertrainPicker .dialogHead p{overflow-wrap:anywhere}
+.powertrainPicker .dialogHead button{flex-shrink:0}
+.powertrainPicker .dialogHead p b{color:#bcebd9;font-weight:600}
+.pickerSearch{display:flex;align-items:center;gap:9px;border:1px solid #52656b;background:#0c1519;border-radius:9px;padding:0 11px;margin-bottom:10px;min-height:47px}
+.pickerSearch:focus-within{border-color:#8fe2c2;box-shadow:0 0 0 1px #8fe2c2}
+.pickerSearch>svg{flex-shrink:0;width:19px;height:19px;color:#a5d7c5}
+.pickerSearch input{min-width:0;flex:1;color:#edf4f0;font-size:16px;background:transparent;border:0;padding:10px 0;outline:none!important;width:100%}
+.pickerSearch input::-webkit-search-cancel-button{display:none}
+.pickerSearch input::placeholder{color:#91a7ae}
+.pickerSearch button{padding:0;min-height:32px;width:32px;font-size:20px;flex-shrink:0}
+.pickerTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pickerTabs button{display:flex;justify-content:center;align-items:center;gap:7px;font-size:13px;min-height:44px;min-width:0;padding:5px 8px}
+.pickerTabs svg{width:18px;height:18px;flex-shrink:0}
+.pickerTabs small{font-size:10px;color:#b8cbcf;background:#0e1b20;border-radius:5px;padding:3px 5px}
+.pickerFamilies{display:flex;overflow-x:auto;gap:5px;scrollbar-width:thin;margin-top:9px;padding-bottom:3px}
+.pickerFamilies button{white-space:nowrap;flex-shrink:0;font-size:11px;min-height:36px;padding:6px 10px;border-radius:20px}
+.pickerResetNote{margin:8px 0 0;font-size:11px;color:#f2c49e}
+.pickerResults{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 20px 20px;scrollbar-width:thin;scrollbar-color:#68867b transparent}
+.pickerResults section+section{margin-top:18px}
+.pickerResults h3{font-size:13px;margin:5px 0 8px;color:#c8d8d9;font-weight:650}
+.pickerResultCount{font-size:11px;margin:2px 0 5px;color:#9eb6bc}
+.enginePickerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.enginePickerCard{display:flex;align-items:center;gap:10px;text-align:left;padding:10px!important;min-height:65px;min-width:0;background:#121d22!important;border:1px solid #374b51!important;line-height:1.2}
+.enginePickerCard:hover{background:#20332f!important;border-color:#73ac97!important}
+.enginePickerCard.selected{background:#213e35!important;border-color:#8de2bb!important}
+.pickerEngineIcon{width:35px;height:35px;display:grid;place-items:center;border-radius:8px;color:#b6dbcc;background:#293e3d;flex-shrink:0}
+.pickerEngineIcon svg{width:23px;height:23px}
+.enginePickerText{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.enginePickerText b{font-size:14px;color:#eff5f0;overflow-wrap:anywhere}
+.enginePickerText small{font-size:11px;color:#a6bdc2;font-weight:400}
+.pickerCardEnd{font-size:18px;line-height:1;color:#a1d6bf;flex-shrink:0}
+.pickerRecent{padding:0 0 9px;margin-bottom:9px;border-bottom:1px solid #2d4146}
+.pickerRecent>div{display:flex;gap:6px;overflow:auto;scrollbar-width:thin;padding-bottom:3px}
+.pickerRecent button{display:flex;align-items:center;gap:7px;min-height:42px;flex-shrink:0;padding:6px 10px;font-size:12px;text-align:left}
+.pickerRecent svg{width:17px;height:17px;color:#91cbb8}
+.pickerEmpty{padding:24px 12px;display:flex;align-items:center;flex-direction:column;text-align:center;gap:9px;color:#b2c6c9}
+.pickerEmpty>svg{width:32px;height:32px;color:#789e91}
+.pickerEmpty p{margin:0;font-size:12px}
+@media(max-width:900px){
+ .brandFull{display:none}.brandCompact{display:inline}
+ .workbench .switchEngineButton{min-width:0;height:39px;padding:5px 9px!important;font-size:12px;gap:5px!important}
+ .workbench .switchEngineButton svg{width:15px;height:15px}
+ .workbench .workHeaderActions{gap:4px}
+ .stageModelButton .changeEnginePill{font-size:10px;padding:4px 6px}
+ .powertrainPicker[open]{width:calc(100vw - 12px);height:calc(100dvh - 20px);max-height:calc(100dvh - 20px)}
+ .pickerTop{padding:12px 10px 8px}
+ .powertrainPicker .dialogHead h2{font-size:20px;letter-spacing:-.035em}
+ .powertrainPicker .dialogHead p{font-size:11px}
+ .powertrainPicker .dialogHead{margin-bottom:9px}
+ .pickerResults{padding:9px 10px 14px}
+ .pickerTabs button{font-size:12px;min-height:44px;gap:4px;padding:5px 2px}
+ .pickerTabs button svg{width:15px;height:15px}
+ .pickerSearch{min-height:47px;padding:0 9px}
+ .enginePickerGrid{grid-template-columns:1fr;gap:6px}
+ .enginePickerCard{min-height:59px;padding:8px!important}
+ .pickerEngineIcon{width:34px;height:34px}
+ .pickerFamilies button{min-height:38px}
+}
+@media(max-width:380px){
+ .workbench .brandMark{display:none}.workbench .brand h1{font-size:16px}
+ .workbench .switchEngineButton{font-size:11px;padding:5px 7px!important}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .powertrainPicker[open]{height:calc(100dvh - 14px);max-height:calc(100dvh - 14px)}
+ .pickerTop{padding:8px 12px 5px}.powertrainPicker .dialogHead{margin-bottom:5px}
+ .powertrainPicker .dialogHead h2{font-size:18px}.pickerSearch{min-height:39px;margin-bottom:5px}
+ .pickerSearch input{padding:6px 0}.pickerTabs button{min-height:38px}
+ .pickerFamilies{margin-top:5px}.pickerFamilies button{min-height:32px}
+ .enginePickerGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Keep the picker above native navigation and the on-screen keyboard. */
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .powertrainPicker[open]{position:fixed;inset:max(6px,env(safe-area-inset-top,0px)) 0 auto;margin:0 auto;height:min(calc(100dvh - 20px),calc(var(--visible-viewport-height,100dvh) - 20px - var(--native-bottom-clearance,0px)));max-height:none}
+ .powertrainPicker:has(.pickerSearch input:focus) .pickerFamilies{display:none}
+}
+@media(max-width:900px) and (max-height:600px) and (orientation:portrait){
+ .workbench[data-collapsed=false] .workspacePanel{max-height:34%}
+ .workbench[data-collapsed=false] .stageModelButton{min-height:24px!important}
+ .workbench[data-collapsed=false] .stageModelButton .changeEnginePill{padding:2px 5px}
+}

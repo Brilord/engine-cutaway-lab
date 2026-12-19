@@ -24,7 +24,7 @@ export function buildSystems(root,span,engine){
 const coldFlow=new THREE.Color(0x55ceff),hotFlow=new THREE.Color(0xff754f);
 export function updateSystems(s,state,angle,dt){
  if(!state)return;
- s.group.visible=state.tune.systems;
+ s.group.visible=state.tune.systems&&(!state.spec?.coolingType||state.spec.coolingType==="liquid");
  if(!s.group.visible)return;
  const t=state.bench.thermal,fan=t?.fan??state.tune.cooling,liters=Math.max(.2,state.spec?.liters||1);
  s.t+=dt;s.fan.rotation.x+=dt*24*fan;

@@ -122,3 +122,9 @@ Real vehicle performance tests now compare optimized warm acceleration (with Mot
 
 ### V2.9 physics validation
 Corrected premature redline torque cutting, selectable Chiron Top Speed / Road / Handling aero modes, model-specific governed speeds, stock ECU knock protection, and extended acceleration/high-speed stopping benchmarks. Open **Lab → Tests** to run all 36 model scenarios (including 31 generic presets), or use **Engines → Run performance tests** for a real vehicle. See [physics validation](docs/physics-validation.md) for assumptions, reference limits and test coverage.
+
+### V2.10 powertrain accuracy audit
+All 36 configurations tested, including 31 generic engine-specific warm dyno envelopes. Updated baseline induction, idle/VE/friction, marine and radial cooling, EPA Elantra road-load coefficients, Prius high-speed assist and Chiron braking. Additional quarter-mile trap, braking and related-trim highway comparisons appear in Lab → Tests and Vehicle performance tests. Full results, sources, limitations and reproduction instructions: [v2.10 physics audit](docs/physics-validation-v210.md).
+
+## V3.0 — cockpit workbench
+Five focused mode workspaces (Drive, Engineering, Dyno, Testing, Systems), a visual Garage with all five stock vehicles and 31 searchable generic engines, live analog gauges and swipable data pages, interactive 3D component selection, thermal coloring, and comparative dyno graphs. Responsive portrait/landscape cockpit, resizeable desktop inspector, persistent pedals, and adaptive/high-refresh/efficiency graphics options. Select Testing to run the complete model validation suite; use Garage to switch vehicles. See [V3 design and controls](docs/ui-ux-v3.md). The physics audit from V2.10 remains included.

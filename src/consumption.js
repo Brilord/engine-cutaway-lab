@@ -1,3 +1,4 @@
+import {operatingProfile} from './engineOperatingProfiles.js';
 import {HYBRID_PRESETS,hybridProfile} from './hybridPresets.js';
 import {airCharge} from './combustion.js';
 import {stockTorque} from './vehicleProfiles.js';
@@ -18,7 +19,7 @@ export const FUELS={
  Hydrogen:{density:.0708,oxygen:8,ignition:'Spark',lhv:120},
  LPG:{density:.51,oxygen:(5*32)/(3*12.011+8*1.008),ignition:'Spark',lhv:46.4}
 };
-export function getSpec(engine){const base=PRESETS[engine.id],custom=engine.customSpec||{};const fuel=base[0],bore=engine.rotary?0:(custom.bore??base[1]),stroke=engine.rotary?0:(custom.stroke??base[2]),compression=custom.compression??base[3],maxRPM=custom.maxRPM??base[4];const cylinders=engine.order.length,cc=engine.rotary?1308:Math.PI/4*bore*bore*stroke*cylinders/1000;return {id:engine.id,fuel,bore,stroke,compression,maxRPM,cylinders,cc,liters:cc/1000,ignition:FUELS[fuel].ignition,rotary:!!engine.rotary,twoStroke:!!engine.twoStroke,vehicleProfile:engine.vehicleProfile||null,hybridProfile:engine.hybrid?hybridProfile(engine.id):null};}
+export function getSpec(engine){const base=PRESETS[engine.id],custom=engine.customSpec||{};const fuel=base[0],bore=engine.rotary?0:(custom.bore??base[1]),stroke=engine.rotary?0:(custom.stroke??base[2]),compression=custom.compression??base[3],maxRPM=custom.maxRPM??base[4];const cylinders=engine.order.length,cc=engine.rotary?1308:Math.PI/4*bore*bore*stroke*cylinders/1000;return {id:engine.id,fuel,bore,stroke,compression,maxRPM,cylinders,cc,liters:cc/1000,idleRPM:engine.vehicleProfile?800:Math.min(maxRPM*.8,operatingProfile(engine.id).idle),operating:engine.vehicleProfile?null:operatingProfile(engine.id),coolingType:engine.radial?"air":engine.id==="marine100"?"marine":"liquid",ignition:FUELS[fuel].ignition,rotary:!!engine.rotary,twoStroke:!!engine.twoStroke,vehicleProfile:engine.vehicleProfile||null,hybridProfile:engine.hybrid?hybridProfile(engine.id):null};}
 export function customSpec(engine,values){if(engine.rotary)return null;const s=getSpec(engine),bound=(v,a,b,f)=>Number.isFinite(+v)?Math.max(a,Math.min(b,+v)):f;return {id:engine.id,bore:bound(values.bore,25,350,s.bore),stroke:bound(values.stroke,20,600,s.stroke),compression:bound(values.compression,6,25,s.compression),maxRPM:Math.round(bound(values.maxRPM,900,12000,s.maxRPM)/100)*100};}
 export function engineTitle(engine){const s=getSpec(engine);return s.liters.toFixed(s.liters<1?2:1)+' L · '+engine.name;}
 export function emptyMeter(){return {fuelL:0,fuelKg:0,oxygenKg:0,airKg:0,oilMl:0,seconds:0};}
@@ -32,7 +33,7 @@ export function consumption(engine,power,throttle,oilRatio=.001,boost=0,tune={})
  const {ve,manifoldBar,densityRatio}=charge;
  let airKgph=spec.liters*.001*rpm/(engine.twoStroke||engine.rotary?1:2)*60*1.184*ve*densityRatio;
  if(!power.combustion||power.fuelCut||rpm===0)return {fuelLph:0,fuelKgph:0,oxygenKgph:0,airKgph,oilMlph:0,oxygenInKgph:airKgph*.232,lambda:0,thermalKW:0,co2Kgph:0,afr:0,ve,manifoldBar};
- const lambda=spec.fuel==='Hydrogen'?2.4-.9*load:diesel?5-3.55*load:Math.max(1,1.02-.02*load+(tune.mixture||0));
+ const lambda=spec.fuel==='Hydrogen'?2.4-.9*load:diesel?(5-3.55*load)/Math.min(1,(spec.operating?.ratedRPM||spec.maxRPM)/Math.max(1,rpm))*(1+.28*Math.max(0,(rpm-(spec.operating?.ratedRPM||spec.maxRPM))/Math.max(1,spec.maxRPM-(spec.operating?.ratedRPM||spec.maxRPM)))):Math.max(1,1.02-.02*load+(tune.mixture||0));
  let fuelKgph=airKgph/(fuel.oxygen/.232*lambda);
  if(spec.vehicleProfile?.calibration){
   const kw=stockTorque(spec.vehicleProfile,rpm,t,manifoldBar)*rpm*Math.PI/30000;

@@ -13,26 +13,26 @@ export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
   // Estimated stock torque curve constrained by published peaks. Boost buildup
   // and actual air/fuel energy can reduce torque, never create extra power.
   
-  const derate=clamp(bench.health/100,.15,1)*thermalDerate(bench.coolant,bench.thermal?.blockTemp);
+  const derate=clamp(bench.health/100,.15,1)*thermalDerate(bench.coolant,bench.thermal?.blockTemp,spec.coolingType);
   const torque=stockTorque(p,power.rpm,throttle,rates.manifoldBar)*derate;
   const kw=Math.min(p.peakKW,torque*omega/1000,rates.thermalKW*.43);
   return {kw,hp:kw/.745699872,torque:kw*1000/omega,availableKW:kw};
  }
 
  const risk=power.combustion?knockRisk(spec,{manifoldBar:rates.manifoldBar||.2},tune,bench.coolant):0;
- const factor=(1-.20*risk)*clamp(1-Math.abs((tune.timing||0)-2)*.003,.8,1)*clamp(bench.health/100,.15,1)*thermalDerate(bench.coolant,bench.thermal?.blockTemp)*( ['roots','screw','centrifugal'].includes(type)?.89:1);
+ const factor=(1-.20*risk)*clamp(1-Math.abs((tune.timing||0)-2)*.003,.8,1)*clamp(bench.health/100,.15,1)*thermalDerate(bench.coolant,bench.thermal?.blockTemp,spec.coolingType)*( ['roots','screw','centrifugal'].includes(type)?.89:1);
  const compressionFactor=clamp(1+(spec.compression-10)*.012,.85,1.12);const availableKW=o.availableKW*factor*compressionFactor;const kw=engine.hybrid?Math.min(availableKW,Math.max(0,power.engineKW||0)):availableKW;return {...o,availableKW,kw,hp:kw/.745699872,torque:power.rpm>0?kw*1000/(power.rpm*Math.PI/30):0};
 }
 export function dynamics(spec,output,bench,tune){return {torque:Math.max(0,output.torque)+spec.liters*(2+bench.oilTemp*.008),friction:spec.liters*(2+bench.oilTemp*.008),brake:spec.liters*160*tune.brake,inertia:.045+spec.liters*.09};}
 export function advanceBench(s,p,r,o,spec,t,dt){
  dt=clamp(dt,0,.25);const running=p.combustion,spin=clamp(p.rpm/spec.maxRPM,0,1);
  const thermal=stepCooling(s.thermal,s.coolant,p,r,o,spec,t,dt),coolant=thermal.coolant;
- const oilTemp=s.oilTemp+((coolant+(thermal.blockTemp-coolant)*.25+10*spin)-s.oilTemp)*(1-Math.exp(-dt/28));
+ const oilTemp=spec.coolingType==="air"?coolant:s.oilTemp+((coolant+(thermal.blockTemp-coolant)*.25+10*spin)-s.oilTemp)*(1-Math.exp(-dt/28));
  const oilPressure=p.rpm>0?clamp((1+spin*5)*clamp(1.4-oilTemp/170,.25,1.3)*clamp(t.oilLevel/35,0,1),0,7):0;
  const exhaustTarget=running?180+spin*450+Math.min(250,r.thermalKW/spec.liters):thermal.ambient;
  const exhaust=s.exhaust+(exhaustTarget-s.exhaust)*(1-Math.exp(-dt/3));
  const cycle=cycleParameters(spec,p,r,t,s.coolant);
- const damage=running?(Math.max(0,Math.max(coolant,thermal.blockTemp-35)-112)*.018+(oilPressure<.7?( .7-oilPressure)*.9:0)):0;
+ const damage=running?((spec.coolingType==="air"?Math.max(0,coolant-130,thermal.blockTemp-190):Math.max(0,Math.max(coolant,thermal.blockTemp-35)-112))*.018+(oilPressure<.7?( .7-oilPressure)*.9:0)):0;
  // Stock ECU knock control is implicit in the rated torque map. Ordinary
  // knock-risk estimates do not imply accumulating stock-engine damage.
  const damagingKnock=spec.vehicleProfile?Math.max(0,cycle.knock-.65):cycle.knock;
@@ -40,9 +40,9 @@ export function advanceBench(s,p,r,o,spec,t,dt){
 }
 export function dynoSweep(engine,type,limit,tune,bench){
  const spec=getSpec(engine),points=[],rpms=new Set([spec.maxRPM]);
- for(let rpm=800;rpm<=spec.maxRPM;rpm+=Math.max(100,Math.floor((spec.maxRPM-800)/20/100)*100))rpms.add(rpm);
+ for(let rpm=spec.idleRPM;rpm<=spec.maxRPM;rpm+=Math.max(25,Math.floor((spec.maxRPM-spec.idleRPM)/24/25)*25))rpms.add(rpm);
  if(spec.vehicleProfile){rpms.add(spec.vehicleProfile.ratedRPM);for(const [rpm] of spec.vehicleProfile.curve)rpms.add(rpm);}
  for(const rpm of [...rpms].sort((a,b)=>a-b)){
  const p={rpm,combustion:true,engineKW:spec.hybridProfile?spec.hybridProfile.generatorKW/.90:42};let turbo=initialTurbo();for(let i=0;i<30;i++)turbo=advanceTurbo(turbo,p,1,spec,type,limit,.25);
- const r=consumption(engine,p,1,engine.twoStroke ? .02 : .001,turbo.boost*(tune.intercooler?1:.88),tune);const o=tunedOutput(engine,p,r,1,spec,tune,bench,type);points.push({rpm,hp:o.hp,torque:o.torque,boost:turbo.boost});}return points;
+ const r=consumption(engine,p,1,engine.twoStroke ? .02 : .001,turbo.boost*(tune.intercooler?1:.88),tune);const o=tunedOutput(engine,p,r,1,spec,tune,bench,type);points.push({rpm,hp:o.hp,kw:o.kw,torque:o.torque,boost:turbo.boost,thermalKW:r.thermalKW,bsfc:o.kw>.5?r.fuelKgph*1000/o.kw:0});}return points;
 }

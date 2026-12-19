@@ -3,6 +3,12 @@ export const kineticEnergy=(mass,speed)=>.5*mass*speed*speed;
 // Optional fitted quadratic road-load term represents unmeasured high-speed
 // tire/driveline losses in addition to published aerodynamic drag.
 export function resistance(speed,v,driveForce){
+ if(v.roadLoad){
+  // EPA target coastdown: lbf = A + B*mph + C*mph² at reference test weight.
+  // Only the mass-sensitive constant term is adjusted for payload.
+  const {a,b,c,referenceMass}=v.roadLoad,mph=speed/.44704,lbf=4.448221615;
+  return {rolling:speed>0||driveForce>0?(a*v.mass/referenceMass+b*mph)*lbf:0,drag:c*mph*mph*lbf};
+ }
  return {rolling:speed>0||driveForce>0?v.mass*GRAVITY*(v.crr+(v.highSpeedCrr||0)*(speed/100)**2):0,drag:.5*AIR_DENSITY*v.cdA*speed*speed};
 }
 // Exact constant-force stopping distance within one step; no reverse motion or phantom heat at rest.

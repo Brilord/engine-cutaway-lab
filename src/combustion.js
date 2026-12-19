@@ -3,7 +3,8 @@
 import {clamp} from './physicsMath.js';
 export function airCharge(spec,rpm,load,boost=0,tune={}){
  const speed=clamp(rpm/spec.maxRPM,0,1.1),t=clamp(load,0,1),diesel=spec.fuel==='Diesel';
- const ve=clamp(.80+.13*Math.exp(-Math.pow((speed-.58)/.35,2))-.12*speed**4+(tune.valveTiming||0)/180,.58,1.08);
+ const op=spec.operating;
+ const ve=op?clamp((.76+.25*Math.exp(-Math.pow((speed-op.peak)/.36,2))-.045*speed**4)*op.ve+(tune.valveTiming||0)/180,.50,1.17):clamp(.80+.13*Math.exp(-Math.pow((speed-.58)/.35,2))-.12*speed**4+(tune.valveTiming||0)/180,.58,1.08);
  const manifoldBar=1.01325*(diesel?.94+.02*t:.19+.81*t)+Math.max(0,boost);
  const densityRatio=(manifoldBar/1.01325)/(1+.09*Math.max(0,boost));
  return {ve,manifoldBar,densityRatio};

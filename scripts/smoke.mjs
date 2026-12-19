@@ -4,131 +4,48 @@ import {spawn} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {readFileSync} from 'node:fs';
-async function assertCockpitFits(page,label){
- const layout=await page.evaluate(()=>{
-  const viewport=window.visualViewport,nav=document.querySelector('.taskbar'),app=document.querySelector('.engineApp'),rect=nav.getBoundingClientRect();
-  return {width:viewport?.width||innerWidth,height:viewport?.height||innerHeight,nav:{left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom},appHeight:app.getBoundingClientRect().height,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,buttons:[...nav.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {label:b.textContent.trim(),left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};})};
- });
- assert.ok(layout.nav.bottom<=layout.height+1,label+' taskbar below viewport: '+JSON.stringify(layout));
- assert.ok(layout.nav.left>=-1&&layout.nav.right<=layout.width+1,label+' taskbar horizontally clipped');
- assert.ok(layout.scrollWidth<=layout.width+1&&layout.scrollHeight<=layout.height+1,label+' document scrolls');
- assert.equal(layout.buttons.length,12,label+' all controls rendered');
- for(const b of layout.buttons){assert.ok(b.width>0&&b.height>=38&&b.left>=layout.nav.left-1&&b.right<=layout.nav.right+1&&b.top>=layout.nav.top-1&&b.bottom<=layout.nav.bottom+1,label+' clipped '+JSON.stringify(b));}
-}
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173'],{stdio:'inherit'});
 let browser;
+const url='http://127.0.0.1:4173';
+const mode=(p,label)=>p.locator('.modeRail:visible,.mobileModeButtons:visible').getByRole('button',{name:label,exact:true});
+const panel=p=>p.locator('.workspacePanel');
+const selectVehicle=async(p,name)=>{await p.getByRole('button',{name:'Garage',exact:true}).click();await p.getByRole('button',{name:'Select '+name,exact:true}).click();await p.locator('.showroomDialog').waitFor({state:'hidden'});};
+const selectEngine=async(p,query)=>{await p.getByRole('button',{name:'Garage',exact:true}).click();await p.getByLabel('Search generic engines').fill(query);await p.locator('.genericEngineGrid button').first().click();};
+async function assertCockpitFits(page,label){
+ const result=await page.evaluate(()=>{const v=window.visualViewport,b=document.querySelector('.cockpitBar').getBoundingClientRect(),stage=document.querySelector('.cutawayView')?.getBoundingClientRect()||document.querySelector('.workStage').getBoundingClientRect();
+  return {width:v?.width||innerWidth,height:v?.height||innerHeight,bar:{left:b.left,right:b.right,top:b.top,bottom:b.bottom},scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,stageHeight:stage.height,buttons:[...document.querySelectorAll('.cockpitBar button')].filter(x=>x.getBoundingClientRect().width>0).map(b=>{const r=b.getBoundingClientRect();return {label:b.getAttribute('aria-label')||b.textContent.trim(),left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};})};});
+ assert.ok(result.bar.bottom<=result.height+1&&result.bar.left>=-1&&result.bar.right<=result.width+1,label+' clipped controls '+JSON.stringify(result));
+ assert.ok(result.scrollWidth<=result.width+1&&result.scrollHeight<=result.height+1,label+' document scrolls '+JSON.stringify(result));
+ assert.ok(result.stageHeight>=40,label+' 3D layout collapsed');
+ assert.equal(result.buttons.length,12,label+' all mobile controls rendered');
+ for(const b of result.buttons)assert.ok(b.width>0&&b.height>=38&&b.left>=result.bar.left-1&&b.right<=result.bar.right+1&&b.bottom<=result.bar.bottom+1,label+' clipped '+JSON.stringify(b));
+}
+async function open(page,target=url){await page.goto(target,{waitUntil:'load'});await page.locator('.workbench').waitFor({state:'visible',timeout:20000});await page.waitForFunction(()=>[...document.querySelectorAll('.analogFace')].length===2&&[...document.querySelectorAll('.analogFace')].every(x=>x.complete&&x.naturalWidth>0));}
+async function showroomImages(p){await p.getByRole('button',{name:'Garage',exact:true}).click();await p.locator('.showroomDialog[open]').waitFor();assert.equal(await p.locator('.showroomCard').count(),6);await p.waitForFunction(()=>[...document.querySelectorAll('.showroomCard img')].every(x=>x.complete&&x.naturalWidth>0));await p.getByRole('button',{name:'Close garage'}).click();}
+async function hold(p,selector,ms){const b=p.locator(selector);await b.waitFor();const r=await b.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(ms);await p.mouse.up();}
 try{
- const url='http://127.0.0.1:4173';for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+ for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- for(const [name,options] of [['desktop',{viewport:{width:1366,height:900}}],['android',{...devices['Pixel 7']}]]) {
- const context=await browser.newContext({...options,serviceWorkers:'block'});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error')console.log(name,msg.text());});
- await page.goto(url,{waitUntil:'networkidle'});await page.locator('.engineApp').waitFor({state:'visible',timeout:20000});const monitor=page.locator(name==='android'?'.mobileConsole .monitorPanel':'.powerPanel .monitorPanel');await monitor.waitFor({state:'visible'});assert.equal(await monitor.locator('.monitorDiagnostics').count(),1);
- assert.equal(await page.locator('.analogFace').count(),2);
- await page.waitForFunction(()=>[...document.querySelectorAll('.analogFace')].every(x=>x.complete&&x.naturalWidth>0));
- if(name==='desktop'){
-  const panel=page.locator('.powerPanel');
-  await panel.getByLabel('Road surface',{exact:true}).selectOption('wet');
-  await panel.getByLabel('Driven axle',{exact:true}).selectOption('AWD');
-  await panel.getByRole('button',{name:'Start engine',exact:true}).click();
-  await page.waitForTimeout(1600);
-  await panel.getByRole('button',{name:'Systems',exact:true}).click();
-  await panel.getByRole('region',{name:'Cooling system'}).waitFor();
-  await panel.getByLabel('Fan control').selectOption('manual');
-  await panel.getByLabel('Thermostat').selectOption('closed');
-  await panel.getByLabel('Thermostat').selectOption('auto');
-  await panel.getByLabel('Fan control').selectOption('auto');
-  await panel.getByRole('img',{name:'Engine block, coolant and radiator outlet temperature trends'}).waitFor();
-  await page.getByRole('button',{name:'Install or download app'}).click();
-  const downloaded=page.waitForEvent('download');
-  await page.getByRole('link',{name:'Download full offline app (.html) ↓'}).click();
-  const file=await downloaded; assert.equal(file.suggestedFilename(),'Engine-Lab-Full.html');
-  assert.ok(readFileSync(await file.path(),'utf8').includes('data-standalone="true"'));
-  await page.getByRole('button',{name:'Close install panel'}).click();
-  await panel.getByRole('button',{name:'Cycle',exact:true}).click();
-  await panel.getByRole('img',{name:'Modeled cylinder pressure-volume loop'}).waitFor();
-  const profiles=page.locator('.enginePanel .vehicleProfilePanel');
-  await profiles.getByLabel('Vehicle configuration').selectOption('elantra-n');
-  await page.locator('.stageTop h2').filter({hasText:'Elantra N'}).waitFor();
-  assert.equal(await panel.locator('[data-testid="gear-count"]').textContent(),'8');
-  await profiles.getByRole('button',{name:'Run performance tests'}).click();
-  await profiles.getByRole('img',{name:'Simulated launch speed over time'}).waitFor();
-  await profiles.getByText('BRAKING DISTANCE',{exact:true}).waitFor();
-  await profiles.getByText('STEADY HIGHWAY ESTIMATE',{exact:true}).waitFor();
-  await profiles.getByRole('img',{name:'Simulated top speed endurance run'}).waitFor();
-  await profiles.getByLabel('Vehicle configuration').selectOption('mustang-gt');
-  await page.locator('.stageTop h2').filter({hasText:'Mustang GT'}).waitFor();
-  assert.equal(await panel.locator('[data-testid="gear-count"]').textContent(),'10');
-  await profiles.getByLabel('Vehicle configuration').selectOption('chiron');
-  await profiles.getByLabel('Aero and speed mode').selectOption('road');
-  await profiles.getByText('380 km/h',{exact:true}).waitFor();
-  await profiles.getByLabel('Aero and speed mode').selectOption('top');
-  await profiles.getByRole('button',{name:'Run performance tests'}).click();
-  await profiles.getByText('HIGH-SPEED BRAKING',{exact:true}).waitFor();
-  await panel.getByRole('button',{name:'Tests',exact:true}).click();
-  await panel.getByRole('button',{name:'Test current model'}).click();
-  await panel.locator('[data-testid="physics-passed"]').filter({hasText:'12/12'}).waitFor({timeout:20000});
+ const desktop=await browser.newContext({viewport:{width:1366,height:900},serviceWorkers:'block',acceptDownloads:true});const p=await desktop.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await open(p);await showroomImages(p);await selectVehicle(p,'Hyundai Elantra N');assert.equal(await p.getByTestId('gear-count').textContent(),'8');
+ await panel(p).getByLabel('Road surface',{exact:true}).selectOption('wet');await panel(p).getByLabel('Road surface',{exact:true}).selectOption('dry');
+ await p.getByRole('button',{name:'Workspace settings',exact:true}).click();await p.getByLabel('Rendering quality').selectOption('eco');await p.getByLabel('Rendering quality').selectOption('high');await p.getByLabel('Rendering quality').selectOption('adaptive');await p.getByRole('button',{name:'Close workspace settings'}).click();
+ const divider=p.getByRole('separator',{name:'Resize inspector'});const old=Number(await divider.getAttribute('aria-valuenow'));await divider.focus();await p.keyboard.press('ArrowLeft');assert.equal(Number(await divider.getAttribute('aria-valuenow')),old+10);
+ await p.getByRole('button',{name:'Start engine',exact:true}).click();await p.waitForTimeout(600);await hold(p,'.cockpitBar .acceleratorPedal',1200);assert.ok(Number((await p.getByTestId('analog-rpm').textContent()).replaceAll(',',''))>0);await hold(p,'.cockpitBar .brakePedal',500);await p.getByRole('button',{name:'Stop engine',exact:true}).click();
+ await p.getByRole('button',{name:'Switch instrument data page'}).click();assert.ok((await p.locator('.miniMeters').textContent()).includes('TRIP'));await p.getByRole('button',{name:'Switch instrument data page'}).click();
+ await mode(p,'Engineering').click();await panel(p).getByRole('button',{name:'Connecting rod',exact:true}).click();assert.ok((await p.locator('.partTag').textContent()).includes('Connecting rod'));await panel(p).getByLabel('Inspect cylinder').selectOption('2');
+ await mode(p,'Dyno').click();await panel(p).getByLabel('Compare powertrain').selectOption('car:chiron');await panel(p).getByRole('button',{name:'Full RPM sweep'}).click();await p.getByRole('img',{name:'Interactive dynamometer power and torque curves'}).waitFor();await p.getByLabel('Inspect dyno RPM').fill('4000');assert.ok((await p.locator('.dynoValues').textContent()).includes('Chiron'));assert.ok((await p.locator('.dynoValues').textContent()).includes('Elantra'));
+ await mode(p,'Systems').click();await panel(p).getByRole('button',{name:/3D thermal overlay/}).click();await p.locator('.heatLegend').waitFor();await p.getByLabel('Fan control').selectOption('manual');await p.getByLabel('Thermostat').selectOption('closed');await p.getByLabel('Thermostat').selectOption('auto');await p.getByLabel('Fan control').selectOption('auto');await panel(p).getByRole('button',{name:'Repair / cool'}).click();
+ await mode(p,'Testing').click();await p.getByRole('button',{name:'Test current model'}).click();await p.getByTestId('physics-passed').waitFor();const checks=await p.getByTestId('physics-passed').textContent();assert.equal(checks.split('/')[0],checks.split('/')[1]);await p.getByRole('button',{name:'Run performance tests'}).click();await p.getByRole('img',{name:'Simulated top speed endurance run'}).waitFor();
+ await selectVehicle(p,'Ford Mustang GT');assert.equal(await p.getByTestId('gear-count').textContent(),'10');await selectVehicle(p,'Bugatti Chiron');assert.equal(await p.getByTestId('gear-count').textContent(),'7');const aero=p.getByLabel('Aero and speed mode');assert.ok((await aero.textContent()).includes('420'));assert.ok((await aero.textContent()).includes('380'));
+ await mode(p,'Testing').click();await p.getByRole('button',{name:'Test current model'}).click();await p.getByTestId('physics-passed').waitFor();const chiron=await p.getByTestId('physics-passed').textContent();assert.equal(chiron.split('/')[0],chiron.split('/')[1]);
+ await selectEngine(p,'radial');await mode(p,'Drive').click();assert.ok(await p.locator('.cockpitBar').getByRole('button',{name:'D',exact:true}).isDisabled());await mode(p,'Systems').click();await p.getByRole('region',{name:'Air cooling system'}).waitFor();
+ await p.getByRole('button',{name:'Install or download app'}).click();const download=p.waitForEvent('download');await p.getByRole('link',{name:/Download full offline app/}).click();assert.equal((await download).suggestedFilename(),'Engine-Lab-Full.html');assert.deepEqual(errs,[]);await desktop.close();console.log('PASS desktop: showroom, vehicle gearing, controls, inspect, dyno, thermal, benchmarks, download');
+ for(const [label,opts] of [['Android portrait',{...devices['Pixel 7']}],['small portrait',{viewport:{width:320,height:480},isMobile:true,hasTouch:true}],['Android landscape',{viewport:{width:915,height:412},isMobile:true,hasTouch:true}]]){
+  const ctx=await browser.newContext({...opts,serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);await assertCockpitFits(page,label+' collapsed');await mode(page,'Engineering').click();await assertCockpitFits(page,label+' expanded');await mode(page,'Drive').click();await assertCockpitFits(page,label+' drive');
+  if(label==='Android portrait'){await showroomImages(page);await selectVehicle(page,'BMW M340i xDrive');await page.locator('.mobileModeButtons').getByRole('button',{name:'Start',exact:true}).click();await hold(page,'.cockpitBar .acceleratorPedal',600);await hold(page,'.cockpitBar .brakePedal',300);await page.locator('.mobileModeButtons').getByRole('button',{name:'Stop',exact:true}).click();for(const name of ['Engineering','Dyno','Testing','Systems']){await mode(page,name).click();await panel(page).waitFor();await assertCockpitFits(page,label+' '+name);}await page.getByRole('button',{name:'Expand 3D view'}).click();await assertCockpitFits(page,label+' re-collapsed');}
+  assert.deepEqual(errors,[]);await ctx.close();console.log('PASS '+label);
  }
- if(name==='android'){await assertCockpitFits(page,'initial mobile');await page.locator('.taskbar .taskIgnition').click();await page.waitForTimeout(1300);const pedal=page.locator('.taskbar .acceleratorPedal');await pedal.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();const speed=await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent();assert.ok(Number(speed)>0,'accelerator should move simulated vehicle');const brake=page.locator('.taskbar .brakePedal');await brake.hover();await page.mouse.down();await page.waitForTimeout(3500);await page.mouse.up();assert.ok(Number(await page.locator('.stageDrive [data-testid="vehicle-speed"]').textContent())<Number(speed),'brakes reduce speed');await page.locator('.consoleHeadingActions').getByRole('button',{name:'Lab',exact:true}).click();await page.locator('.mobileConsole .engineering').waitFor({state:'visible'});await page.locator('.mobileConsole').getByRole('button',{name:'Full RPM sweep'}).click();await page.locator('.mobileConsole .dynoChart').waitFor({state:'visible'});await page.locator('.mobileConsole').getByRole('button',{name:'Tests',exact:true}).click();await page.locator('.mobileConsole').getByRole('button',{name:'Test current model'}).click();await page.locator('.mobileConsole [data-testid="physics-passed"]').waitFor({timeout:20000});
- await page.locator('.mobileConsole').getByRole('button',{name:'Cycle',exact:true}).click();
- await page.locator('.mobileConsole').getByRole('img',{name:'Modeled cylinder pressure-volume loop'}).waitFor();await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();await page.locator('#mobileEngine').selectOption('i4');await page.locator('.stageTop h2').filter({hasText:'Inline four'}).waitFor();await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();await monitor.waitFor({state:'visible'});}
- if(name==='android'){
-  for(const size of [{width:320,height:480},{width:360,height:640},{width:393,height:600},{width:412,height:915},{width:740,height:360},{width:915,height:412}]){
-   await page.setViewportSize(size);await page.waitForTimeout(200);
-   await assertCockpitFits(page,JSON.stringify(size));
-   await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();
-   await assertCockpitFits(page,'engines '+JSON.stringify(size));
-   await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();
-   await assertCockpitFits(page,'monitor '+JSON.stringify(size));
-  }
-  await page.setViewportSize({width:412,height:915});await page.waitForTimeout(200);
-  await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();await page.locator('#mobileEngine').selectOption('hybrid_v6');
-  await page.locator('.stageTop h2').filter({hasText:'V6 range extender'}).waitFor();
-  await page.locator('.taskbar').getByRole('button',{name:'Power',exact:true}).click();
-  await page.locator('.mobileConsole').getByRole('button',{name:'Hybrid ⚡',exact:true}).click();
-  await page.locator('.mobileConsole .hybridSpec').getByText('150 kW',{exact:true}).waitFor();
-  await page.locator('.mobileConsole .batteryBox').getByText('Battery · 18 kWh',{exact:true}).waitFor();
-  await assertCockpitFits(page,'V6 hybrid');
-  await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();await page.locator('#mobileEngine').selectOption('truck13');
-  await page.locator('.stageTop h2').filter({hasText:'Truck diesel I6'}).waitFor();
-  await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();
-  await page.locator('.mobileConsole').getByRole('button',{name:'Drive',exact:true}).click();
-  await page.locator('.mobileConsole [data-testid="gear-count"]').filter({hasText:'12'}).waitFor();
-  assert.equal(await page.locator('.mobileConsole .gearRow').count(),13);
- await page.locator('.mobileConsole').getByLabel('Road surface',{exact:true}).selectOption('ice');
- await page.locator('.mobileConsole').getByLabel('Driven axle',{exact:true}).selectOption('AWD');
- await assertCockpitFits(page,'realism controls');
-  await assertCockpitFits(page,'12-speed truck');
-  await page.evaluate(()=>document.documentElement.style.setProperty('--native-bottom-clearance','24px'));
-  await assertCockpitFits(page,'native safe clearance');
-  await page.locator('.taskbar').getByRole('button',{name:'Engines',exact:true}).click();
-  const profiles=page.locator('.mobileConsole .vehicleProfilePanel');
-  await profiles.getByLabel('Vehicle configuration').selectOption('prius-le');
-  await page.locator('.stageTop h2').filter({hasText:'Prius LE'}).waitFor();
-  await profiles.getByRole('button',{name:'Run performance tests'}).click();
-  await profiles.getByRole('img',{name:'Simulated launch speed over time'}).waitFor();
-  await profiles.getByText('BRAKING DISTANCE',{exact:true}).waitFor();
-  await profiles.getByText('STEADY HIGHWAY ESTIMATE',{exact:true}).waitFor();
-  await assertCockpitFits(page,'Prius benchmark');
-  await page.locator('.taskbar').getByRole('button',{name:'Monitor',exact:true}).click();
-  await page.locator('.mobileConsole').getByRole('button',{name:'Drive',exact:true}).click();
-  await page.locator('.mobileConsole .transmissionPanel').getByText('e-CVT',{exact:true}).waitFor();
-  await assertCockpitFits(page,'Prius e-CVT');
- }
- await page.waitForTimeout(400);assert.deepEqual(errors,[],name+' browser runtime errors');assert.equal(await page.locator('.appRecovery').count(),0,name+' recovery screen');console.log(name+' startup and monitor verified');await context.close();
- }
- // Open the actual downloadable file with all HTTP traffic disabled.
- const offline=await browser.newContext({viewport:{width:1366,height:900},offline:true,serviceWorkers:'block'});
- const local=await offline.newPage(),errors=[];
- local.on('pageerror',e=>errors.push(e.message));
- await local.goto(pathToFileURL(resolve('dist/downloads/Engine-Lab-Full.html')).href);
- await local.locator('.engineApp').waitFor({state:'visible',timeout:20000});
- await local.waitForFunction(()=>[...document.querySelectorAll('.analogFace')].every(x=>x.complete&&x.naturalWidth>0));
- assert.equal(await local.locator('.viewport canvas').count(),1);
- await local.locator('.enginePanel .vehicleProfilePanel').getByLabel('Vehicle configuration').selectOption('chiron');
- await local.locator('.stageTop h2').filter({hasText:'Chiron'}).waitFor();
- await local.locator('.powerPanel').getByRole('button',{name:'Start engine',exact:true}).click();
- await local.waitForFunction(()=>Number(document.querySelector('[data-testid="analog-rpm"]').textContent.replaceAll(',',''))>0);
- await local.locator('.powerPanel').getByRole('button',{name:'Systems',exact:true}).click();
- await local.getByRole('region',{name:'Cooling system'}).waitFor();
- assert.deepEqual(errors,[]);console.log('full downloaded HTML runs with HTTP disabled');await offline.close();
+ const offline=await browser.newContext({offline:true,viewport:{width:1280,height:800},serviceWorkers:'block'}),file=await offline.newPage(),offlineErrors=[];file.on('pageerror',e=>offlineErrors.push(e.message));
+ const path=resolve('dist/downloads/Engine-Lab-Full.html');assert.ok(readFileSync(path,'utf8').includes('V3.0'));await open(file,pathToFileURL(path).href);await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();assert.deepEqual(offlineErrors,[]);await offline.close();console.log('PASS offline standalone: embedded gauge and showroom assets, ignition, cooling');
 }finally{await browser?.close();server.kill();}

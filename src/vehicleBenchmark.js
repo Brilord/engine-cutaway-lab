@@ -23,10 +23,12 @@ export function runVehicleBenchmark(profile,payloadKg=75,optimized=true,aeroMode
  let state=initial;
  if(optimized)state={...state,power:{...state.power,rpm:c.launchRPM},turbo:{...state.turbo,boost:profile.boost*c.preboost}};
  const rolloutM=optimized?c.rolloutM:0,checkpoints=(c.checks||[]).filter(x=>!x.speed||x.speed<=(profile.aeroModes?.[aeroMode]?.topKmh??Infinity)).map(x=>({...x,simulated:null}));
- let points=[{time:0,speed:0}],standingSeconds=null,rolloutSeconds=rolloutM===0?0:null;
+ let points=[{time:0,speed:0}],standingSeconds=null,rolloutSeconds=rolloutM===0?0:null,oneFootSeconds=null,trapStartSeconds=null;
  for(let i=0;i<6000;i++){
   const prev=state.vehicle;state=stepSimulation(state,config,DT);
   const now=state.vehicle,t=(i+1)*DT;
+  if(oneFootSeconds===null&&now.distance>=.3048)oneFootSeconds=crossing(prev.distance,now.distance,.3048,t);
+  if(trapStartSeconds===null&&now.distance>=382.2192)trapStartSeconds=crossing(prev.distance,now.distance,382.2192,t);
   if(rolloutSeconds===null&&now.distance>=rolloutM)rolloutSeconds=crossing(prev.distance,now.distance,rolloutM,t);
   if(standingSeconds===null){
    if(now.speed>=threshold){
@@ -38,7 +40,7 @@ export function runVehicleBenchmark(profile,payloadKg=75,optimized=true,aeroMode
    if(x.simulated!==null)continue;
    const target=x.speed?x.speed/3.6:x.distance;
    const before=x.speed?prev.speed:prev.distance,after=x.speed?now.speed:now.distance;
-   if(after>=target)x.simulated=crossing(before,after,target,t)-(rolloutSeconds??0);
+   if(after>=target){const elapsed=crossing(before,after,target,t);x.simulated=elapsed-(x.rollout&&optimized?(oneFootSeconds??0):(rolloutSeconds??0));if(x.trapKmh&&trapStartSeconds!==null)x.simulatedTrapKmh=20.1168/(elapsed-trapStartSeconds)*3.6;}
   }
   if(standingSeconds!==null&&checkpoints.every(x=>x.simulated!==null))break;
  }

@@ -43,15 +43,15 @@ function Dial({className='',label,max,step,divisions=5,redFrom,redLimit,format,v
  </svg>
  </div>;
 }
-export function Gauge({rpm,maxRPM=9000,coolant=25}){
+export function Gauge({rpm,maxRPM=9000,coolant=25,temperatureLabel="COOLANT",warningTemperature=110}){
  const s=rpmScale(maxRPM),n=Math.round(rpm);
- return <Dial label={`Tachometer: ${n} RPM, coolant ${Math.round(coolant)} degrees Celsius`} max={s.max} step={s.interval} divisions={s.interval===200?4:5} redFrom={maxRPM*.9} redLimit={maxRPM} format={rpmLabel} value={rpm} unit="RPM × 1000" readout={n.toLocaleString('en-US')} readoutTestId="analog-rpm" secondary={Math.round(coolant)+'°C COOLANT'} warning={coolant>=110}/>;
+ return <Dial label={`Tachometer: ${n} RPM, ${temperatureLabel.toLowerCase()} ${Math.round(coolant)} degrees Celsius`} max={s.max} step={s.interval} divisions={s.interval===200?4:5} redFrom={maxRPM*.9} redLimit={maxRPM} format={rpmLabel} value={rpm} unit="RPM × 1000" readout={n.toLocaleString('en-US')} readoutTestId="analog-rpm" secondary={Math.round(coolant)+'°C '+temperatureLabel} warning={coolant>=warningTemperature}/>;
 }
-export function SpeedGauge({vehicle,selector,hybrid,spec}){
+export function SpeedGauge({vehicle,selector,hybrid,spec,aeroMode="top"}){
  const kmh=Math.max(0,vehicle.speed*3.6),profile=spec.vehicleProfile;
- const v=vehicleSpec(spec,!!spec.hybridProfile);
+ const v=vehicleSpec(spec,!!spec.hybridProfile,0,aeroMode);
  const theoretical=v.transmission.bench?160:speedAtRPM(v.hybrid?v.motorMaxRPM:spec.maxRPM,gearCount(v),v);
- const limit=Math.max(kmh,profile?.topKmh??theoretical,80);
+ const limit=Math.max(kmh,v.topKmh??theoretical,80);
  const step=limit>=320?60:limit<=160?20:40,max=Math.ceil(limit/step)*step;
  const gear=selector==='D'?(hybrid?'D':'D'+vehicle.gear):selector;
  return <Dial label={`Speedometer: ${kmh.toFixed(1)} kilometers per hour, gear ${gear}`} className="speedDial" max={max} step={step} format={speedLabel} value={kmh} unit="km/h" readout={kmh.toFixed(1)} readoutTestId="vehicle-speed" secondary={gear+(vehicle.shiftTime>0?' · SHIFT':hybrid?' · E-DRIVE':' · GEAR')} secondaryTestId="vehicle-gear"/>;

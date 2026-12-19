@@ -23,7 +23,7 @@ export function startSimulationClock({getConfig,getState,setState,onTick,onSuspe
 export function bindDrivingKeys({getConfig,accelerate,brake,releaseThrottle,releaseBrake,releaseAll}){
  const typing=e=>e.target?.closest?.('input,button,select,textarea,[contenteditable]');
  function down(e){
-  if(e.repeat||typing(e))return;
+  if(e.repeat||typing(e)||document.querySelector('dialog[open]'))return;
   const c=getConfig();if(c.paused)return;
   if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(c.ignition&&c.brake<.02)accelerate(1);}
   else if(e.code==='ArrowDown'||e.code==='KeyB'){e.preventDefault();brake(1);}

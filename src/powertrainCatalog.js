@@ -43,3 +43,22 @@ export function searchCatalog(query='',kind='all',family='All'){
 export function recentPowertrainKeys(raw){
  return Array.isArray(raw)?[...new Set(raw.filter(k=>CATALOG_BY_KEY.has(k)))].slice(0,4):[];
 }
+// v3.7.0 one-tap quick switch: cycle the seven stock vehicles in catalog order.
+export const STOCK_VEHICLE_IDS=VEHICLE_PROFILES.map(p=>p.id);
+export function nextStockVehicleId(currentId=null){
+ const ids=STOCK_VEHICLE_IDS;
+ const i=ids.indexOf(currentId);
+ return i<0?ids[0]:ids[(i+1)%ids.length];
+}
+// Short label for the bottom engine chip ("Porsche 911 GT3" -> "911 GT3").
+export function compactPowertrainName(name=''){
+ return String(name||'').replace(/^(?:\d{4}\s+)?(?:Hyundai|BMW|Ford|Bugatti|Toyota|Porsche|Genesis)\s+/,'');
+}
+export function vehicleChipName(idOrProfile){
+ const id=typeof idOrProfile==='string'?idOrProfile:idOrProfile?.id;
+ const item=CATALOG_BY_KEY.get('vehicle:'+id);
+ return compactPowertrainName(item?.name||idOrProfile?.name||'');
+}
+// Short label for the bottom engine chip on generic engines.
+const ENGINE_CHIP_NAMES={single:'Single cyl',i2:'Inline twin',i3:'Inline 3',i4:'Inline 4',i5:'Inline 5',i6:'Inline 6',v6:'V6',v8c:'V8',v8f:'V8 flat',diesel4:'I4 diesel',diesel6:'I6 diesel',ethanol4:'I4 E100',lpg4:'I4 LPG',boxer4:'Boxer 4',boxer6:'Boxer 6',v10:'V10',v12:'V12',w16:'W16',rotary:'Rotary',two250:'2-stroke',truck13:'Truck I6',marine100:'Marine I6',radial9:'Radial 9',hydrogen4:'H2 I4'};
+export function engineChipName(engine){return ENGINE_CHIP_NAMES[engine?.id]||engine?.name||'';}

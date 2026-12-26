@@ -5,11 +5,13 @@ import {FAULT_KEYS,diagnoseFaults} from './faults.js';
 
 const faultState=lab=>diagnoseFaults({faults:lab.faults,spec:lab.spec,bench:lab.bench,turbo:lab.turbo,power:lab.power,boostLimit:lab.boostLimit,turboType:lab.turboType});
 
-// Compact diagnostics badge in the instrument-cluster footer. Distinct from the
-// five physical status badges; tap to open the fault & diagnostics dialog.
+// v3.7.0: the diagnostics chip in the cluster footer stays hidden while the engine is
+// healthy. It appears (warn/danger colour) only when a fault is active and opens the
+// Lab dialog on its Faults tab.
 export function FaultBadge({lab,onOpen}){
  const {t}=useUi();
  const d=faultState(lab);
+ if(d.count===0&&!d.limpActive)return null;
  return <button type="button" className={'faultBadge sev-'+d.sev} onClick={onOpen} aria-label={t('fault.badge.aria',{status:t(d.statusKey),value:d.badgeValue})} aria-haspopup="dialog">
   <Icon name={d.limpActive?'thermo':'alert'}/>
   <span className="faultBadgeName">{t('fault.button')}</span><b>{t(d.statusKey)}</b>{d.count>0&&<small>{d.badgeValue}</small>}
@@ -48,12 +50,11 @@ export function FaultSection({lab}){
  </div>;
 }
 
-// Modal dialog available from both Simple and Pro (diagnostics badge).
-export function FaultDialog({lab,dialog}){
+// Fault & diagnostics content inside the Lab dialog (Simple toggle / Pro slider).
+export function FaultPanel({lab}){
  const {t,simple}=useUi();
  const d=faultState(lab);
- return <dialog ref={dialog} className="workDialog faultDialog" aria-label={t('fault.title')}>
-  <div className="dialogHead"><div><h2>{t('fault.title')}</h2><p>{t('fault.sub')}</p></div><button onClick={()=>dialog.current?.close()} aria-label={t('fault.close')}>×</button></div>
+ return <div className="faultPanel">
   <div className={'faultSummary sev-'+d.sev} data-testid="fault-summary">
    <b>{t(d.statusKey)}</b>{d.count>0?<span>{t('fault.summary',{n:d.count,loss:d.lossPct})}</span>:<span>{t('fault.active.none')}</span>}
   </div>
@@ -67,5 +68,5 @@ export function FaultDialog({lab,dialog}){
   </div>
   <p className="consoleNote">{simple?t('fault.simpleNote'):t('fault.proNote')} {t('fault.sectionNote')}</p>
   <button type="button" className="wide" onClick={lab.resetFaults}>{t('fault.resetAll')}</button>
- </dialog>;
+ </div>;
 }

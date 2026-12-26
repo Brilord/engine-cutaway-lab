@@ -410,3 +410,240 @@ body{background:#090d10}
  .dragWinner{font-size:15px}
  .faultDialog{padding:12px;width:calc(100vw - 16px);max-height:calc(100dvh - 20px)}
 }
+
+/* ===== v3.7.0 focus UI: slim HUD, three core controls, quiet status, Lab sheet ===== */
+.workbench.engineApp{grid-template-rows:48px minmax(0,1fr) 64px;gap:8px;padding:10px 14px max(10px,env(safe-area-inset-bottom),var(--native-bottom-clearance,0px))}
+.workbench .workHeader{height:48px;min-height:0;gap:8px}
+.brandMark{width:34px;height:34px;border-radius:10px}
+.brandMark svg{width:20px;height:20px}
+.workbench .brand h1{font-size:20px}
+.workbench .brand p{display:none}
+.workbench .moreButton{width:44px;height:40px;min-height:40px;padding:0;display:grid;place-items:center;border-radius:10px}
+.workbench .moreButton svg{width:20px;height:20px;stroke-width:2.6}
+.stageVehicle{min-width:0;overflow:hidden}
+.stageVehicleTitle{margin:0;font-size:clamp(15px,1.7vw,22px);letter-spacing:-.04em;line-height:1.2;font-weight:750;color:#f1f5f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workbench[data-mode=simple] .stageTools{display:none}
+.workbench[data-mode=simple] .sceneLegend{display:none}
+.sceneHint.simpleHint{justify-content:center;font-size:9px;color:#8fa1aa;opacity:.85;text-align:center}
+.sceneHint.simpleHint span{display:inline}
+
+/* quiet status strip */
+.workbench .statusQuiet{display:flex;align-items:center;gap:6px;height:26px;min-height:26px;padding:0 9px;border-radius:6px;border:1px solid #23343a;background:#0f171b;color:#8fb1a8;font-size:9px;font-weight:650;white-space:nowrap}
+.workbench .statusQuiet:hover{background:#14201f}
+.quietDot{width:6px;height:6px;border-radius:50%;background:#5fd3a4;flex-shrink:0}
+.workbench .statusAll{display:grid;place-items:center;width:30px;height:23px;min-height:23px;padding:0;border-radius:6px;border:1px solid #31434a;background:#121b1f;color:#a9bcc0}
+.workbench .statusAll svg{width:14px;height:14px}
+.statusBadges.quiet{overflow:visible}
+.statusPop ul{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:3px}
+.statusPop li{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:#c5d6d8}
+.statusPop li span{color:#9db2b8}
+.statusPop li em{font-style:normal;color:#e2efeb;font-weight:650}
+
+/* bottom bar: core (engine · start · sound · lab), drive (gear · pedals), run (pause) */
+.cockpitBar{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"status core drive run";gap:8px;align-items:stretch;padding:6px 9px;min-height:64px}
+.cockpitBar .desktopStatus{grid-area:status;align-self:center}
+.cockpitCore{grid-area:core;display:flex;align-items:stretch;gap:5px;min-width:0}
+.cockpitDrive{grid-area:drive;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.25fr);gap:5px;align-items:stretch;min-width:0}
+.cockpitRun{grid-area:run;display:flex;align-items:stretch;gap:5px}
+.cockpitCore .taskIgnition{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 12px;font-weight:750;font-size:12px;white-space:nowrap}
+.cockpitCore .taskIgnition svg{width:17px;height:17px}
+.ignitionShort{display:none}
+.cockpitCore .quickToggle{display:flex;align-items:center;justify-content:center;gap:5px;height:46px;min-height:46px;padding:0 10px;font-size:11px;font-weight:700;white-space:nowrap}
+.cockpitCore .quickToggle svg{width:17px;height:17px}
+.workbench .labButton{position:relative;border-color:#4c5b86;background:#1c2233;color:#cfd8f5}
+.workbench .labButton:hover{background:#242c44;border-color:#6b7dae}
+.workbench .labButton.hasFault{border-color:#c58a45;color:#ffe0a8}
+.labFaultDot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#ffb15c;box-shadow:0 0 6px #ffb15c99}
+.engineChip{display:flex;min-width:0;flex:0 1 auto;border-radius:9px;overflow:hidden;border:1px solid #3f5a50;background:#132420}
+.workbench .engineChipMain{display:flex;align-items:center;gap:5px;min-width:0;min-height:46px;padding:0 8px;border:0!important;border-radius:0!important;background:transparent!important;color:#d9f3e7!important;font-weight:700;font-size:12px}
+.workbench .engineChipMain:hover{background:#1a312b!important}
+.workbench .engineChipMain svg{width:16px;height:16px;flex-shrink:0;color:#8fd9bf}
+.engineChipName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.engineChipCaret{color:#7fb6a4;font-size:12px;flex-shrink:0}
+.workbench .engineChipNext{display:grid;place-items:center;width:42px;min-height:46px;padding:0;border:0!important;border-left:1px solid #2d463d!important;border-radius:0!important;background:#182d28!important;color:#a9e7cf!important}
+.workbench .engineChipNext:hover{background:#204038!important}
+.engineChipNext svg{width:16px;height:16px}
+.desktopGear{display:flex;gap:3px;align-items:stretch}
+.desktopGear .gearSelector{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;width:clamp(168px,16vw,216px)}
+.desktopGear .gearSelector button{min-height:46px;min-width:0;padding:2px 0;color:#c5d2d5;font-size:13px}
+.desktopGear .shiftPaddles{display:flex;gap:3px}
+.desktopGear .shiftPaddles button{min-width:40px;min-height:46px}
+.mobileGear{display:none;position:relative}
+.cockpitDrive .accelerator.compact{display:block;margin:0;min-width:0;height:100%}
+.cockpitDrive .accelerator.compact .acceleratorPedal{width:100%;height:100%}
+.cockpitDrive :is(.acceleratorPedal,.brakePedal){min-height:46px;height:100%;width:100%}
+.cockpitRun .pauseButton{display:flex;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:0 11px;white-space:nowrap;font-size:11px;font-weight:700}
+.cockpitRun .pauseButton svg{width:16px;height:16px}
+.gearChip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:48px;min-height:52px;padding:0 6px;border-color:#3d6f5f;background:#142621;color:#b8efd6;font-weight:800}
+.gearChip b{font-size:18px;line-height:1}
+.gearChip span{font-size:9px;color:#86b6a5}
+.gearPopover{position:absolute;bottom:calc(100% + 6px);left:0;z-index:50;padding:5px;border:1px solid #4e766a;border-radius:10px;background:#0d1a19f5;box-shadow:0 10px 30px #000c}
+.gearPopover .gearSelector{display:grid;grid-template-columns:repeat(5,52px);gap:4px}
+.gearPopover .gearSelector button{min-height:44px;font-size:15px}
+
+/* desktop Simple: hero 3D, compact instrument cluster without mini meters */
+@media(min-width:901px){
+ .workbench[data-mode=simple] .stageHeader{padding:7px 14px 6px;min-height:0;align-items:center}
+ .workbench[data-mode=simple] .stageVehicle p{display:none}
+ .workbench[data-mode=simple] .instrumentCluster{padding:6px 14px;gap:10px;grid-template-columns:minmax(0,1fr) minmax(120px,.7fr) minmax(0,1fr)}
+ .workbench[data-mode=simple] .instrumentCluster .analogDial.gauge{width:min(100%,clamp(112px,12vw,150px))}
+ .workbench[data-mode=simple] .instrumentCluster .stageSpeedDial{width:min(100%,clamp(112px,12vw,150px))}
+ .workbench[data-mode=simple] .miniMeters,.workbench[data-mode=simple] .meterPage{display:none}
+ .workbench[data-mode=simple] .clusterPower strong{font-size:clamp(22px,2.6vw,34px)}
+ .workbench[data-mode=simple] .clusterFoot{min-height:28px;padding:3px 12px 4px}
+}
+@media(min-width:901px) and (max-width:1180px){
+ .cockpitBar{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"core drive run"}
+ .cockpitBar .desktopStatus{display:none}
+ .cockpitCore .quickLabel{display:none}
+ .cockpitCore .quickToggle{width:44px;padding:0}
+ .cockpitCore .ignitionLong{display:none}
+ .cockpitCore .ignitionShort{display:inline}
+ .desktopGear .gearSelector{width:160px}
+}
+
+/* dialogs: Lab sheet, component sheet, menu */
+.labDialog{width:min(820px,calc(100vw - 24px));padding:18px}
+.labDialog .dialogHead{margin-bottom:8px}
+.labDialog .dialogHead h2{font-size:24px}
+.labTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.workbench .labTabs button{min-height:42px;padding:0 10px}
+.cutawayPanel{display:grid;gap:8px}
+.cutawayPanel .consoleGrid label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#b7c6cc}
+.cutawayPanel select{min-height:42px}
+.cutawayButtons{display:flex;flex-wrap:wrap;gap:6px}
+.cutawayButtons button{display:flex;align-items:center;gap:5px;min-height:44px;padding:0 12px}
+.cutawayButtons svg{width:16px;height:16px}
+.partDialog{width:min(480px,calc(100vw - 24px))}
+.moreDialog{width:min(420px,calc(100vw - 24px));padding:16px}
+.moreDialog .dialogHead h2{font-size:20px}
+.moreDialog .dialogHead{margin-bottom:10px}
+.moreList{display:grid;gap:6px}
+.workbench .moreRow{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;height:auto;padding:8px 10px;text-align:left;border-radius:10px}
+.workbench .moreRow svg{width:20px;height:20px;flex-shrink:0;color:#9fdcc6}
+.moreText{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.moreText b{font-size:13px;font-weight:700;color:#eef5f2}
+.moreText small{font-size:10px;color:#93a7ae;font-weight:500}
+.moreRow em{font-style:normal;color:#7f969c;font-size:16px}
+.moreVersion{margin:10px 0 0;font-size:10px;color:#8296a0;text-align:center}
+
+/* phones */
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .workbench.engineApp{grid-template-rows:40px minmax(0,1fr) auto;gap:4px}
+ .workbench .workHeader{height:40px;gap:4px}
+ .brandMark{width:30px;height:30px;border-radius:9px}
+ .brandMark svg{width:18px;height:18px}
+ .workbench .brand h1{font-size:clamp(14px,4vw,19px)}
+ .workbench .moreButton{width:44px;height:40px;min-height:40px}
+ .workbench .quickLabel{display:none}
+ .desktopGear,.cockpitRun{display:none!important}
+ .mobileGear{display:flex;align-items:stretch;gap:3px}
+ .cockpitBar{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"core" "drive" "modes";gap:4px;padding:4px;border-radius:10px}
+ .cockpitCore{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px}
+ .cockpitCore .taskIgnition{min-height:44px;padding:0 9px;font-size:11px;gap:4px}
+ .cockpitCore .taskIgnition svg{width:16px;height:16px}
+ .cockpitCore .quickToggle{width:44px;height:44px;min-height:44px;padding:0}
+ .cockpitCore .ignitionLong{display:none}
+ .cockpitCore .ignitionShort{display:inline}
+ .engineChip{flex:1 1 auto;min-width:0}
+ .cockpitBar .engineChipMain{flex:1 1 auto;min-height:44px;font-size:12px;padding:0 7px}
+ .cockpitBar .engineChipNext{width:44px;min-height:44px}
+ .cockpitDrive{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.18fr);gap:4px;align-items:stretch}
+ .cockpitDrive :is(.acceleratorPedal,.brakePedal){min-height:52px}
+ .cockpitDrive :is(.acceleratorPedal,.brakePedal) span{font-size:10px}
+ .cockpitDrive :is(.acceleratorPedal,.brakePedal) b{font-size:12px}
+ .mobileGear .shiftPaddles{display:flex;gap:3px}
+ .mobileGear .shiftPaddles button{min-width:44px;min-height:52px;font-size:18px}
+ .gearChip{min-height:52px}
+ .mobileModeButtons{display:none}
+ .workbench[data-mode=pro] .mobileModeButtons{grid-area:modes;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;min-width:0}
+ .mobileModeButtons>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;min-width:0;padding:2px 0;font-size:clamp(8px,2.3vw,10px);line-height:1.05;border-color:transparent;border-radius:7px}
+ .mobileModeButtons>button svg{width:17px;height:17px;flex-shrink:0}
+ .mobileModeButtons>button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .workbench .statusQuiet,.workbench .statusBadge,.workbench .faultBadge{height:36px;min-height:36px}
+ .workbench .statusAll{width:40px;height:36px;min-height:36px}
+ .workbench[data-mode=simple] .clusterFoot{min-height:40px;padding:2px 7px 3px}
+ .workbench[data-mode=simple] .sceneHint.simpleHint{bottom:2px;font-size:8px}
+ .workbench[data-mode=simple] .stageVehicleTitle{font-size:clamp(14px,4vw,18px)}
+ .labDialog{padding:14px 12px}
+ .labTabs{gap:4px}
+ .workbench .labTabs button{min-height:44px;padding:0 4px;font-size:10px}
+ .cutawayButtons button{flex:1 1 auto;justify-content:center;min-height:44px;padding:0 8px;font-size:11px}
+ /* bottom sheets */
+ .workDialog{margin:auto 0 0;inset:auto 0 0 0;width:100vw;max-width:100vw;max-height:92dvh;border-radius:16px 16px 0 0;border-bottom:0;padding:14px 12px max(14px,env(safe-area-inset-bottom,0px))}
+ .powertrainPicker[open]{border-radius:12px}
+ .moreRow{min-height:52px}
+}
+@media (min-width:381px) and (max-width:900px),(pointer:coarse) and (min-width:381px) and (max-height:600px){
+ .cockpitCore .quickToggle{width:auto;padding:0 9px}
+ .cockpitCore .quickLabel{display:inline}
+}
+@media (orientation:landscape) and (max-height:600px) and (max-width:900px),(pointer:coarse) and (orientation:landscape) and (max-height:600px){
+ .cockpitBar{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"core drive" "modes modes"}
+ .workbench[data-mode=simple] .cockpitBar{grid-template-areas:"core drive";grid-template-rows:auto}
+ .mobileModeButtons>button{flex-direction:row;gap:4px;min-height:40px}
+ .workbench[data-mode=pro] .mobileModeButtons>button{min-height:40px}
+ .cockpitCore .taskIgnition{min-height:44px}
+ .cockpitCore .quickToggle{height:44px;min-height:44px}
+ .engineChipMain,.engineChipNext{min-height:44px!important}
+ .cockpitDrive :is(.acceleratorPedal,.brakePedal),.gearChip{min-height:44px}
+}
+@media(max-width:380px){
+ .cockpitCore .quickLabel{display:none}
+ .workbench .statusQuiet span{font-size:9px}
+}
+
+/* v3.7.0 refinements after visual review */
+.workbench .moreRow.installButton{display:flex;width:100%;height:auto;min-height:54px;padding:8px 10px!important}
+.workbench .moreRow.installButton span{display:flex}
+.workbench[data-mode=pro] .brand{display:flex}
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .cockpitCore .soundToggle .quickLabel{display:none}
+ .cockpitCore .soundToggle{width:44px!important;padding:0!important}
+}
+@media(max-width:900px) and (max-height:600px) and (orientation:portrait){
+ .workbench .statusQuiet,.workbench .statusBadge,.workbench .faultBadge{height:30px;min-height:30px}
+ .workbench .statusAll{height:30px;min-height:30px;width:36px}
+ .workbench[data-mode=simple] .clusterFoot{min-height:34px}
+}
+
+/* component inspector metrics inside dialogs (desktop base) */
+.componentInspector .consoleMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+.componentInspector .consoleMetrics>div{background:#10151c;border:1px solid #2c3b45;border-radius:6px;padding:6px;min-width:0}
+.componentInspector .consoleMetrics small{display:block;font-size:8px;color:#9fb2ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.componentInspector .consoleMetrics b{display:block;font-size:12px;color:#e9f3ee;white-space:nowrap}
+@media(max-width:380px){.componentInspector .consoleMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* v3.7.0 target-size fixes */
+.engineChipNext{flex:0 0 42px}
+.engineChipMain{flex:1 1 auto;min-width:0}
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .cockpitBar .engineChipNext{width:44px;flex:0 0 44px}
+}
+
+/* v3.7.0 small portrait (e.g. 320×480): keep the 3D visible even with a Pro panel open */
+@media(max-width:900px) and (max-height:600px) and (orientation:portrait){
+ .workspacePanel{max-height:34%}
+ .workbench[data-mode=pro] .stageVehicle p{display:none}
+ .workbench[data-mode=pro] .stageHeader{padding:5px 8px 4px}
+ .cockpitDrive :is(.acceleratorPedal,.brakePedal),.gearChip{min-height:48px}
+ .instrumentCluster .analogDial.gauge{width:min(100%,82px)}
+ .workbench .faultBadge,.workbench .statusBadge,.workbench .statusQuiet{height:28px;min-height:28px}
+ .workbench .statusAll{height:28px;min-height:28px}
+}
+@media(max-width:900px) and (max-height:600px) and (orientation:portrait){
+ .workArea:has(>.workspacePanel) .instrumentCluster{display:none}
+ .workArea:has(>.workspacePanel) .clusterFoot{min-height:26px}
+}
+
+/* v3.7.0 short landscape: keep the bar on one row so the 3D view keeps its height */
+@media (orientation:landscape) and (max-height:600px) and (max-width:900px),(pointer:coarse) and (orientation:landscape) and (max-height:600px){
+ .cockpitBar{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"core drive modes"}
+ .workbench[data-mode=simple] .cockpitBar{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"core drive"}
+ .workbench[data-mode=pro] .mobileModeButtons{grid-template-columns:repeat(6,minmax(46px,auto));gap:2px}
+ .workbench[data-mode=pro] .mobileModeButtons>button{padding:2px 6px}
+ .workbench[data-mode=pro] .stageVehicle p{display:none}
+ .workbench[data-mode=pro] .stageHeader{padding:5px 8px 4px}
+ .cockpitCore .labButton{width:auto;padding:0 8px}
+ .engineChip{flex:0 1 auto;max-width:190px}
+}

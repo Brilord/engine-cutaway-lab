@@ -11,7 +11,7 @@ import {initialVehicle} from './vehicle.js';
 import {findVehicle,vehicleEngine} from './vehicleProfiles.js';
 import {addSample} from './monitor.js';
 import {startSimulationClock,bindDrivingKeys} from './runtime.js';
-import {readExhaustTuning,writeExhaustTuning} from './uiPrefs.js';
+import {readExhaustTuning,writeExhaustTuning,shouldStartAudioOnIgnition} from './uiPrefs.js';
 import {FAULT_DEFAULTS,FAULT_KEYS,sanitizeFaults,misfireEffect,hasBoost} from './faults.js';
 
 export function useEngineLab(){
@@ -35,7 +35,7 @@ export function useEngineLab(){
  const resetFaults=useCallback(()=>setFaults(FAULT_DEFAULTS),[]);
  const [snapshot,setSnapshot]=useState(()=>initialSimulation(engine)),[history,setHistory]=useState([]);
  const {power,turbo,bench,output,meter,rates,vehicle}=snapshot;
- const mount=useRef(null),scene=useRef(null),audio=useRef(null),audioStarting=useRef(false),latest=useRef({}),simulation=useRef(snapshot),fallbackAngle=useRef(0),historyRef=useRef([]);
+ const mount=useRef(null),scene=useRef(null),audio=useRef(null),audioStarting=useRef(false),soundMuted=useRef(false),latest=useRef({}),simulation=useRef(snapshot),fallbackAngle=useRef(0),historyRef=useRef([]);
  const sampleAt=useRef(0),publishAt=useRef(0);
  latest.current={engine,ignition,paused,targetRPM,mode,load,sound,volume,speed,throttle,brake,selector,turboType,boostLimit,tune,exhaustPreset,popIntensity,balance,faults};
  const publish=()=>setSnapshot(simulation.current);
@@ -81,11 +81,13 @@ export function useEngineLab(){
  useEffect(()=>{scene.current?.update({running:!paused,speed,opacity,exploded,autoRotate,quality,heatMap});if(paused||!sound||!(power.combustion||power.fuelCut))audio.current?.setVolume(0);},[paused,speed,opacity,exploded,autoRotate,quality,heatMap,sound,power.combustion]);
  useEffect(()=>{try{localStorage.setItem('engine-lab-graphics',quality);}catch{}},[quality]);
  function inspectPart(part,focusCamera=false){setInspection(part);if(part.cylinder){setFocus(part.cylinder);if(focusCamera)scene.current?.focusPiston(part.cylinder);}else if(focusCamera)scene.current?.focusComponent(part.part);}
- async function toggleAudio(){if(audioStarting.current)return;if(sound){setSound(false);audio.current?.setVolume(0);return;}audioStarting.current=true;try{await audio.current.start(engine,Math.max(1,simulation.current.power.rpm),0);setSound(true);setAudioError('');}catch(e){setAudioError(e.message||'Unable to start audio.');}finally{audioStarting.current=false;}}
+ async function enableAudio(){if(audioStarting.current||latest.current.sound)return;audioStarting.current=true;try{await audio.current.start(engine,Math.max(1,simulation.current.power.rpm),0);latest.current.sound=true;setSound(true);setAudioError('');}catch(e){setAudioError(e.message||'Unable to start audio.');}finally{audioStarting.current=false;}}
+ async function toggleAudio(){if(audioStarting.current)return;if(sound){soundMuted.current=true;latest.current.sound=false;setSound(false);audio.current?.setVolume(0);return;}soundMuted.current=false;await enableAudio();}
  function repairBench(){simulation.current={...simulation.current,bench:initialBench(latest.current.tune.ambientC??25)};publish();setTune(v=>({...v,oilLevel:100,pumpEfficiency:1,thermostatMode:"auto",fanMode:"auto",cooling:1}));}
  function loadSetup(s){if(s?.vehicleId&&findVehicle(s.vehicleId)){selectVehicle(s.vehicleId);setTune({...defaultTune(),...(s.tune||{}),driveLayout:'auto'});setFaults(FAULT_DEFAULTS);return;}const e=ENGINES.find(e=>e.id===s?.id);if(!e)return;setId(e.id);setFaults(FAULT_DEFAULTS);setCustom(s.custom?customSpec(e,s.custom):null);setTune({...defaultTune(),...(s.tune||{})});const type=Object.hasOwn(TURBO_TYPES,s.type)?s.type:'none';setTurboType(type);setBoostLimit(Number.isFinite(s.limit)?Math.max(0,Math.min(TURBO_TYPES[type].max,s.limit)):1);}
  function resetMeter(){const s=simulation.current;simulation.current={...s,bench:{...s.bench,co2:0,peakHP:0,peakTorque:0},meter:emptyMeter()};publish();historyRef.current=[];setHistory([]);sampleAt.current=0;}
- function toggleIgnition(){releasePedals();setIgnition(v=>!v);setPaused(false);}
+ // v3.7.0: ignition also starts engine audio unless the user has muted sound.
+ function toggleIgnition(){releasePedals();const next=!ignition;setIgnition(next);setPaused(false);if(shouldStartAudioOnIgnition({ignition:next,sound,userMuted:soundMuted.current}))enableAudio();}
  function togglePause(){releasePedals();setPaused(v=>!v);}
  function step(){releasePedals();setPaused(true);if(scene.current&&!error)scene.current.step();else{fallbackAngle.current=(fallbackAngle.current+Math.PI/12)%CYCLE;setAngle(fallbackAngle.current);}}
  function resetBattery(){const s=simulation.current;simulation.current={...s,power:{...s.power,soc:65}};publish();}

@@ -64,7 +64,7 @@ export function termInfo(lang,key){
 
 export const STRINGS={
  en:{
-  'app.subtitle':'V3.6 · Mechanical simulation',
+  'app.subtitle':'V3.7 · Mechanical simulation',
   'header.switch':'Switch engine','header.settings':'Workspace settings','header.install':'Install or download app','header.installShort':'Install',
   'header.sound':'Engine sound','header.sound.on':'Sound on','header.sound.off':'Sound off','header.sound.ariaOn':'Turn engine sound off','header.sound.ariaOff':'Turn engine sound on',
   'header.lang.short':'한','header.lang.aria':'Switch language to Korean',
@@ -74,7 +74,7 @@ export const STRINGS={
   'ws.sub.drive':'Live telemetry','ws.sub.engine':'Components & combustion','ws.sub.dyno':'Performance & tuning','ws.sub.tests':'Validation & benchmarks','ws.sub.systems':'Thermal management',
   'ws.expand':'Expand','ws.hide':'Hide','ws.expandPanel':'Expand workspace panel','ws.collapsePanel':'Collapse workspace panel','ws.expandView':'Expand 3D view','ws.showPanel':'Show workspace panel','ws.panelAria':'{name} workspace',
   'stage.change':'Change','stage.select':'Select vehicle or engine','stage.paused':'PAUSED','stage.thermalCut':'THERMAL CUT','stage.resetView':'Reset view (home)','stage.orbit':'Automatic orbit','stage.inspect':'Inspect piston close-up',
-  'stage.realtime':'Real-time','stage.slowmo':'{n}× slow motion','stage.hint.drag':'Drag to orbit · Tap a component',
+  'stage.realtime':'Real-time','stage.slowmo':'{n}× slow motion','stage.hint.drag':'Drag to orbit · Tap a component','stage.hint.tap':'Tap a part to learn it · drag to orbit',
   'stage.gear':'GEAR','stage.shifting':'SHIFTING','stage.bench':'BENCH','stage.ready':'Ready for ignition','stage.nominal':'Systems nominal',
   'stage.meter.boost':'BOOST','stage.meter.oil':'OIL','stage.meter.coolant':'COOLANT','stage.meter.metal':'METAL','stage.meter.trip':'TRIP','stage.meter.fuel':'FUEL','stage.meter.page':'Switch instrument data page','stage.meter.speedAria':'Open drivetrain monitoring',
   'stage.legend.coolant':'Coolant','stage.legend.oil':'Oil','stage.legend.intake':'Intake','stage.legend.exhaust':'Exhaust',
@@ -92,7 +92,7 @@ export const STRINGS={
   'badge.fade.ok':'Normal','badge.fade.fading':'Fading','badge.fade.hot':'Overheated',
   'badge.boost.idle':'Idle','badge.boost.low':'Low','badge.boost.spool':'Spooling','badge.boost.high':'Boost',
   'badge.aria':'{label}: {status} {value}',
-  'tips.title':'Quick start','tips.1':'Pick a vehicle or engine at the top','tips.2':'Press Start, then hold the accelerator','tips.3':'Turn Sound on for live engine audio','tips.4':'Pro mode opens tuning, tests and graphs','tips.hide':'Hide tips','tips.show':'Quick tips',
+  'tips.title':'Quick start','tips.1':'Pick a vehicle or engine with the chip at the bottom left','tips.2':'Press Start, then hold the accelerator pedal','tips.3':'Sound turns on with the engine — tap the speaker to mute','tips.4':'Tap a part in 3D to learn it; Lab opens cutaway, compare, drag and faults','tips.hide':'Hide tips','tips.show':'Quick tips',
   'settings.title':'Workspace settings','settings.sub':'Appearance and performance','settings.quality':'Rendering quality',
   'settings.quality.eco':'Efficiency · 30 FPS target','settings.quality.adaptive':'Adaptive · frame-load based','settings.quality.high':'High · display refresh (up to device support)',
   'settings.quality.note':'Adaptive quality reduces pixel density under sustained frame load. It does not read hardware temperature. High supports high-refresh displays when the browser permits.',
@@ -178,10 +178,16 @@ export const STRINGS={
   'drag.winner':'{name} wins!','drag.tie':'Tie!','drag.deltaTime':'Winning margin','drag.deltaTimeValue':'Δ {s} s','drag.deltaTrap':'Trap speed difference','drag.deltaTrapValue':'Δ {v} km/h','drag.deltaZeroTo100':'0→100 difference','drag.finished':'Finish!','drag.finishTime':'{s} s',
   'drag.note':'Standing start at full throttle from the same 100 Hz solver as Drive mode (warm 90 °C engine, preloaded launch, no rollout deduction). Trap speed is the average speed over the last 20.1 m. Model estimates, not measured track times.',
   'drag.pickTitle':'Choose two stock vehicles',
+  'status.quiet':'All normal','status.quietAria':'Engine status: all normal. Tap for all readings.','status.allAria':'All status readings','status.details':'All status','status.popTitle':'Engine status',
+  'more.title':'Menu','more.sub':'Mode, language, guide and settings','more.close':'Close menu','more.mode.proSub':'All sliders, tests and data','more.mode.simpleSub':'Just drive the engine','more.helpSub':'3-step quick start','more.settingsSub':'Quality, volume, exhaust, layout','more.versionNote':'offline ready',
+  'engine.chipAria':'Select vehicle or engine — current: {name}','engine.next':'Next vehicle','engine.nextAria':'Switch to the next vehicle in one tap','gear.chipAria':'Gear {gear} — open gear selector','gear.popoverAria':'Choose gear',
+  'lab.button':'Lab','lab.aria':'Lab: cutaway, compare, drag race, faults','lab.title':'Lab','lab.sub':'Cutaway · Compare · Drag race · Faults','lab.close':'Close lab','lab.tabsAria':'Lab sections','lab.tab.cutaway':'Cutaway','lab.tab.compare':'Compare','lab.tab.drag':'Drag race','lab.tab.fault':'Faults','lab.faultDot':'Fault active',
+  'cutaway.note':'Playback speed, pause, step, explode, orbit and housing opacity apply to the 3D view right away.',
+  'part.title':'Component','part.sub':'Tap a chip to inspect another part','part.close':'Close component info',
   'common.resetTotals':'Reset totals',
  },
  ko:{
-  'app.subtitle':'V3.6 · 엔진 시뮬레이션',
+  'app.subtitle':'V3.7 · 엔진 시뮬레이션',
   'header.switch':'엔진 바꾸기','header.settings':'화면 설정','header.install':'앱 설치·다운로드','header.installShort':'설치',
   'header.sound':'엔진 소리','header.sound.on':'소리 켜짐','header.sound.off':'소리 꺼짐','header.sound.ariaOn':'엔진 소리 끄기','header.sound.ariaOff':'엔진 소리 켜기',
   'header.lang.short':'EN','header.lang.aria':'Switch language to English',
@@ -191,7 +197,7 @@ export const STRINGS={
   'ws.sub.drive':'실시간 계기·주행','ws.sub.engine':'부품·연소 구조','ws.sub.dyno':'출력·튜닝','ws.sub.tests':'검증·벤치마크','ws.sub.systems':'냉각·열 관리',
   'ws.expand':'펼치기','ws.hide':'접기','ws.expandPanel':'작업 패널 펼치기','ws.collapsePanel':'작업 패널 접기','ws.expandView':'3D 화면 넓히기','ws.showPanel':'작업 패널 보기','ws.panelAria':'{name} 작업공간',
   'stage.change':'변경','stage.select':'차량·엔진 선택','stage.paused':'일시정지','stage.thermalCut':'과열 차단','stage.resetView':'시점 초기화 (홈 뷰)','stage.orbit':'자동 회전','stage.inspect':'피스톤 확대',
-  'stage.realtime':'실시간','stage.slowmo':'{n}배 느리게','stage.hint.drag':'끌어서 회전 · 부품을 탭',
+  'stage.realtime':'실시간','stage.slowmo':'{n}배 느리게','stage.hint.drag':'끌어서 회전 · 부품을 탭','stage.hint.tap':'부품을 탭하면 설명 · 끌어서 회전',
   'stage.gear':'기어','stage.shifting':'변속 중','stage.bench':'벤치','stage.ready':'시동 준비 완료','stage.nominal':'모든 시스템 정상',
   'stage.meter.boost':'부스트','stage.meter.oil':'오일','stage.meter.coolant':'냉각수','stage.meter.metal':'금속','stage.meter.trip':'주행','stage.meter.fuel':'연료','stage.meter.page':'계기 표시 전환','stage.meter.speedAria':'주행 계기 열기',
   'stage.legend.coolant':'냉각수','stage.legend.oil':'오일','stage.legend.intake':'흡기','stage.legend.exhaust':'배기',
@@ -209,7 +215,7 @@ export const STRINGS={
   'badge.fade.ok':'정상','badge.fade.fading':'약해짐','badge.fade.hot':'과열',
   'badge.boost.idle':'대기','badge.boost.low':'약함','badge.boost.spool':'차오름','badge.boost.high':'최대',
   'badge.aria':'{label}: {status} {value}',
-  'tips.title':'빠른 시작','tips.1':'맨 위에서 차량·엔진을 골라요','tips.2':'시동을 누르고 가속 페달을 꾹 눌러요','tips.3':'소리를 켜면 엔진 소리가 나요','tips.4':'전문가 보기에서 튜닝·검증·그래프를 봐요','tips.hide':'안내 닫기','tips.show':'도움말',
+  'tips.title':'빠른 시작','tips.1':'아래 왼쪽 차량 칩으로 차량·엔진을 골라요','tips.2':'시동을 누르고 가속 페달을 꾹 눌러요','tips.3':'시동과 함께 소리가 켜지고, 스피커로 끌 수 있어요','tips.4':'3D 부품을 누르면 설명이 나오고, 실험에서 단면·비교·드래그·고장을 열어요','tips.hide':'안내 닫기','tips.show':'도움말',
   'settings.title':'화면 설정','settings.sub':'화면과 성능','settings.quality':'렌더링 품질',
   'settings.quality.eco':'절약 · 30 FPS 목표','settings.quality.adaptive':'자동 · 프레임 부하 기준','settings.quality.high':'고화질 · 화면 주사율 (기기 지원까지)',
   'settings.quality.note':'자동 품질은 프레임 부하가 오래 높으면 해상도를 낮춰요. 기기 온도를 읽지는 않아요. 고화질은 브라우저가 허용하면 고주사율 화면을 써요.',
@@ -295,6 +301,12 @@ export const STRINGS={
   'drag.winner':'{name} 승리!','drag.tie':'무승부!','drag.deltaTime':'승부차','drag.deltaTimeValue':'Δ {s}초','drag.deltaTrap':'종속도 차이','drag.deltaTrapValue':'Δ {v} km/h','drag.deltaZeroTo100':'0→100 차이','drag.finished':'결승선 통과!','drag.finishTime':'{s}초',
   'drag.note':'주행 모드와 같은 100 Hz 솔버로 정지 상태에서 전개 스로틀 출발한 기록이에요(90°C 웜업, 예열된 론치, 롤아웃 공제 없음). 종속도는 마지막 20.1 m 구간 평균 속도예요. 실측 서킷 기록이 아닌 모델 추정치예요.',
   'drag.pickTitle':'실차 두 대 고르기',
+  'status.quiet':'정상','status.quietAria':'엔진 상태: 정상. 누르면 전체 항목을 보여줘요.','status.allAria':'전체 상태 보기','status.details':'전체 상태','status.popTitle':'엔진 상태',
+  'more.title':'메뉴','more.sub':'모드·언어·안내·설정','more.close':'메뉴 닫기','more.mode.proSub':'모든 슬라이더·시험·데이터','more.mode.simpleSub':'운전에만 집중','more.helpSub':'3단계 빠른 사용법','more.settingsSub':'품질·음량·배기음·화면 폭','more.versionNote':'오프라인 지원',
+  'engine.chipAria':'차량·엔진 선택 — 현재: {name}','engine.next':'다음 차량','engine.nextAria':'다음 차량으로 한 번에 바꾸기','gear.chipAria':'기어 {gear} — 기어 선택 열기','gear.popoverAria':'기어 선택',
+  'lab.button':'실험','lab.aria':'실험: 단면·비교·드래그·고장','lab.title':'실험실','lab.sub':'단면 · 비교 · 드래그 · 고장','lab.close':'실험실 닫기','lab.tabsAria':'실험실 항목','lab.tab.cutaway':'단면','lab.tab.compare':'비교','lab.tab.drag':'드래그','lab.tab.fault':'고장','lab.faultDot':'고장 진행 중',
+  'cutaway.note':'재생 속도·일시정지·15° 스텝·분해·자동 회전·하우징 투명도는 3D 화면에 바로 적용돼요.',
+  'part.title':'부품','part.sub':'다른 부품 칩을 누르면 바로 바뀌어요','part.close':'부품 정보 닫기',
   'common.resetTotals':'누적 초기화',
  }
 };
@@ -347,4 +359,21 @@ export function statusBadges(state){
 
 export function quickTips(lang){
  return [1,2,3,4].map(i=>translate(lang,'tips.'+i));
+}
+
+// v3.7.0: the cluster footer stays quiet while everything is normal/active-nothing.
+// Only warn/danger (and active boost) badges are surfaced; the rest fold into a popover.
+export function statusSummary(badges=[]){
+ const list=Array.isArray(badges)?badges.filter(Boolean):[];
+ const isProblem=b=>b.sev==='warn'||b.sev==='danger';
+ const isActive=b=>b.sev==='active';
+ const problems=list.filter(isProblem),active=list.filter(isActive);
+ const visible=list.filter(b=>isProblem(b)||isActive(b));
+ return {quiet:visible.length===0,visible,problems,active,all:list};
+}
+
+// v3.7.0: pressing Start (ignition on) also starts engine audio unless the user has
+// explicitly muted sound. One tap then gives both ignition and exhaust sound.
+export function shouldStartAudioOnIgnition({ignition=false,sound=false,userMuted=false}={}){
+ return !!ignition&&!sound&&!userMuted;
 }

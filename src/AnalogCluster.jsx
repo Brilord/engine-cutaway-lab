@@ -53,6 +53,6 @@ export function SpeedGauge({vehicle,selector,hybrid,spec,aeroMode="top"}){
  const theoretical=v.transmission.bench?160:speedAtRPM(v.hybrid?v.motorMaxRPM:spec.maxRPM,gearCount(v),v);
  const limit=Math.max(kmh,v.topKmh??theoretical,80);
  const step=limit>=320?60:limit<=160?20:40,max=Math.ceil(limit/step)*step;
- const gear=selector==='D'?(hybrid?'D':'D'+vehicle.gear):selector;
- return <Dial label={`Speedometer: ${kmh.toFixed(1)} kilometers per hour, gear ${gear}`} className="speedDial" max={max} step={step} format={speedLabel} value={kmh} unit="km/h" readout={kmh.toFixed(1)} readoutTestId="vehicle-speed" secondary={gear+(vehicle.shiftTime>0?' · SHIFT':hybrid?' · E-DRIVE':' · GEAR')} secondaryTestId="vehicle-gear"/>;
+ const gear=selector==='D'?(hybrid?'D':'D'+vehicle.gear):selector==='M'?(hybrid?'M':'M'+vehicle.gear):selector;
+ return <Dial label={`Speedometer: ${kmh.toFixed(1)} kilometers per hour, gear ${gear}`} className="speedDial" max={max} step={step} format={speedLabel} value={kmh} unit="km/h" readout={kmh.toFixed(1)} readoutTestId="vehicle-speed" secondary={gear+(vehicle.shiftTime>0?' · SHIFT':selector==='M'?' · MANUAL':selector==='R'?' · REVERSE':hybrid?' · E-DRIVE':' · GEAR')} secondaryTestId="vehicle-gear"/>;
 }

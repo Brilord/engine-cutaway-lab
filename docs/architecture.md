@@ -28,3 +28,13 @@ Run npm test for model and architecture checks, npm run build for the production
 `traction.js` owns road friction coefficients, longitudinal axle load-transfer, demanded-force grip limit and brake fade. Road grade is a signed opposing force; the road model remains forward-only. Slip index measures excess traction demand, not measured tire angular velocity. `transmission.js` provides progressive coupling and conditional multiplication; shaft power bounds longitudinal work. The converter/clutch model is quasi-static rather than a simultaneous shaft dynamics solver. Transmission temperature is approximate heat capacity and cooling.
 
 Regeneration uses actual mechanical brake force × traveled distance × 0.82 divided by timestep for recovered DC kW; friction work alone heats brakes. The hybrid bus now subtracts recovered DC power in addition to generator power: battery kW = motor kW / 0.90 + starter kW − generator kW − regen kW. Battery charge headroom caps both generation and regenerative recovery; the remaining requested deceleration uses friction braking within tire grip. The 100 Hz pure simulation and existing engine-specific transmission catalog remain unchanged. New view panels consume these models without importing React into physics.
+
+## v3.2 model additions
+
+- `physicsMath.js airDensityRatio(ambientC)` is the single ideal-gas density ratio (25 °C reference) consumed by `combustion.js airCharge()` and `longitudinal.js resistance()`.
+- `stockFuel.js` is a physical part-load BSFC model (FMEP + PMEP + load-dependent indicated efficiency anchored to the calibration peak efficiency) for the five stock vehicle profiles.
+- `transmission.js` adds `converterCoupling()` (speed-ratio torque ratio and efficiency), `gradeShiftBias()` / grade-aware `selectGear()`, `planTransmission()` manual (M) request handling with over-rev refusal, `reverseRatio()` and `REVERSE_LIMIT_KMH`. `isDriving()` marks D/M/R.
+- `traction.js` adds `absBrakeForce()` (ABS slip/lock proxy) and `advanceBrakeFade()` (thermal fade hysteresis, 250–320 °C band).
+- `vehicle.js advanceVehicle()` handles signed road speed for reverse, aerodynamic downforce normal load, ABS, fade state and converter efficiency-based slip heat; `integrateLongitudinal()` holds at rest for forward motion and allows negative velocity only under reverse drive.
+- `simulation.js` evaluates the hybrid engine capability once (`tunedOutput`), queries `hybridMotorAvailableKW()` before the wheel step and settles the bus once with `hybridPower()`; `bench.js shaftLimitedOutput()` applies the generator shaft cap.
+- The selector set is P/R/N/D/M (`DriveControls.jsx SELECTORS`, `useEngineLab.js changeSelector/shiftManual`); bench engines allow only N.

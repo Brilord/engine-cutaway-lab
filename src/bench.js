@@ -4,7 +4,7 @@ import {cycleParameters,peakPressure,knockRisk} from './combustion.js';
 import {stockTorque} from './vehicleProfiles.js';
 import {initialCooling,stepCooling,thermalDerate} from './cooling.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-export const defaultTune=()=>({brake:0,cooling:1,fanMode:"auto",ambientC:25,pumpEfficiency:1,thermostatMode:"auto",oilLevel:100,timing:0,valveTiming:0,mixture:0,intercooler:true,labels:true,systems:true,roadSurface:"dry",roadGrade:0,driveLayout:"auto",tractionControl:true,regen:true,payloadKg:0,aeroMode:"top"});
+export const defaultTune=()=>({brake:0,cooling:1,fanMode:"auto",ambientC:25,pumpEfficiency:1,thermostatMode:"auto",oilLevel:100,timing:0,valveTiming:0,mixture:0,intercooler:true,labels:true,systems:true,roadSurface:"dry",roadGrade:0,driveLayout:"auto",tractionControl:true,abs:true,regen:true,payloadKg:0,aeroMode:"top"});
 export const initialBench=(ambient=25)=>({coolant:ambient,thermal:initialCooling(ambient),oilTemp:ambient,exhaust:ambient,oilPressure:0,health:100,co2:0,peakHP:0,peakTorque:0,efficiency:0,pressure:0,fuelPressure:0,loadKW:0,cycle:null,bsfc:0,bmep:0,knock:0});
 export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
  const o=engineOutput(engine,power,rates,throttle,spec);
@@ -21,8 +21,15 @@ export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
 
  const risk=power.combustion?knockRisk(spec,{manifoldBar:rates.manifoldBar||.2},tune,bench.coolant):0;
  const factor=(1-.20*risk)*clamp(1-Math.abs((tune.timing||0)-2)*.003,.8,1)*clamp(bench.health/100,.15,1)*thermalDerate(bench.coolant,bench.thermal?.blockTemp,spec.coolingType)*( ['roots','screw','centrifugal'].includes(type)?.89:1);
- const compressionFactor=clamp(1+(spec.compression-10)*.012,.85,1.12);const availableKW=o.availableKW*factor*compressionFactor;const kw=engine.hybrid?Math.min(availableKW,Math.max(0,power.engineKW||0)):availableKW;return {...o,availableKW,kw,hp:kw/.745699872,torque:power.rpm>0?kw*1000/(power.rpm*Math.PI/30):0};
+ const compressionFactor=clamp(1+(spec.compression-10)*.012,.85,1.12);const availableKW=o.availableKW*factor*compressionFactor;
+ // The crank/generator capability is computed once; a series hybrid's shaft
+ // load (generator demand) is applied separately with shaftLimitedOutput().
+ const capability={...o,availableKW};
+ const torqueAt=kw=>power.rpm>0?kw*1000/(power.rpm*Math.PI/30):0;
+ return engine.hybrid?shaftLimitedOutput(capability,power):{...o,availableKW,kw:availableKW,hp:availableKW/.745699872,torque:torqueAt(availableKW)};
 }
+// Apply the series-hybrid generator shaft load to a precomputed engine capability.
+export function shaftLimitedOutput(output,power){const kw=Math.min(output.availableKW,Math.max(0,power.engineKW||0));return {...output,kw,hp:kw/.745699872,torque:power.rpm>0?kw*1000/(power.rpm*Math.PI/30):0};}
 export function dynamics(spec,output,bench,tune){return {torque:Math.max(0,output.torque)+spec.liters*(2+bench.oilTemp*.008),friction:spec.liters*(2+bench.oilTemp*.008),brake:spec.liters*160*tune.brake,inertia:.045+spec.liters*.09};}
 export function advanceBench(s,p,r,o,spec,t,dt){
  dt=clamp(dt,0,.25);const running=p.combustion,spin=clamp(p.rpm/spec.maxRPM,0,1);

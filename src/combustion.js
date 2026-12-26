@@ -1,17 +1,22 @@
 // Reduced-order cylinder thermodynamics. Absolute pressure in bar, volume in cm³.
 // Not a CFD model: the burn curve is prescribed, not solved from chemistry.
-import {clamp} from './physicsMath.js';
+import {clamp,airDensityRatio} from './physicsMath.js';
 export function airCharge(spec,rpm,load,boost=0,tune={}){
  const speed=clamp(rpm/spec.maxRPM,0,1.1),t=clamp(load,0,1),diesel=spec.fuel==='Diesel';
  const op=spec.operating;
  const ve=op?clamp((.76+.25*Math.exp(-Math.pow((speed-op.peak)/.36,2))-.045*speed**4)*op.ve+(tune.valveTiming||0)/180,.50,1.17):clamp(.80+.13*Math.exp(-Math.pow((speed-.58)/.35,2))-.12*speed**4+(tune.valveTiming||0)/180,.58,1.08);
  const manifoldBar=1.01325*(diesel?.94+.02*t:.19+.81*t)+Math.max(0,boost);
- const densityRatio=(manifoldBar/1.01325)/(1+.09*Math.max(0,boost));
- return {ve,manifoldBar,densityRatio};
+ // Intake density tracks ambient temperature through the ideal-gas law; the
+ // 25 °C reference reproduces the original coefficients exactly.
+ const ambientRatio=airDensityRatio(tune?.ambientC);
+ const densityRatio=(manifoldBar/1.01325)/(1+.09*Math.max(0,boost))*ambientRatio;
+ return {ve,manifoldBar,densityRatio,ambientRatio};
 }
 export function knockRisk(spec,charge,tune={},coolant=90){
  if(spec.fuel==='Diesel'||spec.rotary)return 0;
- const fuelMargin=spec.fuel==='Ethanol'? .55:spec.fuel==='Hydrogen'?.16:0;
+ // Fuel anti-knock margin: ethanol blends and propane (RON ~105) resist knock
+ // better than gasoline; hydrogen's low ignition energy keeps its margin modest.
+ const fuelMargin=spec.fuel==='Ethanol'?.55:spec.fuel==='Hydrogen'?.16:spec.fuel==='LPG'?.14:0;
  return clamp((spec.compression-10)*.055+(charge.manifoldBar-1.4)*.42+(tune.timing||0)*.025+(coolant-95)*.006-fuelMargin,0,1);
 }
 export function cylinderVolume(spec,phase){

@@ -1,21 +1,31 @@
-import {clamp,GRAVITY,AIR_DENSITY} from './physicsMath.js';
+import {clamp,GRAVITY,AIR_DENSITY,airDensityRatio} from './physicsMath.js';
 export const kineticEnergy=(mass,speed)=>.5*mass*speed*speed;
 // Optional fitted quadratic road-load term represents unmeasured high-speed
 // tire/driveline losses in addition to published aerodynamic drag.
-export function resistance(speed,v,driveForce){
+// Drag scales with ambient air density; the 25 °C reference leaves every
+// calibrated coefficient unchanged.
+export function resistance(speed,v,driveForce,ambientC=25){
+ const speedAbs=Math.abs(speed),rho=airDensityRatio(ambientC),moving=speedAbs>0||Math.abs(driveForce)>0;
  if(v.roadLoad){
   // EPA target coastdown: lbf = A + B*mph + C*mph² at reference test weight.
   // Only the mass-sensitive constant term is adjusted for payload.
-  const {a,b,c,referenceMass}=v.roadLoad,mph=speed/.44704,lbf=4.448221615;
-  return {rolling:speed>0||driveForce>0?(a*v.mass/referenceMass+b*mph)*lbf:0,drag:c*mph*mph*lbf};
+  const {a,b,c,referenceMass}=v.roadLoad,mph=speedAbs/.44704,lbf=4.448221615;
+  return {rolling:moving?(a*v.mass/referenceMass+b*mph)*lbf:0,drag:c*mph*mph*lbf*rho};
  }
- return {rolling:speed>0||driveForce>0?v.mass*GRAVITY*(v.crr+(v.highSpeedCrr||0)*(speed/100)**2):0,drag:.5*AIR_DENSITY*v.cdA*speed*speed};
+ return {rolling:moving?v.mass*GRAVITY*(v.crr+(v.highSpeedCrr||0)*(speedAbs/100)**2):0,drag:.5*AIR_DENSITY*rho*v.cdA*speedAbs*speedAbs};
 }
-// Exact constant-force stopping distance within one step; no reverse motion or phantom heat at rest.
+// Exact constant-force stopping distance within one step; no reversal when braking
+// to rest. A signed speed is allowed for reverse: from standstill, a force in the
+// negative direction moves the vehicle backwards; while moving, an opposing force
+// brings it to rest exactly at zero and holds it for the rest of the step.
 export function integrateLongitudinal(speed,force,mass,dt){
  if(dt<=0)return {speed,distance:0,acceleration:0};
- const a=force/mass,stop=a<0?Math.min(dt,speed/-a):dt,next=Math.max(0,speed+a*stop);
- return {speed:next,distance:(speed+next)*.5*stop,acceleration:(next-speed)/dt};
+ const a=force/mass;let step=dt;
+ if(speed>0&&a<0)step=Math.min(dt,speed/-a);
+ else if(speed<0&&a>0)step=Math.min(dt,-speed/a);
+ let next=speed+a*step;
+ if(step<dt)next=0;
+ return {speed:next,distance:(speed+next)*.5*step,acceleration:(next-speed)/dt};
 }
 export function powerLimitedForce(raw,watts,speed,mass,dt){
  if(raw<=0||watts<=0)return 0;

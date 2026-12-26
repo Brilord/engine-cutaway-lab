@@ -145,3 +145,10 @@
 .physicsCheckList li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #25313d}
 
 .benchTabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+/* V3.2: manual mode paddles (appear only while M is selected). */
+.drivingPedals.manual{grid-template-columns:auto auto minmax(80px,.75fr) minmax(100px,1.3fr)}
+.shiftPaddles{display:flex;flex-direction:column;gap:3px;align-self:stretch}
+.shiftPaddles button{min-width:34px;flex:1;padding:2px 6px;font-weight:700;line-height:1}
+.manualShiftRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0;padding:6px 8px;border:1px solid #3c4c5c;border-radius:8px;background:#141c26;font-size:11px;color:#c2d0d5}
+.manualShiftRow span{flex:1;min-width:110px}
+.manualShiftRow button{min-height:34px;padding:4px 10px}

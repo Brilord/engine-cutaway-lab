@@ -1,10 +1,12 @@
 // Pure UI preferences, simple/plain-language translations and status badges (v3.4.0–v3.5.0).
 // No DOM and no React: every function is importable in Node unit tests.
 import {EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning} from './audioModel.js';
+import {CLUSTER_STORAGE_KEY,normalizeClusterStyle,nextClusterStyle,readClusterStyle,writeClusterStyle} from './clusterStyles.js';
+export {CLUSTER_STYLE_IDS,CLUSTER_STYLES,CLUSTER_STYLE_META,nextClusterStyle,normalizeClusterStyle,readClusterStyle,writeClusterStyle,CLUSTER_STORAGE_KEY,DEFAULT_CLUSTER_STYLE} from './clusterStyles.js';
 
 export const LANGS=['en','ko'];
 export const VIEW_MODES=['simple','pro'];
-export const STORAGE_KEYS={mode:'engine-lab-ui-mode',lang:'engine-lab-ui-lang',tips:'engine-lab-ui-tips'};
+export const STORAGE_KEYS={mode:'engine-lab-ui-mode',lang:'engine-lab-ui-lang',tips:'engine-lab-ui-tips',cluster:CLUSTER_STORAGE_KEY};
 export const EXHAUST_STORAGE_KEY='engine-lab-exhaust-tuning';
 // Exhaust tuning preferences (v3.5.0): preset + pop & bang intensity + exhaust/mechanical balance.
 export function readExhaustTuning(storage){
@@ -35,7 +37,7 @@ export function readUiPrefs(storage,browserLanguage){
  return {mode:mode==='pro'||mode==='simple'?mode:'simple',lang:LANGS.includes(lang)?lang:detectLanguage(browserLanguage),tipsDismissed};
 }
 
-export function writeUiPref(storage,key,value){try{if(storage&&STORAGE_KEYS[key])storage.setItem(STORAGE_KEYS[key],String(value));}catch{}}
+export function writeUiPref(storage,key,value){try{if(storage&&STORAGE_KEYS[key])storage.setItem(STORAGE_KEYS[key],key==='cluster'?normalizeClusterStyle(value):String(value));}catch{}}
 
 // Plain-language glossary. Each entry: [term shown, one-sentence explanation].
 export const TERMS={
@@ -64,7 +66,17 @@ export function termInfo(lang,key){
 
 export const STRINGS={
  en:{
-  'app.subtitle':'V3.7 · Mechanical simulation',
+  'app.subtitle':'V3.8 · Mechanical simulation',
+  'cluster.button':'Cluster','cluster.title':'Instrument cluster style','cluster.sub':'Pick a look for the live gauges','cluster.close':'Close cluster style picker','cluster.listAria':'Instrument cluster styles','cluster.switchAria':'Instrument cluster style — current: {name}. Tap to change.','cluster.next':'Next cluster style','cluster.nextAria':'Switch to the next instrument cluster style','cluster.note':'The style only changes how the gauges look — every value comes from the same live simulation.',
+  'cluster.speed':'SPEED','cluster.rpm':'RPM','cluster.power':'POWER','cluster.delta':'Δ 0–100','cluster.throttle':'THROTTLE','cluster.brake':'BRAKE','cluster.gearLabel':'GEAR','cluster.limit':'limit','cluster.redline':'REDLINE','cluster.tempShort':'TEMP','cluster.boostShort':'BOOST','cluster.oilShort':'OIL','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
+  'cluster.style.classic':'Classic Analog','cluster.style.classic.short':'Classic','cluster.style.classic.desc':'Twin analog dials with red needles and a classic centre gear',
+  'cluster.style.digital-bar':'Digital Bar','cluster.style.digital-bar.short':'Digital','cluster.style.digital-bar.desc':'S2000-inspired segmented RPM arc with crisp digital speed and gear',
+  'cluster.style.f1-shift':'F1 Shift-Light','cluster.style.f1-shift.short':'F1','cluster.style.f1-shift.desc':'Green→amber→red LED shift strip, huge gear and boost/0–100 telemetry',
+  'cluster.style.sport-gt':'Sport GT','cluster.style.sport-gt.short':'Sport GT','cluster.style.sport-gt.desc':'Porsche-style central tach flanked by compact speed, boost, oil and temp dials',
+  'cluster.style.jdm-amber':'JDM Retro Amber','cluster.style.jdm-amber.short':'JDM','cluster.style.jdm-amber.desc':'Warm amber backlit 90s Japanese dials with redline glow and mini indicators',
+  'cluster.style.cyber-neon':'Cyber Neon Arc','cluster.style.cyber-neon.short':'Neon','cluster.style.cyber-neon.desc':'Glowing cyan and magenta dual arcs with a high-contrast digital readout',
+  'cluster.style.minimal':'Minimal Clean','cluster.style.minimal.short':'Minimal','cluster.style.minimal.desc':'Thin EV-inspired ring with large, legible speed, RPM and power numbers',
+  'cluster.style.track':'Track Telemetry','cluster.style.track.short':'Track','cluster.style.track.desc':'Dual rings, boost/oil/temp bars, power, 0–100, trip and throttle/brake load',
   'header.switch':'Switch engine','header.settings':'Workspace settings','header.install':'Install or download app','header.installShort':'Install',
   'header.sound':'Engine sound','header.sound.on':'Sound on','header.sound.off':'Sound off','header.sound.ariaOn':'Turn engine sound off','header.sound.ariaOff':'Turn engine sound on',
   'header.lang.short':'한','header.lang.aria':'Switch language to Korean',
@@ -187,7 +199,17 @@ export const STRINGS={
   'common.resetTotals':'Reset totals',
  },
  ko:{
-  'app.subtitle':'V3.7 · 엔진 시뮬레이션',
+  'app.subtitle':'V3.8 · 엔진 시뮬레이션',
+  'cluster.button':'계기판','cluster.title':'계기판 스타일','cluster.sub':'실시간 계기를 마음에 드는 모습으로 골라요','cluster.close':'계기판 스타일 닫기','cluster.listAria':'계기판 스타일 목록','cluster.switchAria':'계기판 스타일 — 지금: {name}. 눌러서 바꿔요.','cluster.next':'다음 계기판 스타일','cluster.nextAria':'다음 계기판 스타일로 바꾸기','cluster.note':'스타일은 계기 모습만 바꾸고, 모든 값은 같은 실시간 시뮬레이션에서 나와요.',
+  'cluster.speed':'속도','cluster.rpm':'RPM','cluster.power':'출력','cluster.delta':'Δ 0–100','cluster.throttle':'가속','cluster.brake':'브레이크','cluster.gearLabel':'기어','cluster.limit':'한계','cluster.redline':'레드라인','cluster.tempShort':'온도','cluster.boostShort':'부스트','cluster.oilShort':'오일','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
+  'cluster.style.classic':'클래식 아날로그','cluster.style.classic.short':'클래식','cluster.style.classic.desc':'빨간 바늘의 클래식 아날로그 2-다이얼과 가운데 기어 표시',
+  'cluster.style.digital-bar':'디지털 바','cluster.style.digital-bar.short':'디지털','cluster.style.digital-bar.desc':'S2000에서 영감받은 분할 RPM 아크와 선명한 디지털 속도·기어',
+  'cluster.style.f1-shift':'F1 시프트 라이트','cluster.style.f1-shift.short':'F1','cluster.style.f1-shift.desc':'초록→주황→빨강 LED 시프트 바, 큰 기어, 부스트·0–100 계기',
+  'cluster.style.sport-gt':'스포츠 GT','cluster.style.sport-gt.short':'스포츠 GT','cluster.style.sport-gt.desc':'포르쉐 풍 중앙 타코미터와 좌우의 속도·부스트·오일·온도 다이얼',
+  'cluster.style.jdm-amber':'JDM 레트로 앰버','cluster.style.jdm-amber.short':'JDM','cluster.style.jdm-amber.desc':'90년대 JDM 감성의 따뜻한 앰버 조명·레드라인 글로우·미니 지침',
+  'cluster.style.cyber-neon':'사이버 네온 아크','cluster.style.cyber-neon.short':'네온','cluster.style.cyber-neon.desc':'청록·자홍 네온 아크 두 개와 선명한 디지털 표시',
+  'cluster.style.minimal':'미니멀 클린','cluster.style.minimal.short':'미니멀','cluster.style.minimal.desc':'EV풍 얇은 링과 크고 읽기 쉬운 속도·RPM·출력 숫자',
+  'cluster.style.track':'트랙 텔레메트리','cluster.style.track.short':'트랙','cluster.style.track.desc':'이중 링, 부스트·오일·온도 바, 출력, 0–100, 주행, 가속·브레이크 부하',
   'header.switch':'엔진 바꾸기','header.settings':'화면 설정','header.install':'앱 설치·다운로드','header.installShort':'설치',
   'header.sound':'엔진 소리','header.sound.on':'소리 켜짐','header.sound.off':'소리 꺼짐','header.sound.ariaOn':'엔진 소리 끄기','header.sound.ariaOff':'엔진 소리 켜기',
   'header.lang.short':'EN','header.lang.aria':'Switch language to English',

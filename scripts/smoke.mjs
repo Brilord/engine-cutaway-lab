@@ -193,7 +193,30 @@ try{
  await selectVehicle(p,'Ford Mustang GT');assert.equal(await p.locator('.workbench').getAttribute('data-tab'),'tests');await mode(p,'Drive').click();assert.equal(await p.getByTestId('gear-count').textContent(),'10');await selectVehicle(p,'Bugatti Chiron');assert.equal(await p.getByTestId('gear-count').textContent(),'7');const aero=p.getByLabel('Aero and speed mode');assert.ok((await aero.textContent()).includes('420'));assert.ok((await aero.textContent()).includes('380'));
  await mode(p,'Testing').click();await p.getByRole('button',{name:'Test current model'}).click();await p.getByTestId('physics-passed').waitFor();const chiron=await p.getByTestId('physics-passed').textContent();assert.equal(chiron.split('/')[0],chiron.split('/')[1]);
  await selectEngine(p,'radial');assert.equal(await p.locator('.workbench').getAttribute('data-tab'),'tests');await openPicker(p);await picker(p).getByRole('button',{name:/Switch back to Bugatti Chiron/}).waitFor();await picker(p).getByRole('button',{name:'Close engine picker'}).click();await mode(p,'Drive').click();assert.ok(await p.locator('.desktopGear').getByRole('button',{name:'D',exact:true}).isDisabled());assert.ok(await p.locator('.desktopGear').getByRole('button',{name:'R',exact:true}).isDisabled());assert.ok(await p.locator('.desktopGear').getByRole('button',{name:'M',exact:true}).isDisabled());await mode(p,'Systems').click();await p.getByRole('region',{name:'Air cooling system'}).waitFor();
- await openMore(p);const download=p.waitForEvent('download');await p.locator('.moreDialog[open] .installButton').click();await p.locator('.moreDialog[open]').waitFor({state:'detached'});await p.locator('.installDialog[open]').waitFor();await p.getByRole('link',{name:/Download full offline app/}).click();assert.equal((await download).suggestedFilename(),'Engine-Lab-Full.html');await p.locator('.installDialog[open]').getByRole('button',{name:'Close install panel'}).click();assert.deepEqual(errs,[]);await desktop.close();console.log('PASS desktop: simple/pro modes, quiet status, part sheet, 1-tap engine switch, More menu, Lab (cutaway/compare/drag race/faults), sound, showroom, vehicle gearing, controls, inspect, dyno, thermal, benchmarks, download');
+ await openMore(p);const download=p.waitForEvent('download');await p.locator('.moreDialog[open] .installButton').click();await p.locator('.moreDialog[open]').waitFor({state:'detached'});await p.locator('.installDialog[open]').waitFor();await p.getByRole('link',{name:/Download full offline app/}).click();assert.equal((await download).suggestedFilename(),'Engine-Lab-Full.html');await p.locator('.installDialog[open]').getByRole('button',{name:'Close install panel'}).click();
+ // v3.8: eight instrument cluster styles — picker, shared live test IDs, cycling and persistence
+ const clusterSel=s=>p.locator('.instrumentCluster[data-cluster-style="'+s+'"]');
+ assert.equal(await clusterSel('classic').count(),1,'classic cluster is the default');
+ await p.locator('.clusterStyleChip .clusterStyleMain:visible').click();const cd=p.locator('.clusterDialog[open]');await cd.waitFor();
+ assert.equal(await cd.locator('.clusterOption').count(),8,'picker lists eight cluster styles');
+ assert.equal(await cd.locator('.clusterOption .cpSvg').count(),8,'every style has a preview swatch');
+ assert.equal(await cd.locator('.clusterOption[aria-selected="true"]').getAttribute('data-cluster-option'),'classic');
+ await cd.locator('[data-cluster-option="digital-bar"]').click();await cd.waitFor({state:'detached'});
+ assert.equal(await clusterSel('digital-bar').getAttribute('data-cluster-view'),'full','desktop shows the full digital-bar cluster');
+ for(const id of ['analog-rpm','vehicle-speed','vehicle-gear','cluster-gear'])assert.ok((await p.locator('.instrumentCluster [data-testid="'+id+'"]').textContent()).trim().length>0,'digital-bar '+id+' has live text');
+ assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-cluster-style')),'digital-bar','cluster style persisted');
+ await p.locator('.clusterStyleChip .clusterStyleNext:visible').click();
+ assert.equal(await clusterSel('f1-shift').count(),1,'next button cycles to F1 shift-light');
+ assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-cluster-style')),'f1-shift');
+ await p.reload({waitUntil:'load'});await p.locator('.workbench').waitFor();await p.waitForTimeout(400);
+ assert.equal(await clusterSel('f1-shift').count(),1,'chosen cluster style survives reload');
+ await p.locator('.clusterStyleChip .clusterStyleMain:visible').click();const cd2=p.locator('.clusterDialog[open]');await cd2.waitFor();
+ await cd2.locator('[data-cluster-option="track"]').click();await cd2.waitFor({state:'detached'});
+ for(const id of ['analog-rpm','vehicle-speed','vehicle-gear','cluster-gear'])assert.ok((await p.locator('.instrumentCluster [data-testid="'+id+'"]').textContent()).trim().length>0,'track '+id+' has live text');
+ await p.locator('.clusterStyleChip .clusterStyleMain:visible').click();const cd3=p.locator('.clusterDialog[open]');await cd3.waitFor();
+ await cd3.locator('[data-cluster-option="classic"]').click();await cd3.waitFor({state:'detached'});
+ assert.equal(await clusterSel('classic').count(),1,'classic style restored');
+ assert.deepEqual(errs,[]);await desktop.close();console.log('PASS desktop: simple/pro modes, quiet status, part sheet, 1-tap engine switch, More menu, Lab (cutaway/compare/drag race/faults), sound, showroom, vehicle gearing, controls, inspect, dyno, thermal, benchmarks, download');
  for(const [label,opts,minH] of [['Android portrait',{...devices['Pixel 7']},44],['small portrait',{viewport:{width:320,height:480},isMobile:true,hasTouch:true},44],['Android landscape',{viewport:{width:915,height:412},isMobile:true,hasTouch:true},40]]){
   const ctx=await browser.newContext({...opts,serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);
   await assertHeaderFits(page,label+' simple');
@@ -202,6 +225,22 @@ try{
   assert.equal(await page.locator('.statusQuiet').count(),1,label+' quiet status chip');
   assert.equal(await page.locator('.faultBadge').count(),0,label+' no fault chip');
   await page.locator('.quickGuide button').click();await page.locator('.quickGuide').waitFor({state:'detached'});
+  // v3.8: phone Simple shows a compact version of the chosen cluster style without shrinking the 3D stage
+  {
+   const stageBefore=(await page.locator('.cutawayView').boundingBox()).height;
+   assert.equal(await page.locator('.instrumentCluster[data-cluster-style="classic"]').count(),1,label+' starts on classic');
+   await page.locator('.clusterStyleChip .clusterStyleMain:visible').click();const mcd=page.locator('.clusterDialog[open]');await mcd.waitFor();
+   assert.equal(await mcd.locator('.clusterOption').count(),8,label+' picker lists eight styles');await boxFits(page,mcd,label+' cluster picker');
+   await mcd.locator('[data-cluster-option="digital-bar"]').click();await mcd.waitFor({state:'detached'});
+   assert.equal(await page.locator('.instrumentCluster[data-cluster-style="digital-bar"]').getAttribute('data-cluster-view'),'compact',label+' shows the compact digital-bar cluster');
+   for(const id of ['analog-rpm','vehicle-speed','vehicle-gear','cluster-gear'])assert.ok((await page.locator('.instrumentCluster [data-testid="'+id+'"]').textContent()).trim().length>0,label+' compact '+id+' text');
+   const cbox=await page.locator('.instrumentCluster').boundingBox();assert.ok(cbox.height<=64,label+' compact cluster stays short ('+cbox.height+'px)');
+   const stageAfter=(await page.locator('.cutawayView').boundingBox()).height;assert.ok(stageAfter>=stageBefore-12,label+' 3D stage stays generous after cluster switch ('+stageBefore+'→'+stageAfter+')');
+   await page.locator('.clusterStyleChip .clusterStyleNext:visible').click();
+   assert.equal(await page.locator('.instrumentCluster[data-cluster-style="f1-shift"]').getAttribute('data-cluster-view'),'compact',label+' next cycles to compact F1 cluster');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('engine-lab-cluster-style')),'f1-shift',label+' compact choice persisted');
+   await page.locator('.clusterStyleChip .clusterStyleMain:visible').click();const mcd2=page.locator('.clusterDialog[open]');await mcd2.waitFor();await mcd2.locator('[data-cluster-option="classic"]').click();await mcd2.waitFor({state:'detached'});
+  }
   await assertCockpitFits(page,label+' simple',8,44,minH);
   if(label==='Android portrait'){
    // v3.7: Start also starts sound; an explicit mute keeps it muted on later starts.
@@ -229,6 +268,9 @@ try{
   await assertHeaderFits(page,label+' pro');
   await assertCockpitFits(page,label+' pro',14,0,minH);
   await verifyPicker(page,label);await assertCockpitFits(page,label+' collapsed',14,0,minH);
+  // v3.8: Pro shows the full-width style; switching back keeps layout stable
+  {await page.locator('.clusterStyleChip .clusterStyleMain:visible').click();const pcd=page.locator('.clusterDialog[open]');await pcd.waitFor();await boxFits(page,pcd,label+' pro cluster picker');await pcd.locator('[data-cluster-option="track"]').click();await pcd.waitFor({state:'detached'});assert.equal(await page.locator('.instrumentCluster[data-cluster-style="track"]').getAttribute('data-cluster-view'),'full',label+' pro track cluster is full');await assertCockpitFits(page,label+' track cluster',14,0,minH);await page.locator('.clusterStyleChip .clusterStyleMain:visible').click();const pcd2=page.locator('.clusterDialog[open]');await pcd2.waitFor();await pcd2.locator('[data-cluster-option="classic"]').click();await pcd2.waitFor({state:'detached'});}
+  await assertCockpitFits(page,label+' collapsed again',14,0,minH);
   await mode(page,'Engineering').click();await assertCockpitFits(page,label+' expanded',14,0,minH);await mode(page,'Drive').click();await assertCockpitFits(page,label+' drive',14,0,minH);
   if(label==='Android portrait'){
    await showroomImages(page);await selectVehicle(page,'BMW M340i xDrive');
@@ -259,8 +301,10 @@ try{
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS '+label);
  }
  const offline=await browser.newContext({offline:true,viewport:{width:1280,height:800},serviceWorkers:'block'}),file=await offline.newPage(),offlineErrors=[];file.on('pageerror',e=>offlineErrors.push(e.message));
- const path=resolve('dist/downloads/Engine-Lab-Full.html');const offlineHtml=readFileSync(path,'utf8');assert.ok(offlineHtml.includes('V3.7'));assert.ok(offlineHtml.includes('faultBadge'));assert.ok(offlineHtml.includes('dragTrack'));assert.ok(offlineHtml.includes('labDialog'));assert.ok(offlineHtml.includes('engineChipNext'));assert.ok(offlineHtml.includes('statusQuiet'));await open(file,pathToFileURL(path).href);await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();
+ const path=resolve('dist/downloads/Engine-Lab-Full.html');const offlineHtml=readFileSync(path,'utf8');assert.ok(offlineHtml.includes('V3.8'));assert.ok(offlineHtml.includes('faultBadge'));assert.ok(offlineHtml.includes('dragTrack'));assert.ok(offlineHtml.includes('labDialog'));assert.ok(offlineHtml.includes('engineChipNext'));assert.ok(offlineHtml.includes('statusQuiet'));assert.ok(offlineHtml.includes('clusterStyleChip'));assert.ok(offlineHtml.includes('clusterDialog'));assert.ok(offlineHtml.includes('data-cluster-view'));await open(file,pathToFileURL(path).href);await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();
  await file.locator('.labButton:visible').click();const oled=file.locator('.labDialog[open]');await oled.waitFor();await oled.getByRole('tab',{name:'Faults',exact:true}).click();
  assert.equal(await oled.locator('.faultRow').count(),3);assert.ok((await oled.locator('.faultRow[data-fault="boostLeak"]').textContent()).includes('Intensity'),'offline Pro dialog uses intensity sliders');const obRange=oled.getByLabel('Boost leak Intensity');assert.equal(await obRange.isDisabled(),false,'offline Chiron has boost leak available');await obRange.fill('60');assert.ok((await oled.locator('[data-testid="fault-summary"]').textContent()).includes('Fault active'));assert.ok((await oled.locator('.faultRow[data-fault="boostLeak"]').textContent()).includes('−13%'),'offline boost leak estimated loss');await oled.getByRole('button',{name:'Reset all to healthy',exact:true}).click();await closeLab(file);
- await file.locator('.labButton:visible').click();const ol=file.locator('.labDialog[open]');await ol.waitFor();await ol.getByRole('tab',{name:'Drag race',exact:true}).click();await file.waitForFunction(()=>document.querySelectorAll('.dragTable tbody tr').length===4,null,{timeout:8000});assert.ok((await ol.locator('.dragTable').textContent()).includes('400 m'));await closeLab(file);assert.deepEqual(offlineErrors,[]);await offline.close();console.log('PASS offline standalone: embedded gauge and showroom assets, ignition, cooling, Lab fault dialog, drag tab');
+ await file.locator('.labButton:visible').click();const ol=file.locator('.labDialog[open]');await ol.waitFor();await ol.getByRole('tab',{name:'Drag race',exact:true}).click();await file.waitForFunction(()=>document.querySelectorAll('.dragTable tbody tr').length===4,null,{timeout:8000});assert.ok((await ol.locator('.dragTable').textContent()).includes('400 m'));await closeLab(file);
+ await file.locator('.clusterStyleChip .clusterStyleMain:visible').click();const ocd=file.locator('.clusterDialog[open]');await ocd.waitFor();await ocd.locator('[data-cluster-option="cyber-neon"]').click();await ocd.waitFor({state:'detached'});assert.equal(await file.locator('.instrumentCluster[data-cluster-style="cyber-neon"]').getAttribute('data-cluster-view'),'full');assert.ok((await file.locator('.instrumentCluster [data-testid="analog-rpm"]').textContent()).length>0);
+ assert.deepEqual(offlineErrors,[]);await offline.close();console.log('PASS offline standalone: embedded gauge and showroom assets, ignition, cooling, Lab fault dialog, drag tab, cluster styles');
 }finally{await browser?.close();server.kill();}

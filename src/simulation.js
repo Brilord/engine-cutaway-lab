@@ -6,16 +6,23 @@ import {initialVehicle,vehicleSpec,advanceVehicle,governorFactor} from './vehicl
 import {planTransmission,couplingState,shaftRPM,isDriving} from './transmission.js';
 import {hybridPower,hybridMotorAvailableKW} from './hybrid.js';
 import {clamp,rpmToOmega} from './physicsMath.js';
+import {sanitizeFaults,boostLeakFactor,misfireEffect,limpScale} from './faults.js';
 
 export const zeroOutput=()=>({kw:0,hp:0,torque:0,availableKW:0});
 export function initialSimulation(engine){const power=initialPower();return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle()};}
 function fuelRates(c,p,turbo,throttle){return consumption(c.engine,p,throttle,c.engine.twoStroke?.02:.001,turbo.boost*(c.tune.intercooler?1:.88),c.tune);}
 function estimateOutput(c,p,turbo,throttle,spec,bench){const rates=fuelRates(c,p,turbo,throttle);return tunedOutput(c.engine,p,rates,throttle,spec,c.tune,bench,c.turboType);}
+// v3.6 fault & diagnostics: scale an output record by a torque multiplier. A factor of 1 returns the record untouched.
+function scaleOutput(o,scale){if(!(scale<1))return o;const kw=Math.max(0,(o.kw||0)*scale),availableKW=Math.max(0,(o.availableKW||0)*scale);return {...o,kw,hp:kw/.745699872,torque:Math.max(0,(o.torque||0)*scale),availableKW};}
+function faultMultiply(s,faults,spec){const m=misfireEffect(faults.misfire,s.meter.seconds,!!s.power.combustion),l=limpScale(faults.overheat,s.bench?.coolant,s.bench?.thermal?.blockTemp,spec.coolingType);return {scale:clamp(m.torqueScale*l.scale,.02,1),misfire:m,limp:l};}
 function stepOnce(s,c,dt){
  const spec=getSpec(c.engine),v=vehicleSpec(spec,c.engine.hybrid,c.tune?.payloadKg,c.tune?.aeroMode),selector=v.transmission.bench?'N':c.selector||'N';
  const driving=isDriving(selector),hybrid=!!c.engine.hybrid;
  const pedal=c.brake>.02?0:clamp(c.throttle||0,0,1),revCeiling=clamp(c.targetRPM||spec.maxRPM,spec.idleRPM,spec.maxRPM);
  const throttle=driving?pedal*governorFactor(s.vehicle.speed,v):pedal;
+ // Faults default to 0 (off): tune and multipliers are then exact identities.
+ const faults=sanitizeFaults(c.faults),tune={...c.tune,coolingFault:faults.overheat/100};
+ const leak=boostLeakFactor(faults.boostLeak,c.turboType),before=faultMultiply(s,faults,spec);
  const shiftSpec={...spec,maxRPM:revCeiling};
  const tx=planTransmission(s.vehicle,v,shiftSpec,pedal,selector,dt,c.tune?.roadGrade||0);
  const coupling=couplingState(s.vehicle,v,shiftSpec,throttle,selector,tx.gear,dt,tx.shiftTime);
@@ -33,34 +40,37 @@ function stepOnce(s,c,dt){
   power=advancePower(s.power,{...command,dynamics:undefined},dt);
  }else{
   const preview={...s.power,rpm:Math.max(Math.min(650,spec.idleRPM),s.power.rpm),combustion:true,fuelCut:false};
-  const available=estimateOutput(c,preview,s.turbo,throttle,spec,s.bench);
-  const d=dynamics(spec,available,s.bench,{...c.tune,brake:driving?0:c.tune.brake});
+  const available=scaleOutput(estimateOutput(c,preview,s.turbo,throttle,spec,s.bench),before.scale);
+  const d=dynamics(spec,available,s.bench,{...tune,brake:driving?0:tune.brake});
   power=advancePower(s.power,{...command,dynamics:d},dt);
  }
- const turbo=advanceTurbo(s.turbo,power,throttle,spec,c.turboType,c.boostLimit,dt);
+ if(power.combustion&&before.misfire.rpmJitter)power={...power,rpm:Math.max(0,power.rpm*(1+before.misfire.rpmJitter))};
+ const turbo=advanceTurbo(s.turbo,power,throttle,spec,c.turboType,c.boostLimit,dt,leak.limitScale);
  // Neutral free-rev fueling follows the governor, rather than reporting full load at the setpoint.
  const target=acceleratorTarget(throttle,revCeiling,false,spec.maxRPM,spec.idleRPM);
  const fueling=!driving&&!hybrid?throttle*clamp((target-power.rpm)/Math.max(100,target*.055),0,1):throttle;
  const rates=fuelRates(c,power,turbo,fueling);
+ // Re-evaluate the fault multiplier with the updated combustion state and clock.
+ const after=faultMultiply({...s,power},faults,spec);
  if(!hybrid){
-  const output=tunedOutput(c.engine,power,rates,fueling,spec,c.tune,s.bench,c.turboType);
-  const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:command.ignition,hybrid:false,throttle,brake:c.brake,transmission:tx,coupling,tune:c.tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true},dt);
-  const bench=advanceBench(s.bench,power,rates,output,spec,{...c.tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
+  const output=scaleOutput(tunedOutput(c.engine,power,rates,fueling,spec,tune,s.bench,c.turboType),after.scale);
+  const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:command.ignition,hybrid:false,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true},dt);
+  const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
   return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt)};
  }
  // Series hybrid: one capability evaluation (tunedOutput), one pre-traction motor
  // capability query, and one authoritative hybridPower settlement per step.
- const capability=tunedOutput(c.engine,{...power,engineKW:Infinity},rates,fueling,spec,c.tune,s.bench,c.turboType);
+ const capability=scaleOutput(tunedOutput(c.engine,{...power,engineKW:Infinity},rates,fueling,spec,tune,s.bench,c.turboType),after.scale);
  const motorLimit=driving?Math.min(motorDemand??0,hp.motorKW):undefined;
  const dispatchCommand={...command,generatorLimit:capability.availableKW,motorDemand:motorLimit};
  const motorAvailableKW=hybridMotorAvailableKW(s.power,dispatchCommand,power,hybridLoad,dt);
  const interim={...power,motorAvailableKW,motorKW:motorAvailableKW,motorTorque:driving?Math.min(hp.motorNm*throttle,motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
- const vehicle=advanceVehicle(s.vehicle,{spec,power:interim,output:capability,selector,ignition:command.ignition,hybrid:true,throttle,brake:c.brake,transmission:tx,coupling,tune:c.tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true},dt);
+ const vehicle=advanceVehicle(s.vehicle,{spec,power:interim,output:capability,selector,ignition:command.ignition,hybrid:true,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true},dt);
  const actualMotorKW=driving?vehicle.wheelKW/v.efficiency:undefined;
  const electric=hybridPower(s.power,{...dispatchCommand,actualMotorKW,regenKW:vehicle.regenKW,motorShaftRPM:driving?vehicle.shaftRPM:undefined},power,hybridLoad,dt,power.wantsEngine);
  power={...interim,...electric,motorTorque:driving?Math.min(hp.motorNm*throttle,electric.motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
  const output=shaftLimitedOutput(capability,power);
- const bench=advanceBench(s.bench,power,rates,output,spec,{...c.tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
+ const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt)};
 }
 // Integrate with a bounded 10 ms step, independent of UI or display refresh.

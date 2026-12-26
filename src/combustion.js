@@ -17,7 +17,9 @@ export function knockRisk(spec,charge,tune={},coolant=90){
  // Fuel anti-knock margin: ethanol blends and propane (RON ~105) resist knock
  // better than gasoline; hydrogen's low ignition energy keeps its margin modest.
  const fuelMargin=spec.fuel==='Ethanol'?.55:spec.fuel==='Hydrogen'?.16:spec.fuel==='LPG'?.14:0;
- return clamp((spec.compression-10)*.055+(charge.manifoldBar-1.4)*.42+(tune.timing||0)*.025+(coolant-95)*.006-fuelMargin,0,1);
+ // A cooling fault adds a hot-spot knock margin bonus that only appears once the engine is hot; 0 when healthy.
+ const faultKnock=(tune.coolingFault||0)*clamp((coolant-95)/40,0,1)*.35;
+ return clamp((spec.compression-10)*.055+(charge.manifoldBar-1.4)*.42+(tune.timing||0)*.025+(coolant-95)*.006-fuelMargin+faultKnock,0,1);
 }
 export function cylinderVolume(spec,phase){
  // Phase 0 denotes firing TDC; a two-stroke uses one revolution per cycle.

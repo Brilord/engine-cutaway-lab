@@ -24,14 +24,16 @@ export function stepCooling(previous,benchCoolant,power,rates,output,spec,tune,d
  const matches=previous&&Math.abs(previous.coolant-benchCoolant)<.00001;
  const s=matches?previous:{...initialCooling(benchCoolant),blockTemp:benchCoolant+Math.max(0,benchCoolant-ambient)*.1,thermostat:ramp(benchCoolant,80,98)};
  const liters=Math.max(.2,spec.liters),cap=coolingCapacity(spec),spin=clamp((power.rpm||0)/spec.maxRPM,0,1.1);
+ // v3.6 fault model: a cooling fault (0..1) degrades heat rejection. 0 = exact identity.
+ const coolingFault=clamp(Number.isFinite(+tune.coolingFault)?+tune.coolingFault:0,0,1),faultScale=1-0.93*coolingFault;
  if(spec.coolingType==='air'){
   // Radial: metal/oil thermal masses, with fin cooling from propeller wash.
   // The legacy coolant state represents oil here, not a water circuit.
   const fan=clamp(approach(s.fan,clamp(tune.cooling??1,0,1)*Math.sqrt(spin),dt,.7),0,1);
   const thermal=Math.max(0,rates.thermalKW||0),waste=Math.max(0,thermal-Math.max(0,output.kw||0));
   const heatKW=power.combustion?Math.min(thermal*.30,waste):0;
-  const blockLossKW=liters*(.014+.20*fan)*(s.blockTemp-ambient);
-  const rejectedKW=Math.max(0,s.coolant-ambient)*liters*(.015+.035*fan);
+  const blockLossKW=liters*(.014+.20*fan)*(s.blockTemp-ambient)*faultScale;
+  const rejectedKW=Math.max(0,s.coolant-ambient)*liters*(.015+.035*fan)*faultScale;
   const delta=s.blockTemp-s.coolant,contact=liters*.16;
   const blockToCoolantKW=Math.sign(delta)*Math.min(Math.abs(delta)*contact,dt>0?Math.abs(delta)/(dt*(1/cap.block+1/cap.coolant)):Infinity);
   const blockTemp=s.blockTemp+(heatKW*.85-blockToCoolantKW-blockLossKW)*dt/cap.block;
@@ -53,10 +55,11 @@ export function stepCooling(previous,benchCoolant,power,rates,output,spec,tune,d
  const airflow=marine?0:clamp((tune.roadSpeed||0)/45,0,1.5);
  // Heat exchanger effectiveness bounds rejection by both air-side conductance
  // and liquid mass flow. Even when rolling, no pump means no pumped rejection.
- const ua=liters*(marine?.025+(.24*fan+.20*spin)*fanLimit:.055+.45*fan+1.55*airflow);
+ const ua=liters*(marine?.025+(.24*fan+.20*spin)*fanLimit:.055+.45*fan+1.55*airflow)*faultScale;
  const flowCapacity=radiatorLpm/60*DENSITY*CP;
  const effectiveness=flowCapacity>1e-8?1-Math.exp(-ua/flowCapacity):0;
- const rejectedKW=Math.max(0,s.coolant-ambient)*flowCapacity*effectiveness;
+ // v3.6 cooling fault also throttles the effective liquid-side heat rejection (pump/fan/path failure).
+ const rejectedKW=Math.max(0,s.coolant-ambient)*flowCapacity*effectiveness*faultScale;
  const radiatorOutlet=flowCapacity>1e-8?s.coolant-rejectedKW/flowCapacity:s.coolant;
  // Fuel heat minus shaft work supplies the available waste heat. Approximate
  // cooling-system fraction of fuel thermal input; other heat exits exhaust/air.

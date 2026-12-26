@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {CATALOG} from './powertrainCatalog.js';
 import {catalogEntry,currentEntry,buildComparison,defaultCompareKey,chartScale} from './compare.js';
+import {DragRacePanel} from './DragRace.jsx';
 import {useUi} from './UiContext.jsx';
 import {HP_KW} from './vehicleProfiles.js';
 
@@ -38,9 +39,10 @@ function Select({label,value,onChange}){const {t}=useUi();
 
 export function CompareDialog({lab,dialog,session}){
  const {t}=useUi();
+ const [tab,setTab]=useState('compare');
  const [aKey,setAKey]=useState(''),[bKey,setBKey]=useState(''),[result,setResult]=useState(null),[busy,setBusy]=useState(false);
  const current=useMemo(()=>currentEntry(lab),[lab]);
- useEffect(()=>{const key=current?.key||'engine:single';setAKey(key);setBKey(defaultCompareKey(key));},[session]);
+ useEffect(()=>{setTab('compare');const key=current?.key||'engine:single';setAKey(key);setBKey(defaultCompareKey(key));},[session]);
  useEffect(()=>{
   if(!aKey||!bKey)return;setBusy(true);
   const id=setTimeout(()=>{
@@ -64,15 +66,21 @@ export function CompareDialog({lab,dialog,session}){
   {id:'fuel',label:t('compare.fuel'),a:a.fuel?`${fmt(a.fuel.mpg,1)} mpg · ${fmt(a.fuel.litersPer100,1)} L/100km`:'—',b:b.fuel?`${fmt(b.fuel.mpg,1)} mpg · ${fmt(b.fuel.litersPer100,1)} L/100km`:'—',d:a.fuel&&b.fuel?sign(b.fuel.mpg-a.fuel.mpg,1)+' mpg':'—'},
  ]:[];
  return <dialog ref={dialog} className="workDialog compareDialog" aria-label={t('compare.title')}>
-  <div className="dialogHead"><div><h2>{t('compare.title')}</h2><p>{t('compare.sub')}</p></div><button onClick={close} aria-label={t('compare.close')}>×</button></div>
-  <div className="comparePickers"><Select label={t('compare.a')} value={aKey} onChange={setAKey}/><button type="button" className="compareSwap" onClick={swap} aria-label={t('compare.swap')} title={t('compare.swap')}>⇄</button><Select label={t('compare.b')} value={bKey} onChange={setBKey}/></div>
-  {busy&&<p className="consoleNote" role="status">{t('compare.calculating')}</p>}
-  {a&&b&&<>
-   <CompareChart a={a} b={b}/>
-   <div className="compareNames"><span><i className="dotA"/>{a.name}</span><span><i className="dotB"/>{b.name}</span></div>
-   <table className="compareTable"><thead><tr><th scope="col"></th><th scope="col">A</th><th scope="col">B</th><th scope="col">Δ</th></tr></thead>
-    <tbody>{rows.map(r=><tr key={r.id} data-row={r.id}><th scope="row">{r.label}</th><td>{r.a}</td><td>{r.b}</td><td>{r.d}</td></tr>)}</tbody></table>
-  </>}
-  <p className="consoleNote">{t('compare.note')}</p>
+  <div className="dialogHead"><div><h2>{tab==='drag'?t('drag.title'):t('compare.title')}</h2><p>{tab==='drag'?t('drag.sub'):t('compare.sub')}</p></div><button onClick={close} aria-label={t('compare.close')}>×</button></div>
+  <div className="dialogTabs" role="tablist" aria-label={t('compare.tabsAria')}>
+   <button type="button" role="tab" aria-selected={tab==='compare'} className={tab==='compare'?'selected':''} onClick={()=>setTab('compare')}>{t('compare.tab.compare')}</button>
+   <button type="button" role="tab" aria-selected={tab==='drag'} className={tab==='drag'?'selected':''} onClick={()=>setTab('drag')}>{t('compare.tab.drag')}</button>
+  </div>
+  {tab==='compare'?<>
+   <div className="comparePickers"><Select label={t('compare.a')} value={aKey} onChange={setAKey}/><button type="button" className="compareSwap" onClick={swap} aria-label={t('compare.swap')} title={t('compare.swap')}>⇄</button><Select label={t('compare.b')} value={bKey} onChange={setBKey}/></div>
+   {busy&&<p className="consoleNote" role="status">{t('compare.calculating')}</p>}
+   {a&&b&&<>
+    <CompareChart a={a} b={b}/>
+    <div className="compareNames"><span><i className="dotA"/>{a.name}</span><span><i className="dotB"/>{b.name}</span></div>
+    <table className="compareTable"><thead><tr><th scope="col"></th><th scope="col">A</th><th scope="col">B</th><th scope="col">Δ</th></tr></thead>
+     <tbody>{rows.map(r=><tr key={r.id} data-row={r.id}><th scope="row">{r.label}</th><td>{r.a}</td><td>{r.b}</td><td>{r.d}</td></tr>)}</tbody></table>
+   </>}
+   <p className="consoleNote">{t('compare.note')}</p>
+  </>:<DragRacePanel lab={lab} session={session}/>}
  </dialog>;
 }

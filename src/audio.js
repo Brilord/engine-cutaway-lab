@@ -5,7 +5,7 @@ import {audioParams,blowOffEvent,masterGain,bankPattern,exhaustHarmonics} from '
 const MAX_POP_VOICES=3,MAX_BURST_VOICES=6;
 const smooth=(param,value,ctx,tc=.05)=>{if(param&&Number.isFinite(value))param.setTargetAtTime(value,ctx.currentTime,tc);};
 export class EngineAudio {
- constructor(){this.ctx=null;this.engine=null;this.engineKey='';this.master=null;this.mix=null;this.exhaust=[];this.bankCount=1;this.lastState=null;this.lastParams=null;this.popTimer=null;this.popVoices=0;this.burstVoices=0;this.lastBlow=0;}
+ constructor(){this.ctx=null;this.engine=null;this.engineKey='';this.master=null;this.mix=null;this.exhaust=[];this.bankCount=1;this.lastState=null;this.lastParams=null;this.popTimer=null;this.misfireTimer=null;this.popVoices=0;this.burstVoices=0;this.lastBlow=0;}
  async start(engine,rpm,volume){
   if(!this.ctx){
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('Web Audio is unavailable.');
@@ -60,6 +60,10 @@ export class EngineAudio {
   this.knockSrc=ctx.createBufferSource();this.knockSrc.buffer=this.noise;this.knockSrc.loop=true;this.knockSrc.playbackRate.value=2.31;
   this.knockFilter=ctx.createBiquadFilter();this.knockFilter.type='bandpass';this.knockFilter.frequency.value=3800;this.knockFilter.Q.value=4.5;
   this.knockGain=ctx.createGain();this.knockGain.gain.value=0;this.knockSrc.connect(this.knockFilter).connect(this.knockGain).connect(this.mix);this.knockSrc.start();
+  // Boost-leak pressure hiss (v3.6): silent unless the boost-leak fault is on.
+  this.hissSrc=ctx.createBufferSource();this.hissSrc.buffer=this.noise;this.hissSrc.loop=true;this.hissSrc.playbackRate.value=1.83;
+  this.hissFilter=ctx.createBiquadFilter();this.hissFilter.type='bandpass';this.hissFilter.frequency.value=3200;this.hissFilter.Q.value=1.1;
+  this.hissGain=ctx.createGain();this.hissGain.gain.value=0;this.hissSrc.connect(this.hissFilter).connect(this.hissGain).connect(this.mix);this.hissSrc.start();
   // Turbo spool whistle.
   this.whistle=ctx.createOscillator();this.whistle.type='sine';this.whistleGain=ctx.createGain();this.whistleGain.gain.value=0;this.whistle.connect(this.whistleGain).connect(this.mix);this.whistle.start();
   // Hybrid / EV inverter whine: fundamental saw + upper harmonic.
@@ -106,6 +110,8 @@ export class EngineAudio {
   smooth(this.ringGain.gain,Math.max(p.twoStrokeGain,p.rotaryGain),ctx,.06);
   smooth(this.knockFilter.frequency,p.knockHz,ctx,.05);
   smooth(this.knockGain.gain,p.knockGain,ctx,.04);
+  smooth(this.hissFilter.frequency,p.boostLeakHissHz,ctx,.08);
+  smooth(this.hissGain.gain,p.boostLeakHissGain,ctx,.06);
   smooth(this.whistle.frequency,p.turboWhistleHz,ctx,.09);
   smooth(this.whistleGain.gain,p.turboWhistleGain,ctx,.08);
   smooth(this.motorOsc.frequency,Math.max(1,p.motorWhineHz),ctx,.06);
@@ -114,6 +120,8 @@ export class EngineAudio {
   smooth(this.motorGain.gain,p.motorWhineGain,ctx,.07);
   // Overrun / rev-limiter pops.
   if(p.popRateHz>.4)this.schedulePop();else if(this.popTimer){clearTimeout(this.popTimer);this.popTimer=null;}
+  // Misfire: irregular combustion pops.
+  if(p.misfirePopHz>.2)this.scheduleMisfire();else if(this.misfireTimer){clearTimeout(this.misfireTimer);this.misfireTimer=null;}
   // Blow-off / wastegate flutter when the throttle closes under boost.
   const prev=this.lastState;
   const ev=prev?blowOffEvent(prev,{throttle:state.throttle??0,boost:state.boost??0,fuelCut:!!state.fuelCut}):{trigger:false};
@@ -132,6 +140,18 @@ export class EngineAudio {
   };
   this.popTimer=setTimeout(loop,60);
  }
+ scheduleMisfire(){
+  if(this.misfireTimer||!this.ctx)return;
+  const loop=()=>{
+   this.misfireTimer=null;
+   const p=this.lastParams;
+   if(!p||p.misfirePopHz<=.2||!this.ctx||this.ctx.state!=='running')return;
+   this.emitBurst(p.misfirePopGain*(.55+Math.random()*.7),.05+Math.random()*.09,70+Math.random()*220,.9,MAX_POP_VOICES,'popVoices');
+   const ms=1000/p.misfirePopHz*(.45+Math.random()*1.1);
+   this.misfireTimer=setTimeout(loop,Math.max(45,Math.min(900,ms)));
+  };
+  this.misfireTimer=setTimeout(loop,90);
+ }
  // Short filtered-noise transient (pop / blow-off). Bounded by a voice cap.
  emitBurst(intensity,duration,centreHz,gainScale=1,max=MAX_BURST_VOICES,field='burstVoices'){
   if(!this.ctx||this.ctx.state!=='running')return;
@@ -148,8 +168,9 @@ export class EngineAudio {
  setVolume(v){if(this.master&&this.ctx)smooth(this.master.gain,masterGain(v,1),this.ctx,.05);}
  dispose(){
   if(this.popTimer){clearTimeout(this.popTimer);this.popTimer=null;}
+  if(this.misfireTimer){clearTimeout(this.misfireTimer);this.misfireTimer=null;}
   try{for(const a of this.exhaust){a.osc.stop();a.osc.disconnect();a.gain.disconnect();}
-   for(const n of [this.rumbleOsc,this.noiseSrc,this.clatterSrc,this.ringOsc,this.knockSrc,this.whistle,this.motorOsc,this.motorOsc2]){try{n?.stop();}catch{}n?.disconnect?.();}
+   for(const n of [this.rumbleOsc,this.noiseSrc,this.clatterSrc,this.ringOsc,this.knockSrc,this.hissSrc,this.whistle,this.motorOsc,this.motorOsc2]){try{n?.stop();}catch{}n?.disconnect?.();}
    this.ctx?.close();
   }catch{}
   this.ctx=null;this.engine=null;this.master=null;this.exhaust=[];

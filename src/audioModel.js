@@ -158,6 +158,8 @@ export function audioParams(input={}){
  const boost=clamp(finite(input.boost,0),0,6);
  const turboRPM=Math.max(0,finite(input.turboShaftRPM,0));
  const motorKW=finite(input.motorKW,0),regenKW=finite(input.regenKW,0),motorRPM=Math.max(0,finite(input.motorRPM,0));
+ // v3.6 fault layers (0 = off): misfire irregular pops and boost-leak hiss.
+ const misfire=clamp(finite(input.misfire,0),0,1),boostLeak=clamp(finite(input.boostLeak,0),0,1);
  const profile=toneProfile(engine);
  const firingHz=firingFrequency(rpm,engine),cycleHz=cycleFrequency(rpm,engine);
  const diesel=profile.diesel,twoStroke=profile.twoStroke,rotary=profile.rotary;
@@ -192,6 +194,12 @@ export function audioParams(input={}){
   // Rev-limiter / overrun fuel-cut pops.
   popRateHz:+(fuelCut&&rpm>2200?clamp((rpm-2000)/900,0,9)*tuning.popRateScale:0).toFixed(2),
   popGain:+(fuelCut&&combustion?clamp((.12+.3*load)*tuning.popScale,0,.8):0).toFixed(3),
+  // Misfire: irregular low-frequency pops; zero when healthy.
+  misfirePopHz:+(running&&misfire>0?clamp(1.6+4.4*misfire,0,7):0).toFixed(2),
+  misfirePopGain:+(running&&misfire>0?clamp((.12+.26*load)*misfire,0,.55):0).toFixed(3),
+  // Boost leak: band-limited pressure hiss that follows load and boost.
+  boostLeakHissHz:+clamp(2400+boost*900,1800,5200).toFixed(1),
+  boostLeakHissGain:+(running&&boostLeak>0?clamp((.045+.12*load)*boostLeak*Math.min(1,.35+.65*boost),0,.16):0).toFixed(4),
   // Turbo whistle follows turbine speed; boost sets its level.
   turboWhistleHz:+turboWhistleHz.toFixed(1),
   turboWhistleGain:+(running?clamp(boost*.05*(.35+.65*load)*tuning.mechScale,0,.11*Math.max(1,tuning.mechScale)):0).toFixed(4),

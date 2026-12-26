@@ -107,7 +107,7 @@ Model-specific rated engine torque/power, mass, nominal tire radius, layout, whe
 
 The reference dashboard runs an independent reproducible acceleration experiment in the same simulation, on a dry level road with a warm engine, full throttle, user-selected payload and no rollout. It compares to a separately cited published 0–60 mph or 0–100 km/h figure (not interchanged), showing percentage time error, not an accuracy score. Published tests and simulated conditions may differ. No curve points or shift timings were fitted to the reference acceleration times. Torque curves between published peaks, rolling radius, boost, unverified aerodynamic area, tire friction, losses, CG height and some redlines are assumptions. Refer to in-app sources and model notes; not certified performance predictions.
 
-See [vehicle data provenance](docs/vehicle-profiles.md) and [v3.5 validation notes](docs/validation-v350.md).
+See [vehicle data provenance](docs/vehicle-profiles.md), [v3.5 validation notes](docs/validation-v350.md) and [v3.6 fault & drag notes](docs/fault-drag-v360.md).
 
 ## v2.7 Calibrated Vehicle Lab
 
@@ -175,3 +175,9 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Exhaust tuning**: Workspace settings (or the gear icon) holds **Stock / Sport / Track** presets plus **Pop & bang intensity** and **Exhaust ↔ mechanical balance** sliders. All three are pure coefficients over the v3.3 synthesis model (`exhaustTuning()` in `src/audioModel.js`); defaults reproduce the v3.3.0 sound exactly and the choice is saved in `localStorage`.
 - **Fuel-economy recheck**: the part-load indicated-efficiency penalty now scales with compression ratio (`(CR/10)^3`), a generic physics term rather than a per-car value. Prius moves from +9.8% to +4.5% at 75 mph, the mean error of the four reference cars falls from 7.21% to 6.53%; the Mustang trade-off and the Elantra N's remaining −17.1% (with its ~33 mpg theoretical ceiling) are documented honestly in `docs/validation-v350.md`.
 - **Phone layout**: Simple-mode quick bar gains a Compare button (6 buttons: Start · Sound · language · Compare · Pro · Pause); 320×480, Pixel 7 and landscape smoke checks still pass, and the comparison dialog is scrollable within the viewport.
+
+## V3.6 — fault & diagnostics mode and drag race battle
+
+- **Fault & diagnostics**: inject **Misfire**, **Boost leak** and **Overheat / cooling fault** at 0–100 % strength and watch the live physics react — torque pulsation and RPM flutter, boost shortfall with an intake hiss (disabled with a notice on naturally aspirated engines), and coolant rise, knock-risk increase and **limp mode** above the protection temperature. Every fault defaults to 0 (healthy) and is an exact identity for the existing solver and benchmarks. The diagnostics badge next to the status badges opens a dialog (Simple: On/Off toggles; Pro: intensity sliders and an inline Drive section) with active faults, symptoms, causes and estimated output loss %. See [v3.6 notes](docs/fault-drag-v360.md).
+- **Drag race battle**: a new **Compare | Drag race** tab in the Compare dialog solves 0→100 km/h, 0→60 mph, 400 m (¼ mile) time and trap speed for any two of the seven stock vehicles with the same 100 Hz solver. Press Start for a 3-2-1-GO countdown, live lanes with progress and speed, a winner badge, winning margin Δs, trap-speed Δ km/h, a full metrics table and Race again. Generic engines have no road model and are not selectable.
+- **Tested**: 230 Node tests (9 new in `tests/v360-improvements.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.6.0 / header V3.6.

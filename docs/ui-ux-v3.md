@@ -22,3 +22,7 @@ The v3 UI preserves the v2.10 physics audit: see [physics validation v2.10](phys
 
 ## V3.1 model picker
 A prominent Switch engine action is visible in the app header even on narrow phones, and Change appears alongside the current model name. The picker starts with the current powertrain category and offers Engines, Vehicles and All. Search automatically searches both catalogs; e.g. V8, inline 4, diesel, boxer, Chiron. The engine-family filter and recently used items are accessible in the same dialog; recents are stored locally. Keyboard shortcut: E opens the picker, Escape closes it. Changing to a different model keeps the current workspace and resets the simulation; reselecting the active model does not reset it.
+
+
+## V3.4 UI/UX overhaul
+Simple/Pro modes, Korean toggle, glossary terms, status badges and phone ergonomics are documented in [ui-ux-v340.md](ui-ux-v340.md).

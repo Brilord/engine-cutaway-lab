@@ -43,3 +43,9 @@ Regeneration uses actual mechanical brake force × traveled distance × 0.82 div
 
 - `audioModel.js` is pure (imports only `engine.js` geometry and `physicsMath.js` clamp): `firingFrequency`/`cycleFrequency`, `firingSchedule`/`bankPattern`, `toneProfile`, `exhaustSamples`/`exhaustHarmonics`/`harmonicSpectrum`, `audioParams(state)`, `blowOffEvent(prev,next)`, `masterGain(volume,intensity)`.
 - `audio.js` (`EngineAudio`) builds one bounded Web Audio graph and applies `audioParams`: 2 bank oscillators (PeriodicWave), rumble, noise bed, diesel clatter, ring, knock band, turbo whistle, motor saw+harmonic, exhaust filter, tanh drive and compressor/limiter. `useEngineLab.js` passes the live solver state each tick; `tests/audio-model.test.js` covers the model in Node.
+
+
+## v3.4 UI layer
+- `uiPrefs.js` is pure (no React/DOM): `readUiPrefs`/`writeUiPref` (localStorage keys `engine-lab-ui-mode`, `engine-lab-ui-lang`, `engine-lab-ui-tips`), `detectLanguage`, `STRINGS` + `translate(lang,key,params)` (en/ko dictionaries with key parity), `TERMS`/`termInfo` glossary, `statusBadges(state)` (five badges with severity, value, pct), and `quickTips(lang)`.
+- `UiContext.jsx` provides `UiProvider`/`useUi()` (mode, language, tips state), the `Term` tooltip span and the `Glossary` list. `UiWidgets.jsx` renders `StatusBadges` (in the stage cluster foot) and `QuickGuide` (inside the cutaway view).
+- `Workbench.jsx` switches between Simple (stage only) and Pro (mode rail + workspace panel) from the same components; `EngineStage.jsx` adds the digital Simple cluster strip on phones. Playwright `scripts/smoke.mjs` verifies both modes, Korean labels and 320×480/landscape fit.

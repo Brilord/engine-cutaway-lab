@@ -1,0 +1,281 @@
+// Pure UI preferences, simple/plain-language translations and status badges (v3.4.0).
+// No DOM and no React: every function is importable in Node unit tests.
+
+export const LANGS=['en','ko'];
+export const VIEW_MODES=['simple','pro'];
+export const STORAGE_KEYS={mode:'engine-lab-ui-mode',lang:'engine-lab-ui-lang',tips:'engine-lab-ui-tips'};
+
+export const normalizeMode=value=>value==='pro'?'pro':'simple';
+export const normalizeLang=value=>LANGS.includes(value)?value:'en';
+export const detectLanguage=browserLanguage=>String(browserLanguage||'').toLowerCase().startsWith('ko')?'ko':'en';
+
+// localStorage may be unavailable (private mode, Node tests). Falls back to safe defaults.
+export function readUiPrefs(storage,browserLanguage){
+ let mode=null,lang=null,tipsDismissed=false;
+ try{
+  if(storage){
+   mode=storage.getItem(STORAGE_KEYS.mode);
+   lang=storage.getItem(STORAGE_KEYS.lang);
+   tipsDismissed=storage.getItem(STORAGE_KEYS.tips)==='dismissed';
+  }
+ }catch{}
+ return {mode:mode==='pro'||mode==='simple'?mode:'simple',lang:LANGS.includes(lang)?lang:detectLanguage(browserLanguage),tipsDismissed};
+}
+
+export function writeUiPref(storage,key,value){try{if(storage&&STORAGE_KEYS[key])storage.setItem(STORAGE_KEYS[key],String(value));}catch{}}
+
+// Plain-language glossary. Each entry: [term shown, one-sentence explanation].
+export const TERMS={
+ bsfc:{en:['BSFC','Brake-specific fuel consumption: grams of fuel burned per kWh of useful work. Lower is more efficient.'],ko:['BSFC(비출력 연료소비율)','일한 에너지 1 kWh를 얻는 데 쓴 연료량(g). 낮을수록 효율적이에요.']},
+ manifold:{en:['Manifold pressure','Air pressure inside the intake manifold (absolute). Boost raises it above 1 bar.'],ko:['매니폴드 압력(흡기압)','흡기관 안의 절대 공기 압력. 부스트가 걸리면 1 bar보다 높아져요.']},
+ afr:{en:['AFR (air-fuel ratio)','Parts of air mixed with one part of fuel. About 14.7:1 is chemically ideal for gasoline.'],ko:['AFR(공연비)','공기와 연료의 비율. 가솔린은 14.7:1이 이론적으로 가장 완전한 연소예요.']},
+ knock:{en:['Knock','Fuel ignites early by itself (detonation) and can damage the engine. Heat, lean mixture and boost raise the risk.'],ko:['노킹','불꽃점화 전에 연료가 저절로 터지는 현상. 열·희박 혼합기·부스트가 높을수록 위험이 커져요.']},
+ fade:{en:['Brake fade','Overheated brakes lose grip: the pedal feels the same but the car stops slower.'],ko:['브레이크 페이드','브레이크가 뜨거워져 힘이 약해지는 현상. 페달은 같아도 차가 덜 멈춰요.']},
+ converter:{en:['Torque converter','Fluid coupling between engine and gearbox. It multiplies torque at low speed and slips until it locks.'],ko:['토크 컨버터','엔진과 변속기를 잇는 유체 커플링. 저속에서 토크를 키우고 락업 전에는 미끄러져요.']},
+ misfire:{en:['Misfire','A cylinder fails to burn its charge, so power drops and unburned fuel leaves in the exhaust.'],ko:['실화(Misfire)','실린더에 불이 붙지 않아 힘이 줄고, 탄 연료가 그대로 배기로 나가는 현상.']},
+ bmep:{en:['BMEP','Brake mean effective pressure: the engine’s average push expressed as a pressure for one cycle.'],ko:['BMEP(평균유효압력)','엔진이 한 사이클에 미는 힘을 압력으로 바꾼 값. 클수록 힘차게 밀어요.']},
+ fuelcut:{en:['Fuel cut','The ECU briefly stops injecting fuel at the rev limit or while coasting with the throttle closed.'],ko:['연료 차단','회전 한계에 닿거나 가속 페달을 떼고 타력으로 달릴 때 ECU가 연료를 잠깐 끊는 것.']},
+ boost:{en:['Boost','Extra intake pressure pushed in by a turbo or supercharger, so more air and fuel can burn.'],ko:['부스트','터보·슈퍼차저가 공기를 더 밀어 넣어 만드는 추가 흡기 압력.']},
+ torque:{en:['Torque','Turning force at the crankshaft in newton-metres (Nm). Power is torque × rpm.'],ko:['토크','크랭크축이 돌리는 힘(Nm). 마력은 토크 × 회전수예요.']},
+ redline:{en:['Rev limit','The highest safe engine speed. Above it the limiter cuts fuel to protect the engine.'],ko:['회전 한계(레드라인)','엔진이 안전하게 돌 수 있는 최고 회전수. 넘으면 연료를 끊어 보호해요.']},
+ thermal:{en:['Temperature','How hot the engine is. Overheating cuts power and can trigger protection.'],ko:['온도','엔진이 얼마나 뜨거운지. 과열되면 출력이 줄고 보호 기능이 걸려요.']},
+};
+
+export function termInfo(lang,key){
+ const resolved=TERMS[key]?key:'torque',entry=TERMS[resolved],l=normalizeLang(lang);
+ const t=entry[l]||entry.en;
+ return {key:resolved,term:t[0],short:t[1]};
+}
+
+export const STRINGS={
+ en:{
+  'app.subtitle':'V3.4 · Mechanical simulation',
+  'header.switch':'Switch engine','header.settings':'Workspace settings','header.install':'Install or download app','header.installShort':'Install',
+  'header.sound':'Engine sound','header.sound.on':'Sound on','header.sound.off':'Sound off','header.sound.ariaOn':'Turn engine sound off','header.sound.ariaOff':'Turn engine sound on',
+  'header.lang.short':'한','header.lang.aria':'Switch language to Korean',
+  'mode.toPro':'Pro mode','mode.toSimple':'Simple mode','mode.toPro.short':'Pro','mode.toSimple.short':'Simple','mode.proAria':'Switch to Pro mode (tuning, tests and data)','mode.simpleAria':'Switch to Simple mode (just driving)',
+  'header.help':'Quick guide','header.modeLabel':'View mode',
+  'ws.drive':'Drive','ws.engine':'Engineering','ws.dyno':'Dyno','ws.tests':'Testing','ws.systems':'Systems','ws.engine.compact':'Engine',
+  'ws.sub.drive':'Live telemetry','ws.sub.engine':'Components & combustion','ws.sub.dyno':'Performance & tuning','ws.sub.tests':'Validation & benchmarks','ws.sub.systems':'Thermal management',
+  'ws.expand':'Expand','ws.hide':'Hide','ws.expandPanel':'Expand workspace panel','ws.collapsePanel':'Collapse workspace panel','ws.expandView':'Expand 3D view','ws.showPanel':'Show workspace panel','ws.panelAria':'{name} workspace',
+  'stage.change':'Change','stage.select':'Select vehicle or engine','stage.paused':'PAUSED','stage.thermalCut':'THERMAL CUT','stage.resetView':'Reset view (home)','stage.orbit':'Automatic orbit','stage.inspect':'Inspect piston close-up',
+  'stage.realtime':'Real-time','stage.slowmo':'{n}× slow motion','stage.hint.drag':'Drag to orbit · Tap a component',
+  'stage.gear':'GEAR','stage.shifting':'SHIFTING','stage.bench':'BENCH','stage.ready':'Ready for ignition','stage.nominal':'Systems nominal',
+  'stage.meter.boost':'BOOST','stage.meter.oil':'OIL','stage.meter.coolant':'COOLANT','stage.meter.metal':'METAL','stage.meter.trip':'TRIP','stage.meter.fuel':'FUEL','stage.meter.page':'Switch instrument data page','stage.meter.speedAria':'Open drivetrain monitoring',
+  'stage.legend.coolant':'Coolant','stage.legend.oil':'Oil','stage.legend.intake':'Intake','stage.legend.exhaust':'Exhaust',
+  'stage.heat.legend':'Metal temperature · estimate','stage.heat.overlay':'3D thermal overlay',
+  'cockpit.start':'Start','cockpit.stop':'Stop','cockpit.startEngine':'Start engine','cockpit.stopEngine':'Stop engine','cockpit.pause':'Pause','cockpit.resume':'Resume',
+  'cockpit.running':'Engine running','cockpit.off':'Engine off','cockpit.paused':'Paused','cockpit.educational':'Educational simulation',
+  'pedal.brake':'BRAKE','pedal.accel':'ACCELERATOR','pedal.hold':'HOLD · DRAG DOWN TO REDUCE','pedal.startToRev':'START ENGINE TO REV',
+  'pedal.accelAria':'Hold accelerator; drag vertically to adjust; release to idle','pedal.brakeAria':'Hold brake; drag down for partial braking',
+  'gear.selectorAria':'Transmission selector','gear.down':'Shift down','gear.up':'Shift up','gear.manualAria':'Manual shift paddles',
+  'drive.shifting':'SHIFTING','drive.manual':'MANUAL','drive.reverse':'REVERSE','drive.edrive':'E-DRIVE','drive.gear':'GEAR',
+  'badge.temp':'Temp','badge.knock':'Knock','badge.fuelCut':'Fuel','badge.brakeFade':'Brakes','badge.boost':'Boost',
+  'badge.temp.ok':'Normal','badge.temp.hot':'Hot','badge.temp.overheat':'Overheat','badge.temp.shutdown':'Shutdown',
+  'badge.knock.low':'Low','badge.knock.rising':'Caution','badge.knock.high':'Danger','badge.knock.na':'N/A',
+  'badge.fuelCut.flow':'Flowing','badge.fuelCut.cut':'Cut',
+  'badge.fade.ok':'Normal','badge.fade.fading':'Fading','badge.fade.hot':'Overheated',
+  'badge.boost.idle':'Idle','badge.boost.low':'Low','badge.boost.spool':'Spooling','badge.boost.high':'Boost',
+  'badge.aria':'{label}: {status} {value}',
+  'tips.title':'Quick start','tips.1':'Pick a vehicle or engine at the top','tips.2':'Press Start, then hold the accelerator','tips.3':'Turn Sound on for live engine audio','tips.4':'Pro mode opens tuning, tests and graphs','tips.hide':'Hide tips','tips.show':'Quick tips',
+  'settings.title':'Workspace settings','settings.sub':'Appearance and performance','settings.quality':'Rendering quality',
+  'settings.quality.eco':'Efficiency · 30 FPS target','settings.quality.adaptive':'Adaptive · frame-load based','settings.quality.high':'High · display refresh (up to device support)',
+  'settings.quality.note':'Adaptive quality reduces pixel density under sustained frame load. It does not read hardware temperature. High supports high-refresh displays when the browser permits.',
+  'settings.sound':'Sound on','settings.soundOff':'Sound off','settings.volume':'Volume {n}%','settings.volumeAria':'Engine audio volume',
+  'settings.audioNote':'Engine sound is synthesised live from the firing order, firing frequency, boost, knock and hybrid motor state (procedural Web Audio, no recordings).',
+  'settings.width':'Desktop panel width {n} px','settings.reset':'Reset layout preferences',
+  'settings.note':'Simulation and rendering are independent. No engine performance values change when graphics quality changes.',
+  'settings.language':'Language','settings.viewMode':'View mode','settings.mode.simple':'Simple · just driving','settings.mode.pro':'Pro · all panels and data','settings.close':'Close workspace settings',
+  'picker.title':'Choose engine or vehicle','picker.current':'Current: {name}','picker.search':'Search engines and vehicles','picker.placeholder':'Search V8, diesel, Chiron…',
+  'picker.engines':'Engines','picker.vehicles':'Vehicles','picker.all':'All','picker.families':'Engine configuration',
+  'picker.family.All':'All','picker.family.Inline / single':'Inline / single','picker.family.V / W':'V / W','picker.family.Boxer':'Boxer','picker.family.Hybrid':'Hybrid','picker.family.Rotary':'Rotary','picker.family.Two-stroke':'Two-stroke','picker.family.Heavy duty':'Heavy duty','picker.family.Radial':'Radial',
+  'picker.resetNote':'Switching to a different powertrain stops the engine and resets the simulation.','picker.recent':'Recently used','picker.matches':'{n} matches','picker.match':'1 match',
+  'picker.engineConfigs':'Engine configurations','picker.stockVehicles':'Stock vehicles',
+  'picker.caption':'AI-generated studio illustrations, not manufacturer photos. Ratings and mass come from profile data; some limits are related-trim assumptions.',
+  'picker.empty':'No matching powertrains','picker.emptyHint':'Try a cylinder count, fuel type, or vehicle name.','picker.showAll':'Show all {n}','picker.close':'Close engine picker','picker.clear':'Clear search',
+  'picker.selectVehicle':'Select {name}','picker.selectEngine':'Select generic {name}','picker.switchBack':'Switch back to {name}','picker.active':'ACTIVE',
+  'drive.revLimit':'Drive rev limit','drive.requestedRpm':'Requested RPM','drive.revCeiling':'Rev ceiling','drive.mass':'Driver / cargo mass','drive.aero':'Aero / speed mode',
+  'drive.section':'Drivetrain and road conditions','drive.keyboard':'Keyboard: Space / ↑ throttle, B / ↓ brake, 1–5 workspaces. Release to idle.',
+  'drive.headline.road':'Vehicle road model','drive.headline.bench':'Stationary shaft test','drive.headline.rep':'Representative drivetrain',
+  'drive.resetTrip':'Reset trip (stopped)',
+  'drive.note':'P: parked; R: reverse (max 20 km/h); N: neutral bench; D: automatic; M: manual with − / + paddles. Hold pedals; drag down for partial force. Speed is simulated, not GPS.',
+  'eng.cutaway':'Cutaway controls','eng.playback':'Playback','eng.speed.real':'Real-time','eng.speed.4':'4× slower','eng.speed.10':'10× slower','eng.speed.40':'40× slower','eng.speed.100':'100× slower',
+  'eng.inspectCyl':'Inspect cylinder','eng.housing':'Housing opacity','eng.resetCamera':'Reset camera','eng.orbit':'Orbit','eng.explode':'Explode','eng.assemble':'Assemble','eng.step':'Step 15°',
+  'eng.combustion':'Combustion and pressure','eng.firingOrder':'Firing order: {order}','eng.spec':'Engine specification','eng.builder':'Custom engine builder','eng.induction':'Induction',
+  'eng.stockInduction':'Stock induction · {type} · modeled boost limit {limit} bar.','eng.glossary':'Plain-language glossary','eng.glossaryNote':'Tap a highlighted term anywhere to see a short explanation.',
+  'bench.tab.dyno':'Dyno','bench.tab.systems':'Systems','bench.tab.tune':'Tune','bench.tab.cycle':'Cycle','bench.tab.data':'Data','bench.tab.tests':'Tests',
+  'bench.fullSweep':'Full RPM sweep','bench.clearGraph':'Clear graph','bench.compare':'Compare powertrain','bench.warmNote':'Warm steady-state crank sweep, not measured dyno data. Comparison powertrains use stock baseline induction; live neutral load uses dynamometer brake. Tap the chart or use the RPM slider.',
+  'tests.benchmarks':'Vehicle performance benchmarks',
+  'tests.testCurrent':'Test current model','tests.testAll':'Test all models','tests.title':'PHYSICS TEST LAB',
+  'systems.note':'Color indicates the simulated lumped metal temperatures, not per-cylinder sensor or CFD measurements.',
+  'term.tap':'Tap for meaning',
+  'install.title':'INSTALL ENGINE LAB','install.choose':'Choose a full offline download or install the web app.','install.download':'Download full offline app (.html) ↓',
+  'install.downloadNote':'One self-contained HTML file includes all 3D engines, physics, audio, gauges and tools. Save it and open it in a WebGL-capable browser; no server or connection required.',
+  'install.installNow':'Install web app now','install.android':'Android: Chrome menu → Install app / Add to Home screen.','install.windows':'Windows: Chrome or Edge menu → Install Engine Cutaway Lab.',
+  'install.releases':'Android APK / Windows EXE releases ↗','install.releasesNote':'Native packages are built for each version and appear on GitHub Releases when their builds succeed. Android debug builds and unsigned Windows executables may show installation warnings.',
+  'install.close':'Close install panel','install.downloads':'Downloads',
+  'recovery.title':'Engine Lab needs a restart','recovery.body':'The simulator encountered an unexpected error. Your saved setups are retained.','recovery.reload':'Reload simulator','recovery.refresh':'Refresh offline files','recovery.details':'Technical details',
+  'spec.displacement':'DISPLACEMENT','spec.cylFuel':'CYLINDERS / FUEL','spec.boreStroke':'BORE × STROKE','spec.compression':'COMPRESSION','spec.ignition':'IGNITION','spec.revCeiling':'REV CEILING','spec.transmission':'TRANSMISSION',
+  'spec.battery':'BATTERY','spec.motor':'ELECTRIC MOTOR','spec.generator':'GENERATOR','spec.motorTorque':'MOTOR TORQUE','spec.ratioBasis':'RATIO BASIS','spec.reduction':'REDUCTION','spec.finalDrive':'FINAL DRIVE','spec.overallOnly':'Overall only','spec.rotaryChambers':'Rotary chambers','spec.rotors':'rotors',
+  'turbo.boost':'BOOST','turbo.shaft':'TURBO SHAFT','turbo.power':'ENGINE POWER','turbo.limit':'Boost limit','turbo.note':'Gauge boost above atmosphere. Turbine speed and output are simulated; no measured dyno data.',
+  'hybrid.title':'HYBRID ENERGY FLOW','hybrid.auto':'Auto','hybrid.ev':'EV only','hybrid.charge':'Charge','hybrid.motorMax':'MOTOR MAX','hybrid.motorTorque':'MOTOR TORQUE MAX','hybrid.genMax':'GENERATOR MAX','hybrid.demand':'Neutral bench motor demand','hybrid.battery':'Battery · {kwh} kWh','hybrid.standby':'Standby','hybrid.discharging':'Discharging','hybrid.charging':'Charging','hybrid.regen':'Regen +{kw} kW','hybrid.reset':'Reset demo battery to 65%',
+  'phase.stalled':'STALLED','phase.off':'OFF','phase.cranking':'CRANKING','phase.running':'RUNNING','phase.stopping':'STOPPING','phase.standby':'AUTO STOP / READY',
+  'stroke.power':'Power','stroke.exhaust':'Exhaust','stroke.intake':'Intake','stroke.compression':'Compression',
+  'comb.peakPressure':'PEAK PRESSURE','comb.burnDuration':'BURN DURATION','comb.rotaryNote':'Reciprocating chamber geometry is not applicable to a Wankel rotor.','comb.startNote':'Start the engine to inspect the modeled pressure cycle.','comb.pv':'PRESSURE × VOLUME','comb.angle':'PRESSURE × CRANK ANGLE',
+  'comb.note':'Absolute pressure from slider-crank volume, polytropic compression and a prescribed finite-duration burn. BMEP and BSFC are derived from estimated brake output. *Knock risk is a relative index, not a probability or a measured knock sensor.',
+  'traction.title':'ROAD & TRACTION','traction.normal':'NORMAL','traction.gripLimited':'GRIP LIMITED','traction.cap':'TRACTION CAP','traction.slip':'SLIP INDEX','traction.abs':'ABS / BRAKE SLIP','traction.clutchLock':'CLUTCH LOCK','traction.gearboxTemp':'GEARBOX TEMP','traction.gradeForce':'GRADE FORCE',
+  'traction.surface':'Road surface','traction.surface.dry':'Dry asphalt','traction.surface.wet':'Wet asphalt','traction.surface.gravel':'Gravel','traction.surface.ice':'Ice','traction.axle':'Driven axle','traction.axlePreset':'Preset ({layout})','traction.grade':'Road grade','traction.tc':'Traction control','traction.regen':'Regen',
+  'traction.note':'Axle load transfer, grip limits, road slope, aerodynamic downforce and thermal brake fade (with cooling hysteresis) affect motion. ABS modulates brake force to tire grip when demand exceeds traction; with ABS off the wheel locks at a lower sliding coefficient. Slip is a demand index, not a full wheel-speed solver.',
+  'mon.horsepower':'HORSEPOWER','mon.torque':'TORQUE','mon.rpm':'RPM','mon.throttle':'THROTTLE','mon.fuel':'FUEL','mon.oxygen':'OXYGEN','mon.intakeAir':'INTAKE AIR','mon.oilLoss':'OIL LOSS*','mon.reset':'Reset totals','mon.crankshaft':'Crankshaft','mon.accelerator':'Accelerator',
+  'bench.livePeakHp':'LIVE PEAK HP','bench.livePeakTorque':'LIVE PEAK TORQUE','bench.brakeLoad':'BRAKE LOAD','bench.noCompare':'No second powertrain','bench.compareInduction':'Compare induction','bench.dynamometerBrake':'Dynamometer brake','bench.inspectRpm':'Inspect RPM',
+  'bench.saveSetup':'Save setup','bench.exportCsv':'Export CSV','bench.dataNote':'Setups stored locally. CSV contains the latest 30 seconds.','bench.oilLevel':'Oil level','bench.repairCool':'Repair / cool','bench.systems3d':'3D systems','bench.oilTemp':'OIL TEMP','bench.oilPressure':'OIL PRESSURE','bench.exhaust':'EXHAUST','bench.condition':'CONDITION','bench.co2':'CO₂ TOTAL',
+  'bench.efficiency':'EFFICIENCY','bench.cylPressure':'CYL PRESSURE*','bench.fuelPressure':'FUEL PRESSURE*','bench.timing':'Ignition timing offset','bench.valveTiming':'Valve timing offset','bench.mixture':'Lean mixture trim','bench.intercooler':'Intercooler','bench.labels':'Labels','bench.reset':'Reset','bench.tuneNote':'*Illustrative estimates, not pressure transducer measurements.',
+  'cool.circuit':'COOLING CIRCUIT','cool.marine':'MARINE HEAT EXCHANGER','cool.airRadial':'AIR-COOLED RADIAL','cool.warming':'WARMING UP','cool.normal':'NORMAL','cool.highTemp':'HIGH TEMPERATURE','cool.derating':'THERMAL DERATING','cool.shutdown':'THERMAL SHUTDOWN',
+  'cool.fanControl':'Fan control','cool.auto':'Automatic temperature control','cool.manual':'Manual fan speed','cool.thermostat':'Thermostat','cool.autoShort':'Automatic','cool.closed':'Stuck closed (fault)','cool.open':'Stuck open (fault)','cool.ambient':'Ambient temperature','cool.pumpEff':'Coolant pump efficiency','cool.fanSpeedLimit':'Fan speed limit','cool.fanSpeed':'Fan speed','cool.controls':'COOLING CONTROLS',
+  'tests.note':'Standard unmodified powertrain, independent cold-start scenario with acceleration, coast, brake, cooling and energy checks. Aircraft and marine engines run on a stationary shaft bench.',
+  'vehicle.config':'Vehicle configuration','vehicle.generic':'Generic engine lab','vehicle.spec':'VEHICLE SPECIFICATION','vehicle.runTests':'Run performance tests','vehicle.sources':'Specifications & model assumptions',
+  'trans.title':'TRANSMISSION','trans.gears':'GEARS','trans.gear':'GEAR','trans.ratio':'RATIO','trans.total':'TOTAL',
+  'inspector.selected':'Selected component','inspector.note':'Tap a visible mechanical part in the 3D view, or select a component here. Values are model estimates.',
+  'common.resetTotals':'Reset totals',
+ },
+ ko:{
+  'app.subtitle':'V3.4 · 엔진 시뮬레이션',
+  'header.switch':'엔진 바꾸기','header.settings':'화면 설정','header.install':'앱 설치·다운로드','header.installShort':'설치',
+  'header.sound':'엔진 소리','header.sound.on':'소리 켜짐','header.sound.off':'소리 꺼짐','header.sound.ariaOn':'엔진 소리 끄기','header.sound.ariaOff':'엔진 소리 켜기',
+  'header.lang.short':'EN','header.lang.aria':'Switch language to English',
+  'mode.toPro':'전문가 보기','mode.toSimple':'쉬운 보기','mode.toPro.short':'전문','mode.toSimple.short':'쉬움','mode.proAria':'전문가 보기로 전환 (튜닝·검증·전체 데이터)','mode.simpleAria':'쉬운 보기로 전환 (주행만)',
+  'header.help':'빠른 안내','header.modeLabel':'보기 모드',
+  'ws.drive':'주행','ws.engine':'엔진 구조','ws.dyno':'출력 곡선','ws.tests':'검증','ws.systems':'냉각','ws.engine.compact':'엔진',
+  'ws.sub.drive':'실시간 계기·주행','ws.sub.engine':'부품·연소 구조','ws.sub.dyno':'출력·튜닝','ws.sub.tests':'검증·벤치마크','ws.sub.systems':'냉각·열 관리',
+  'ws.expand':'펼치기','ws.hide':'접기','ws.expandPanel':'작업 패널 펼치기','ws.collapsePanel':'작업 패널 접기','ws.expandView':'3D 화면 넓히기','ws.showPanel':'작업 패널 보기','ws.panelAria':'{name} 작업공간',
+  'stage.change':'변경','stage.select':'차량·엔진 선택','stage.paused':'일시정지','stage.thermalCut':'과열 차단','stage.resetView':'시점 초기화 (홈 뷰)','stage.orbit':'자동 회전','stage.inspect':'피스톤 확대',
+  'stage.realtime':'실시간','stage.slowmo':'{n}배 느리게','stage.hint.drag':'끌어서 회전 · 부품을 탭',
+  'stage.gear':'기어','stage.shifting':'변속 중','stage.bench':'벤치','stage.ready':'시동 준비 완료','stage.nominal':'모든 시스템 정상',
+  'stage.meter.boost':'부스트','stage.meter.oil':'오일','stage.meter.coolant':'냉각수','stage.meter.metal':'금속','stage.meter.trip':'주행','stage.meter.fuel':'연료','stage.meter.page':'계기 표시 전환','stage.meter.speedAria':'주행 계기 열기',
+  'stage.legend.coolant':'냉각수','stage.legend.oil':'오일','stage.legend.intake':'흡기','stage.legend.exhaust':'배기',
+  'stage.heat.legend':'금속 온도 · 추정','stage.heat.overlay':'3D 온도 오버레이',
+  'cockpit.start':'시동','cockpit.stop':'정지','cockpit.startEngine':'시동 걸기','cockpit.stopEngine':'시동 끄기','cockpit.pause':'일시정지','cockpit.resume':'계속',
+  'cockpit.running':'엔진 작동 중','cockpit.off':'엔진 꺼짐','cockpit.paused':'일시정지됨','cockpit.educational':'교육용 시뮬레이션',
+  'pedal.brake':'브레이크','pedal.accel':'가속','pedal.hold':'꾹 누르기 · 아래로 끌면 약하게','pedal.startToRev':'시동 후 밟기',
+  'pedal.accelAria':'가속 페달: 누르고 있으면 가속, 아래로 끌면 약하게, 떼면 공회전','pedal.brakeAria':'브레이크: 누르고 있으면 제동, 아래로 끌면 약하게',
+  'gear.selectorAria':'변속 선택','gear.down':'저단','gear.up':'고단','gear.manualAria':'수동 변속 패들',
+  'drive.shifting':'변속 중','drive.manual':'수동','drive.reverse':'후진','drive.edrive':'전동','drive.gear':'기어',
+  'badge.temp':'온도','badge.knock':'노킹','badge.fuelCut':'연료','badge.brakeFade':'브레이크','badge.boost':'부스트',
+  'badge.temp.ok':'정상','badge.temp.hot':'뜨거움','badge.temp.overheat':'과열','badge.temp.shutdown':'차단됨',
+  'badge.knock.low':'낮음','badge.knock.rising':'주의','badge.knock.high':'위험','badge.knock.na':'없음',
+  'badge.fuelCut.flow':'공급 중','badge.fuelCut.cut':'차단 중',
+  'badge.fade.ok':'정상','badge.fade.fading':'약해짐','badge.fade.hot':'과열',
+  'badge.boost.idle':'대기','badge.boost.low':'약함','badge.boost.spool':'차오름','badge.boost.high':'최대',
+  'badge.aria':'{label}: {status} {value}',
+  'tips.title':'빠른 시작','tips.1':'맨 위에서 차량·엔진을 골라요','tips.2':'시동을 누르고 가속 페달을 꾹 눌러요','tips.3':'소리를 켜면 엔진 소리가 나요','tips.4':'전문가 보기에서 튜닝·검증·그래프를 봐요','tips.hide':'안내 닫기','tips.show':'도움말',
+  'settings.title':'화면 설정','settings.sub':'화면과 성능','settings.quality':'렌더링 품질',
+  'settings.quality.eco':'절약 · 30 FPS 목표','settings.quality.adaptive':'자동 · 프레임 부하 기준','settings.quality.high':'고화질 · 화면 주사율 (기기 지원까지)',
+  'settings.quality.note':'자동 품질은 프레임 부하가 오래 높으면 해상도를 낮춰요. 기기 온도를 읽지는 않아요. 고화질은 브라우저가 허용하면 고주사율 화면을 써요.',
+  'settings.sound':'소리 켜짐','settings.soundOff':'소리 꺼짐','settings.volume':'음량 {n}%','settings.volumeAria':'엔진 소리 음량',
+  'settings.audioNote':'엔진 소리는 점화 순서·점화 주파수·부스트·노킹·하이브리드 모터 상태로 실시간 합성해요 (녹음 없음, Web Audio).',
+  'settings.width':'데스크톱 패널 너비 {n} px','settings.reset':'화면 설정 초기화',
+  'settings.note':'시뮬레이션과 렌더링은 별개예요. 화질을 바꿔도 엔진 성능 값은 변하지 않아요.',
+  'settings.language':'언어','settings.viewMode':'보기 모드','settings.mode.simple':'쉬운 보기 · 주행만','settings.mode.pro':'전문가 보기 · 모든 패널과 데이터','settings.close':'화면 설정 닫기',
+  'picker.title':'엔진·차량 고르기','picker.current':'지금: {name}','picker.search':'엔진·차량 검색','picker.placeholder':'예: V8, 디젤, 시론…',
+  'picker.engines':'엔진','picker.vehicles':'차량','picker.all':'전체','picker.families':'엔진 형식',
+  'picker.family.All':'전체','picker.family.Inline / single':'직렬·단기통','picker.family.V / W':'V·W','picker.family.Boxer':'복서','picker.family.Hybrid':'하이브리드','picker.family.Rotary':'로터리','picker.family.Two-stroke':'2행정','picker.family.Heavy duty':'대형','picker.family.Radial':'성형(래디얼)',
+  'picker.resetNote':'다른 파워트레인으로 바꾸면 시동이 꺼지고 시뮬레이션이 초기화돼요.','picker.recent':'최근 사용','picker.matches':'{n}개','picker.match':'1개',
+  'picker.engineConfigs':'엔진 구성','picker.stockVehicles':'실차',
+  'picker.caption':'AI로 만든 연출 이미지예요(제조사 사진 아님). 제원·질량은 프로필 데이터이고 일부 한계값은 관련 트림 가정이에요.',
+  'picker.empty':'맞는 파워트레인이 없어요','picker.emptyHint':'기통 수, 연료 종류, 차량 이름으로 찾아보세요.','picker.showAll':'전체 {n}개 보기','picker.close':'엔진 선택 닫기','picker.clear':'검색 지우기',
+  'picker.selectVehicle':'{name} 선택','picker.selectEngine':'일반 엔진 {name} 선택','picker.switchBack':'{name}(으)로 돌아가기','picker.active':'선택됨',
+  'drive.revLimit':'주행 회전 한계','drive.requestedRpm':'요청 회전수','drive.revCeiling':'회전 한계','drive.mass':'운전자·화물 무게','drive.aero':'공기역학·속도 모드',
+  'drive.section':'구동계·노면 조건','drive.keyboard':'키보드: Space/↑ 가속, B/↓ 브레이크, 1–5 작업공간. 떼면 공회전.',
+  'drive.headline.road':'차량 주행 모델','drive.headline.bench':'고정 축 시험','drive.headline.rep':'대표 구동계',
+  'drive.resetTrip':'주행 초기화 (정지 중)',
+  'drive.note':'P 주차 · R 후진(최대 20 km/h) · N 중립 벤치 · D 자동 · M 수동(− / + 패들). 페달은 누르고 있으면 작동하고 아래로 끌면 약해져요. 속도는 시뮬레이션이고 GPS가 아니에요.',
+  'eng.cutaway':'단면 보기 조절','eng.playback':'재생 속도','eng.speed.real':'실시간','eng.speed.4':'4배 느리게','eng.speed.10':'10배 느리게','eng.speed.40':'40배 느리게','eng.speed.100':'100배 느리게',
+  'eng.inspectCyl':'실린더 보기','eng.housing':'하우징 투명도','eng.resetCamera':'카메라 초기화','eng.orbit':'회전','eng.explode':'분해','eng.assemble':'조립','eng.step':'15°씩 돌리기',
+  'eng.combustion':'연소·압력','eng.firingOrder':'점화 순서: {order}','eng.spec':'엔진 제원','eng.builder':'커스텀 엔진 만들기','eng.induction':'흡기·과급',
+  'eng.stockInduction':'기본 흡기 · {type} · 모델 부스트 한계 {limit} bar.','eng.glossary':'쉬운 용어 설명','eng.glossaryNote':'어려운 용어에 표시된 부분을 탭하면 짧은 설명이 보여요.',
+  'bench.tab.dyno':'출력 곡선','bench.tab.systems':'냉각 시스템','bench.tab.tune':'튜닝','bench.tab.cycle':'연소 사이클','bench.tab.data':'데이터','bench.tab.tests':'테스트',
+  'bench.fullSweep':'전체 RPM 측정','bench.clearGraph':'그래프 지우기','bench.compare':'비교할 파워트레인','bench.warmNote':'따뜻한 정속 크랭크 스윕이고 실측 다이나모 데이터가 아니에요. 비교 대상은 기본 흡기를 쓰고, 중립 부하는 다이나모 브레이크로 걸어요. 차트를 탭하거나 RPM 슬라이더를 움직여 보세요.',
+  'tests.benchmarks':'실차 성능 벤치마크',
+  'tests.testCurrent':'현재 모델 테스트','tests.testAll':'전체 모델 테스트','tests.title':'물리 테스트 랩',
+  'systems.note':'색은 시뮬레이션한 덩어리 금속 온도이고, 실린더별 센서나 CFD 측정값이 아니에요.',
+  'term.tap':'탭해서 뜻 보기',
+  'install.title':'ENGINE LAB 설치','install.choose':'오프라인 파일을 내려받거나 웹 앱으로 설치하세요.','install.download':'전체 오프라인 앱 내려받기 (.html) ↓',
+  'install.downloadNote':'3D 엔진·물리·소리·계기·도구가 모두 들어 있는 파일 하나예요. 저장한 뒤 WebGL을 지원하는 브라우저로 열면 서버나 인터넷 없이 동작해요.',
+  'install.installNow':'지금 웹 앱 설치','install.android':'Android: Chrome 메뉴 → 앱 설치 / 홈 화면에 추가.','install.windows':'Windows: Chrome·Edge 메뉴 → Engine Cutaway Lab 설치.',
+  'install.releases':'Android APK / Windows EXE 릴리즈 ↗','install.releasesNote':'네이티브 패키지는 버전마다 빌드가 성공하면 GitHub Releases에 올라와요. Android 디버그 빌드와 서명 없는 Windows 실행 파일은 설치 경고가 뜰 수 있어요.',
+  'install.close':'설치 창 닫기','install.downloads':'다운로드',
+  'recovery.title':'Engine Lab을 다시 시작해 주세요','recovery.body':'시뮬레이터에 예상치 못한 오류가 생겼어요. 저장한 설정은 그대로 남아 있어요.','recovery.reload':'시뮬레이터 새로고침','recovery.refresh':'오프라인 파일 새로고침','recovery.details':'기술 정보',
+  'spec.displacement':'배기량','spec.cylFuel':'기통·연료','spec.boreStroke':'보어 × 스트로크','spec.compression':'압축비','spec.ignition':'점화 방식','spec.revCeiling':'회전 한계','spec.transmission':'변속기',
+  'spec.battery':'배터리','spec.motor':'전동 모터','spec.generator':'발전기','spec.motorTorque':'모터 토크','spec.ratioBasis':'비율 기준','spec.reduction':'감속비','spec.finalDrive':'최종 감속비','spec.overallOnly':'전체 비율만','spec.rotaryChambers':'로터리 챔버','spec.rotors':'로터',
+  'turbo.boost':'부스트','turbo.shaft':'터보 축','turbo.power':'엔진 출력','turbo.limit':'부스트 한계','turbo.note':'대기압보다 높은 부스트 게이지예요. 터빈 속도와 출력은 시뮬레이션이고 실측 다이나모 값이 아니에요.',
+  'hybrid.title':'하이브리드 에너지 흐름','hybrid.auto':'자동','hybrid.ev':'EV 전용','hybrid.charge':'충전','hybrid.motorMax':'모터 최대','hybrid.motorTorque':'모터 최대 토크','hybrid.genMax':'발전기 최대','hybrid.demand':'중립 벤치 모터 요구','hybrid.battery':'배터리 · {kwh} kWh','hybrid.standby':'대기','hybrid.discharging':'방전','hybrid.charging':'충전','hybrid.regen':'회생 +{kw} kW','hybrid.reset':'데모 배터리 65%로 초기화',
+  'phase.stalled':'스톨','phase.off':'꺼짐','phase.cranking':'시동 거는 중','phase.running':'작동 중','phase.stopping':'멈추는 중','phase.standby':'오토 스톱 / 대기',
+  'stroke.power':'폭발','stroke.exhaust':'배기','stroke.intake':'흡입','stroke.compression':'압축',
+  'comb.peakPressure':'최고 압력','comb.burnDuration':'연소 기간','comb.rotaryNote':'왕켈 로터에는 왕복 챔버 기하가 적용되지 않아요.','comb.startNote':'시동을 걸면 모델링된 압력 사이클을 볼 수 있어요.','comb.pv':'압력 × 부피','comb.angle':'압력 × 크랭크 각',
+  'comb.note':'슬라이더-크랭크 부피, 폴리트로픽 압축, 일정 시간 연소로 계산한 절대 압력이에요. BMEP·BSFC는 추정 제동 출력에서 계산해요. *노킹 위험은 상대 지수이고 확률이나 실측 노킹 센서 값이 아니에요.',
+  'traction.title':'노면·접지','traction.normal':'정상','traction.gripLimited':'접지 한계','traction.cap':'접지 한계 힘','traction.slip':'슬립 지수','traction.abs':'ABS·브레이크 슬립','traction.clutchLock':'클러치 락업','traction.gearboxTemp':'변속기 온도','traction.gradeForce':'경사 힘',
+  'traction.surface':'노면','traction.surface.dry':'마른 아스팔트','traction.surface.wet':'젖은 아스팔트','traction.surface.gravel':'자갈','traction.surface.ice':'빙판','traction.axle':'구동축','traction.axlePreset':'프리셋 ({layout})','traction.grade':'도로 경사','traction.tc':'트랙션 컨트롤','traction.regen':'회생',
+  'traction.note':'축 하중 이동, 접지 한계, 도로 경사, 공기역학 다운포스, 브레이크 페이드(냉각 히스테리시스 포함)가 주행에 영향을 줘요. ABS는 요구 제동이 접지를 넘으면 제동력을 접지에 맞춰 조절하고, ABS를 끄면 바퀴가 잠기며 마찰이 낮아져요. 슬립은 요구 지수이고 바퀴 속도 전체를 푸는 모델이 아니에요.',
+  'mon.horsepower':'출력','mon.torque':'토크','mon.rpm':'RPM','mon.throttle':'가속','mon.fuel':'연료','mon.oxygen':'산소','mon.intakeAir':'흡기 공기','mon.oilLoss':'오일 손실*','mon.reset':'누적 초기화','mon.crankshaft':'크랭크축','mon.accelerator':'가속 페달',
+  'bench.livePeakHp':'현재 최고 출력','bench.livePeakTorque':'현재 최고 토크','bench.brakeLoad':'브레이크 부하','bench.noCompare':'비교 안 함','bench.compareInduction':'흡기 방식 비교','bench.dynamometerBrake':'다이나모 브레이크','bench.inspectRpm':'RPM 살펴보기',
+  'bench.saveSetup':'설정 저장','bench.exportCsv':'CSV 내보내기','bench.dataNote':'설정은 이 기기에 저장돼요. CSV에는 최근 30초가 들어가요.','bench.oilLevel':'오일 레벨','bench.repairCool':'수리·냉각','bench.systems3d':'3D 시스템','bench.oilTemp':'오일 온도','bench.oilPressure':'오일 압력','bench.exhaust':'배기','bench.condition':'상태','bench.co2':'CO₂ 누적',
+  'bench.efficiency':'효율','bench.cylPressure':'실린더 압력*','bench.fuelPressure':'연료 압력*','bench.timing':'점화 시점 오프셋','bench.valveTiming':'밸브 시점 오프셋','bench.mixture':'희박 혼합기 조정','bench.intercooler':'인터쿨러','bench.labels':'라벨','bench.reset':'초기화','bench.tuneNote':'*예시 추정치이고 압력 센서 측정값이 아니에요.',
+  'cool.circuit':'냉각 회로','cool.marine':'선박 열교환기','cool.airRadial':'공랭 성형 엔진','cool.warming':'데워지는 중','cool.normal':'정상','cool.highTemp':'고온','cool.derating':'출력 제한','cool.shutdown':'과열 차단',
+  'cool.fanControl':'팬 제어','cool.auto':'온도 자동 제어','cool.manual':'팬 속도 수동','cool.thermostat':'서모스탯','cool.autoShort':'자동','cool.closed':'닫힘 고장','cool.open':'열림 고장','cool.ambient':'외기 온도','cool.pumpEff':'냉각수 펌프 효율','cool.fanSpeedLimit':'팬 속도 한계','cool.fanSpeed':'팬 속도','cool.controls':'냉각 조절',
+  'tests.note':'표준 무개조 파워트레인의 독립 냉간 시동 시나리오로 가속·타력·제동·냉각·에너지를 점검해요. 항공·선박 엔진은 고정 축 벤치에서 돌려요.',
+  'vehicle.config':'차량 설정','vehicle.generic':'일반 엔진 랩','vehicle.spec':'차량 제원','vehicle.runTests':'성능 테스트 실행','vehicle.sources':'제원·모델 가정',
+  'trans.title':'변속기','trans.gears':'단수','trans.gear':'단','trans.ratio':'변속비','trans.total':'총 감속비',
+  'inspector.selected':'선택한 부품','inspector.note':'3D 화면의 부품을 탭하거나 여기서 부품을 골라요. 값은 모델 추정치예요.',
+  'common.resetTotals':'누적 초기화',
+ }
+};
+
+export function translate(lang,key,params){
+ const table=STRINGS[normalizeLang(lang)]||STRINGS.en;
+ let str=table[key]??STRINGS.en[key]??key;
+ if(params)str=str.replace(/\{(\w+)\}/g,(_,name)=>params[name]??'');
+ return str;
+}
+
+const clamp01=n=>Math.max(0,Math.min(1,Number.isFinite(+n)?+n:0));
+
+// Turn live solver telemetry into five glanceable status badges.
+// severity: ok | warn | danger | active | idle | na
+export function statusBadges(state){
+ const {spec={},bench={},power={},turbo={},vehicle={},boostLimit=0}=state||{};
+ const thermal=bench.thermal||{},air=spec.coolingType==='air';
+ const rawTemp=air?(thermal.blockTemp??bench.coolant):bench.coolant;
+ const temp=Number.isFinite(rawTemp)?rawTemp:0;
+ const warnT=air?180:110,dangerT=air?205:125,shutdown=!!thermal.shutdown;
+ const tempSev=shutdown||temp>=dangerT?'danger':temp>=warnT?'warn':'ok';
+ const tempStatus=shutdown?'badge.temp.shutdown':temp>=dangerT?'badge.temp.overheat':temp>=warnT?'badge.temp.hot':'badge.temp.ok';
+
+ const knockNA=spec.fuel==='Diesel'||!!spec.rotary;
+ const knock=knockNA?null:clamp01(bench.knock);
+ const knockSev=knock==null?'na':knock>=.8?'danger':knock>=.55?'warn':'ok';
+ const knockStatus=knock==null?'badge.knock.na':knock>=.8?'badge.knock.high':knock>=.55?'badge.knock.rising':'badge.knock.low';
+
+ const fuelCut=!!power.fuelCut;
+ const fuelSev=fuelCut?'warn':'ok';
+ const fuelStatus=fuelCut?'badge.fuelCut.cut':'badge.fuelCut.flow';
+
+ const fade=clamp01(vehicle.brakeFade);
+ const fadeSev=fade>=.6?'danger':fade>=.25?'warn':'ok';
+ const fadeStatus=fade>=.6?'badge.fade.hot':fade>=.25?'badge.fade.fading':'badge.fade.ok';
+
+ const boost=Math.max(0,Number(turbo.boost)||0),limit=Math.max(.1,Number(boostLimit)||1),boostPct=clamp01(boost/limit);
+ const boostSev=power.combustion&&boost>.05?'active':'idle';
+ const boostStatus=boost<=.05?'badge.boost.idle':boostPct>=.85?'badge.boost.high':boostPct>=.3?'badge.boost.spool':'badge.boost.low';
+
+ return [
+  {id:'temp',term:'thermal',labelKey:'badge.temp',statusKey:tempStatus,sev:tempSev,value:Math.round(temp)+'°C',pct:clamp01(temp/(dangerT+15))},
+  {id:'knock',term:'knock',labelKey:'badge.knock',statusKey:knockStatus,sev:knockSev,value:knock==null?'—':Math.round(knock*100)+'%',pct:knock??0},
+  {id:'fuelCut',term:'fuelcut',labelKey:'badge.fuelCut',statusKey:fuelStatus,sev:fuelSev,value:fuelCut?'':'',pct:fuelCut?1:0},
+  {id:'brakeFade',term:'fade',labelKey:'badge.brakeFade',statusKey:fadeStatus,sev:fadeSev,value:Math.round(fade*100)+'%',pct:fade},
+  {id:'boost',term:'boost',labelKey:'badge.boost',statusKey:boostStatus,sev:boostSev,value:boost.toFixed(2)+' bar',pct:boostPct},
+ ];
+}
+
+export function quickTips(lang){
+ return [1,2,3,4].map(i=>translate(lang,'tips.'+i));
+}

@@ -154,3 +154,15 @@ Engine audio is now synthesised from the simulation itself (Web Audio API, no re
 - **Live physics linkage**: RPM/throttle brightness, overrun & rev-limiter **fuel-cut pops**, **knock ping** above the knock-risk threshold, **diesel clatter**, **two-stroke expansion-chamber ring**, **rotary buzz**, **turbo spool whistle** from turbine speed/boost with **blow-off / wastegate flutter** on throttle lift, and **hybrid/EV inverter whine** from motor speed and power (regen included).
 - **Safety & UX**: AudioContext only starts from the Sound gesture, volume slider, tanh saturation + compressor/limiter, bounded voice counts (≤3 pops, ≤6 bursts), fixed ~14-node graph (no per-frame node creation), audio muted while paused/hidden.
 - **Tests**: `tests/audio-model.test.js` (8 tests) covers firing frequency, bank intervals, architecture-distinct spectra, all 36 preset waveforms, state mappings, motor whine, blow-off and NaN/clipping safety — 193 Node tests in total. See [engine sound model](docs/audio-engine-v330.md).
+
+
+## V3.4 — simple/pro UI, Korean toggle and clearer feedback
+
+The default view is now **Simple mode**: one large 3D stage, the essentials only (engine/vehicle picker, brake and accelerator pedals, P/R/N/D/M, speed/RPM/gear/power, Sound) and one-tap quick toggles. **Pro mode** (the toggle in the header, or in the quick bar on a phone) restores the five workspaces, mode rail and inspector. The choice is stored locally.
+
+- **Korean ↔ English**: tap `한` / `EN` in the header or quick bar. Korean browsers start in Korean, others in English; the language is remembered. Headers, pedals, gauges, workspaces, picker, settings and main panels are translated (`src/uiPrefs.js`).
+- **Plain-language glossary**: dotted terms (BSFC, manifold, AFR, knock, brake fade, torque converter, misfire, BMEP, fuel cut, boost, torque, rev limit) open a one-sentence explanation; Engineering has a full glossary list.
+- **Status badges**: temperature, knock, fuel cut, brake fade and boost are shown as colour-coded Normal / Caution / Danger badges with a level bar; tap one for its meaning.
+- **Quick start guide** for first-time users (dismissible, and re-openable with the header `?` or from settings).
+- **Phone ergonomics**: in Simple mode the gear selector gets its own full-width row, pedals are taller, the gauge cluster becomes a compact digital strip (speed · RPM · power · gear) and Sound / language / Pro / Pause live in the bottom quick bar. 320×480, Pixel 7 portrait and landscape are covered by the Playwright smoke suite.
+- **Tests**: 203 Node tests (10 new in `tests/ui-ux.test.js`). See [V3.4 UI/UX notes](docs/ui-ux-v340.md).

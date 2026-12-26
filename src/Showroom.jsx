@@ -3,6 +3,7 @@ import {HP_KW} from './vehicleProfiles.js';
 import {engineTitle} from './consumption.js';
 import {CATALOG,CATALOG_BY_KEY,searchCatalog,recentPowertrainKeys} from './powertrainCatalog.js';
 import {Icon} from './EngineControls.jsx';
+import {useUi} from './UiContext.jsx';
 import elantra from './assets/showroom/elantra-n.webp';
 import bmw from './assets/showroom/m340i.webp';
 import mustang from './assets/showroom/mustang-gt.webp';
@@ -14,20 +15,21 @@ const families=['All','Inline / single','V / W','Boxer','Hybrid','Rotary','Two-s
 const readRecent=()=>{try{return recentPowertrainKeys(JSON.parse(localStorage.getItem('engine-lab-recent-powertrains')||'[]'));}catch{return [];}};
 const totalEngines=CATALOG.filter(x=>x.kind==='engines').length,totalVehicles=CATALOG.length-totalEngines;
 function EngineCard({item,active,onChoose}){
- const {engine,spec}=item;
- return <button className={'enginePickerCard '+(active?'selected':'')} onClick={()=>onChoose(item)} aria-pressed={active} aria-label={'Select generic '+item.name}>
+ const {engine,spec}=item;const {t}=useUi();
+ return <button className={'enginePickerCard '+(active?'selected':'')} onClick={()=>onChoose(item)} aria-pressed={active} aria-label={t('picker.selectEngine',{name:item.name})}>
   <span className="pickerEngineIcon"><Icon name={engine.hybrid?'power':'engine'}/></span><span className="enginePickerText"><b>{item.shortName}</b><small>{spec.liters.toFixed(spec.liters<1?2:1)} L · {spec.fuel} · {spec.cylinders} {engine.rotary?'rotors':'cyl'}</small></span>
   <span className="pickerCardEnd">{active?'✓':'›'}</span>
  </button>;
 }
 function VehicleCard({item,active,onChoose}){
- const p=item.vehicle;
- return <button className={'showroomCard '+(active?'selected':'')} onClick={()=>onChoose(item)} aria-pressed={active} aria-label={'Select '+item.name}>
-  <img src={PHOTOS[p.id]} alt={'Illustrative studio rendering of '+item.name} draggable="false"/>{active&&<span className="selectedVehicleTag">ACTIVE</span>}
+ const p=item.vehicle;const {t}=useUi();
+ return <button className={'showroomCard '+(active?'selected':'')} onClick={()=>onChoose(item)} aria-pressed={active} aria-label={t('picker.selectVehicle',{name:item.name})}>
+  <img src={PHOTOS[p.id]} alt={'Illustrative studio rendering of '+item.name} draggable="false"/>{active&&<span className="selectedVehicleTag">{t('picker.active')}</span>}
   <div className="carDetails"><strong>{item.name}</strong><p>{vehicleDetails[p.id]} · {item.spec.liters.toFixed(1)} L</p><div className="carFacts"><span>Rated {p.powerSplit?'system':'ICE'}<b>{Math.round((p.powerSplit?.systemKW??p.peakKW)/HP_KW)} hp</b></span><span>Base mass<b>{Math.round(p.mass).toLocaleString()} kg</b></span><span>Drivetrain<b>{p.layout}</b></span><span>{p.topSpeedProxy?'Assumed limit':'Speed limit'}<b>{p.topKmh.toFixed(0)} km/h</b></span></div></div>
  </button>;
 }
 export function Showroom({lab,dialog,session,onVehicle,onEngine}){
+ const {t}=useUi();
  const [query,setQuery]=useState(''),[category,setCategory]=useState('engines'),[family,setFamily]=useState('All'),[recent,setRecent]=useState(readRecent);
  const results=useRef(null),search=useRef(null);
  const activeKey=lab.selectedVehicle?'vehicle:'+lab.selectedVehicle.id:'engine:'+lab.id;
@@ -44,20 +46,20 @@ export function Showroom({lab,dialog,session,onVehicle,onEngine}){
  const changeQuery=value=>{setQuery(value);setCategory(value.trim()?'all':lab.selectedVehicle?'vehicles':'engines');setFamily('All');if(results.current)results.current.scrollTop=0;};
  const recentItems=recent.filter(k=>k!==activeKey).map(k=>CATALOG_BY_KEY.get(k)).filter(Boolean);
  const quickRecent=!query.trim()&&family==='All'&&recentItems.length>0;
- return <dialog ref={dialog} className="workDialog showroomDialog powertrainPicker" aria-label="Choose engine or vehicle">
+ return <dialog ref={dialog} className="workDialog showroomDialog powertrainPicker" aria-label={t('picker.title')}>
   <div className="pickerTop">
-   <div className="dialogHead"><div><h2>Choose engine or vehicle</h2><p>Current: <b>{currentName}</b></p></div><button onClick={()=>dialog.current?.close()} aria-label="Close engine picker">×</button></div>
-   <div className="pickerSearch"><Icon name="search"/><input ref={search} type="search" aria-label="Search engines and vehicles" placeholder="Search V8, diesel, Chiron…" value={query} onChange={e=>changeQuery(e.target.value)}/>{query&&<button aria-label="Clear search" onClick={()=>{changeQuery('');search.current?.focus();}}>×</button>}</div>
-   <div className="pickerTabs" role="group" aria-label="Powertrain category">{[['engines','Engines',totalEngines],['vehicles','Vehicles',totalVehicles],['all','All',CATALOG.length]].map(([key,label,count])=><button key={key} aria-pressed={category===key} onClick={()=>filter(key)}><Icon name={key==='vehicles'?'car':key==='engines'?'engine':'layers'}/><span>{label}</span><small>{count}</small></button>)}</div>
-   {category==='engines'&&!query.trim()&&<div className="pickerFamilies" role="group" aria-label="Engine configuration">{families.map(f=><button key={f} aria-pressed={family===f} onClick={()=>{setFamily(f);if(results.current)results.current.scrollTop=0;}}>{f}</button>)}</div>}
-   {lab.ignition&&<p className="pickerResetNote">Switching to a different powertrain stops the engine and resets the simulation.</p>}
+   <div className="dialogHead"><div><h2>{t('picker.title')}</h2><p>{t('picker.current',{name:''})}<b>{currentName}</b></p></div><button onClick={()=>dialog.current?.close()} aria-label={t('picker.close')}>×</button></div>
+   <div className="pickerSearch"><Icon name="search"/><input ref={search} type="search" aria-label={t('picker.search')} placeholder={t('picker.placeholder')} value={query} onChange={e=>changeQuery(e.target.value)}/>{query&&<button aria-label={t('picker.clear')} onClick={()=>{changeQuery('');search.current?.focus();}}>×</button>}</div>
+   <div className="pickerTabs" role="group" aria-label="Powertrain category">{[['engines','picker.engines',totalEngines],['vehicles','picker.vehicles',totalVehicles],['all','picker.all',CATALOG.length]].map(([key,labelKey,count])=><button key={key} aria-pressed={category===key} onClick={()=>filter(key)}><Icon name={key==='vehicles'?'car':key==='engines'?'engine':'layers'}/><span>{t(labelKey)}</span><small>{count}</small></button>)}</div>
+   {category==='engines'&&!query.trim()&&<div className="pickerFamilies" role="group" aria-label={t('picker.families')}>{families.map(f=><button key={f} aria-pressed={family===f} onClick={()=>{setFamily(f);if(results.current)results.current.scrollTop=0;}}>{t('picker.family.'+f)}</button>)}</div>}
+   {lab.ignition&&<p className="pickerResetNote">{t('picker.resetNote')}</p>}
   </div>
   <div className="pickerResults" ref={results}>
-   {quickRecent&&<section className="pickerRecent" aria-label="Recently used powertrains"><h3>Recently used</h3><div>{recentItems.map(item=><button onClick={()=>choose(item)} key={item.key} aria-label={'Switch back to '+item.name}><Icon name={item.kind==='vehicles'?'car':'engine'}/><span>{item.shortName}</span><span>›</span></button>)}</div></section>}
-   <div className="pickerResultCount" role="status">{shown.length} {shown.length===1?'match':'matches'}</div>
-   {engines.length>0&&<section aria-label="Engine results"><h3>Engine configurations</h3><div className="enginePickerGrid">{engines.map(item=><EngineCard key={item.key} item={item} active={activeKey===item.key} onChoose={choose}/>)}</div></section>}
-   {vehicles.length>0&&<section aria-label="Vehicle results"><h3>Stock vehicles</h3><div className="showroomGrid">{vehicles.map(item=><VehicleCard key={item.key} item={item} active={activeKey===item.key} onChoose={choose}/>)}</div><p className="garageCaption">AI-generated studio illustrations, not manufacturer photos. Ratings and mass come from profile data; some limits are related-trim assumptions.</p></section>}
-   {shown.length===0&&<div className="pickerEmpty"><Icon name="search"/><b>No matching powertrains</b><p>Try a cylinder count, fuel type, or vehicle name.</p><button onClick={()=>{setQuery('');filter('all');}}>Show all {CATALOG.length}</button></div>}
+   {quickRecent&&<section className="pickerRecent" aria-label={t('picker.recent')}><h3>{t('picker.recent')}</h3><div>{recentItems.map(item=><button onClick={()=>choose(item)} key={item.key} aria-label={t('picker.switchBack',{name:item.name})}><Icon name={item.kind==='vehicles'?'car':'engine'}/><span>{item.shortName}</span><span>›</span></button>)}</div></section>}
+   <div className="pickerResultCount" role="status">{shown.length===1?t('picker.match'):t('picker.matches',{n:shown.length})}</div>
+   {engines.length>0&&<section aria-label={t('picker.engineConfigs')}><h3>{t('picker.engineConfigs')}</h3><div className="enginePickerGrid">{engines.map(item=><EngineCard key={item.key} item={item} active={activeKey===item.key} onChoose={choose}/>)}</div></section>}
+   {vehicles.length>0&&<section aria-label={t('picker.stockVehicles')}><h3>{t('picker.stockVehicles')}</h3><div className="showroomGrid">{vehicles.map(item=><VehicleCard key={item.key} item={item} active={activeKey===item.key} onChoose={choose}/>)}</div><p className="garageCaption">{t('picker.caption')}</p></section>}
+   {shown.length===0&&<div className="pickerEmpty"><Icon name="search"/><b>{t('picker.empty')}</b><p>{t('picker.emptyHint')}</p><button onClick={()=>{setQuery('');filter('all');}}>{t('picker.showAll',{n:CATALOG.length})}</button></div>}
   </div>
  </dialog>;
 }

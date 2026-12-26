@@ -2,6 +2,7 @@ import React,{useState} from 'react';
 import {VEHICLE_PROFILES,HP_KW} from './vehicleProfiles.js';
 import {runVehicleSuite} from './vehicleBenchmark.js';
 import {vehicleSpec} from './vehicle.js';
+import {useUi} from './UiContext.jsx';
 function Metric({label,value}){return <div><small>{label}</small><b>{value}</b></div>;}
 const kg=n=>Math.round(n).toLocaleString('en-US')+' kg';
 const seconds=n=>n==null?'Not reached':n.toFixed(2)+' s';
@@ -28,25 +29,26 @@ function SuiteResults({p,result}){
  </>;
 }
 export function VehicleProfilePanel({lab,hideSelection=false}){
+ const {t}=useUi();
  const {selectedVehicle,selectVehicle,spec,engine,tune,setTune,vehicle}=lab,p=selectedVehicle;
  const [result,setResult]=useState(null);
  const payload=tune.payloadKg||0,aeroMode=tune.aeroMode||"top",v=vehicleSpec(spec,engine.hybrid,payload,aeroMode);
  const shown=result?.id===p?.id&&result?.payload===payload&&result?.aeroMode===aeroMode?result.data:null;
  return <section className="vehicleProfilePanel" aria-label="Real vehicle profiles">
- {!hideSelection&&<label className="label">Vehicle configuration<select aria-label="Vehicle configuration" value={p?.id||''} onChange={e=>{setResult(null);selectVehicle(e.target.value);}}><option value="">Generic engine lab</option>{VEHICLE_PROFILES.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>}
- {p&&<><div className="panelTitle"><span>VEHICLE SPECIFICATION</span><span>CALIBRATED MODEL</span></div>
+ {!hideSelection&&<label className="label">{t('vehicle.config')}<select aria-label="Vehicle configuration" value={p?.id||''} onChange={e=>{setResult(null);selectVehicle(e.target.value);}}><option value="">{t('vehicle.generic')}</option>{VEHICLE_PROFILES.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>}
+ {p&&<><div className="panelTitle"><span>{t('vehicle.spec')}</span><span>CALIBRATED MODEL</span></div>
  <div className="consoleMetrics"><Metric label="BASE MASS" value={kg(p.mass)}/><Metric label="TOTAL MASS" value={kg(v.mass)}/><Metric label="DRIVETRAIN" value={p.layout}/><Metric label="RATED ICE POWER" value={Math.round(p.peakKW/HP_KW)+' hp'}/><Metric label="RATED ICE TORQUE" value={Math.round(p.peakNm)+' Nm'}/><Metric label="WHEELBASE" value={p.wheelbase.toFixed(3)+' m'}/>{p.powerSplit&&<Metric label="COMBINED RATING" value={Math.round(p.powerSplit.systemKW/HP_KW)+' hp'}/>}<Metric label={p.roadLoad?"EFFECTIVE CdA":"CdA"} value={v.cdA.toFixed(2)+' m²'}/>{p.topKmh&&<Metric label={p.topSpeedProxy?"ASSUMED SPEED LIMIT":"MODE SPEED LIMIT"} value={v.topKmh.toFixed(0)+" km/h"}/>}<Metric label="TIRE RADIUS*" value={(p.radius*100).toFixed(1)+' cm'}/></div>
  <p className="consoleNote">{p.massBasis}. Tire: {p.tire}. {p.cdALabel}. *Radius derived from nominal tire dimensions, not measured loaded radius.</p>
  {p.aeroModes&&<label className="label">Aero / speed mode<select aria-label="Aero and speed mode" value={aeroMode} disabled={vehicle.speed>.1} onChange={e=>{setResult(null);setTune(t=>({...t,aeroMode:e.target.value}));}}>{Object.entries(p.aeroModes).map(([id,mode])=><option key={id} value={id}>{mode.label}</option>)}</select></label>}
  <label className="benchRange">Driver / cargo mass <b>{kg(payload)}</b><input aria-label="Driver and cargo mass" type="range" min="0" max="500" step="5" disabled={vehicle.speed>.1} value={payload} onChange={e=>setTune(t=>({...t,payloadKg:+e.target.value}))}/></label>
  <div className="panelTitle"><span>ACCELERATION · FIT TARGET</span><span>{p.benchmark.label}</span></div>
  <div className="consoleMetrics"><Metric label="REFERENCE" value={p.benchmark.seconds.toFixed(2)+' s'}/><Metric label="SIMULATED" value={shown?seconds(shown.seconds):'—'}/><Metric label="TIME ERROR" value={percent(shown?.errorPercent)}/></div>
- <button type="button" className="wide selected" onClick={()=>setResult({id:p.id,payload,aeroMode,data:runVehicleSuite(p,payload,aeroMode)})}>Run performance tests</button>
+ <button type="button" className="wide selected" onClick={()=>setResult({id:p.id,payload,aeroMode,data:runVehicleSuite(p,payload,aeroMode)})}>{t('vehicle.runTests')}</button>
  {shown&&<div className="cyclePlot"><svg viewBox="0 0 300 105" role="img" aria-label="Simulated launch speed over time"><path d="M28 8V85H290 M28 8H290 M28 46H290" stroke="#445362" fill="none"/><polyline fill="none" stroke="#ffad6c" strokeWidth="2" points={shown.points.map(x=>[28+262*x.time/Math.max(.1,shown.points.at(-1).time),85-77*x.speed/p.benchmark.speed].join(',')).join(' ')}/><text x="29" y="100" fill="#b8c4d1" fontSize="9">0 s</text><text x="290" y="100" textAnchor="end" fill="#b8c4d1" fontSize="9">{shown.points.at(-1).time.toFixed(2)} s</text><text x="0" y="12" fill="#b8c4d1" fontSize="8">{Math.round(p.benchmark.speed)}</text></svg></div>}
  {shown&&<div className="consoleMetrics"><Metric label="FROM STANDSTILL" value={seconds(shown.standingSeconds)}/><Metric label="ROLLOUT EXCLUDED" value={seconds(shown.rolloutSeconds)}/></div>}
  <p className="consoleNote"><Source href={p.benchmark.url}>{p.benchmark.basis}</Source>. {p.calibration.accelerationBasis} {p.calibration.methodUrl&&<Source href={p.calibration.methodUrl}>Timing method.</Source>} Dry, level road and selected payload; plotted time starts at standstill. These are fitted targets, not independent validation.</p>
  {shown&&<SuiteResults p={p} result={shown}/>}
- <details className="vehicleSources"><summary>Specifications & model assumptions</summary><ul>{p.sources.map(([label,url])=><li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>)}</ul><p className="consoleNote">{p.transmission.ratioBasis}. Torque curve between rated points, shift timing, redline assumptions, tire grip, CG height, efficiency, launch setup, braking grip, fuel map, cooling and boost response are estimated. {p.note||''}</p></details></>}
+ <details className="vehicleSources"><summary>{t('vehicle.sources')}</summary><ul>{p.sources.map(([label,url])=><li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>)}</ul><p className="consoleNote">{p.transmission.ratioBasis}. Torque curve between rated points, shift timing, redline assumptions, tire grip, CG height, efficiency, launch setup, braking grip, fuel map, cooling and boost response are estimated. {p.note||''}</p></details></>}
  {!p&&<p className="consoleNote">Choose a vehicle to load its documented mass, stock engine and transmission. Generic engines remain available below. Open Lab → Tests to run system checks across every engine.</p>}
  </section>;
 }

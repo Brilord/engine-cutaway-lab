@@ -7,6 +7,7 @@ import {registerOffline} from './InstallControl.jsx';
 import {AppRecovery} from './AppRecovery.jsx';
 import {useEngineLab} from './useEngineLab.js';
 import {Workbench} from './Workbench.jsx';
+import {UiProvider} from './UiContext.jsx';
 function EngineLab(){useCockpitViewport();return <Workbench lab={useEngineLab()}/>;}
 registerOffline();
-createRoot(document.getElementById('root')).render(<AppRecovery><EngineLab/></AppRecovery>);
+createRoot(document.getElementById('root')).render(<AppRecovery><UiProvider><EngineLab/></UiProvider></AppRecovery>);

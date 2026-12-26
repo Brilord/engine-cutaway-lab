@@ -38,7 +38,7 @@ body{background:#090d10}
  .workbench[data-collapsed=false] .stageHeader{padding-top:4px;padding-bottom:4px}
 }
 
-/* V3.2: the model picker is a primary action, not a hidden garage. */
+/* V3.3: the model picker is a primary action, not a hidden garage. */
 .brandCompact{display:none}
 .workbench .switchEngineButton{background:#9ce0c4;color:#10251d;border:1px solid #a5ebd1;padding:7px 14px;min-width:132px;font-size:13px;font-weight:750;flex-shrink:0}
 .workbench .switchEngineButton:hover{background:#b6f1da;border-color:#d1f9e8;color:#10251d}

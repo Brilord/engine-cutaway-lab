@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.3.0 — physics-driven procedural engine sound
+- New pure synthesis model `src/audioModel.js` (firing/cycle frequency, per-bank firing-order pulse trains, periodic-wave harmonics, tone profiles, state parameters, blow-off trigger, gain curve).
+- Rewritten `src/audio.js`: per-bank PeriodicWave exhaust oscillators (stereo), half-order rumble, combustion noise bed, diesel clatter, two-stroke/rotary ring, knock band, turbo spool whistle, blow-off/wastegate flutter bursts, fuel-cut pops, hybrid/EV inverter whine; tanh drive + compressor/limiter; bounded transient voices; gesture-only AudioContext.
+- `useEngineLab.js` feeds full physics state (manifold, knock, fuel cut, boost/turbo shaft, motor/regen power) to the audio model and keeps limiter/overrun pops audible.
+- Preferences dialog notes the procedural synthesis; header/version 3.3.0.
+- Tests: `tests/audio-model.test.js` (8 new, 193 total). Docs: `docs/audio-engine-v330.md`.
+
 ## v3.2.0 — physics accuracy, gearbox and braking upgrade
 - Ambient air temperature drives intake charge density and aerodynamic drag (25 °C reference identity preserved).
 - LPG anti-knock margin (0.14) in the knock-risk index.

@@ -54,7 +54,7 @@ export function useEngineLab(){
     if(now-sampleAt.current>=500){sampleAt.current=now;historyRef.current=addSample(historyRef.current,s.power,{...s.rates,hp:s.output.hp,boost:s.turbo.boost,torque:s.output.torque,coolant:s.bench.coolant,blockTemp:s.bench.thermal?.blockTemp,radiatorOutlet:s.bench.thermal?.radiatorOutlet,heatKW:s.bench.thermal?.heatKW,rejectedKW:s.bench.thermal?.rejectedKW,pumpLpm:s.bench.thermal?.pumpLpm,fan:s.bench.thermal?.fan,oilPressure:s.bench.oilPressure,speed:s.vehicle.speed*3.6,gear:c.selector==='D'||c.selector==='M'||c.selector==='R'?s.vehicle.gear:0,wheelKW:s.vehicle.wheelKW,regenKW:s.vehicle.regenKW,slip:s.vehicle.slip,pressure:s.bench.pressure,bsfc:s.bench.bsfc,bmep:s.bench.bmep},c.throttle,s.meter.seconds);setHistory(historyRef.current);}
     updateScene(s,c);
     if(!scene.current){fallbackAngle.current=(fallbackAngle.current+s.power.rpm/60*Math.PI*2*dt*c.speed)%CYCLE;setAngle(fallbackAngle.current);}
-    audio.current?.update(Math.max(1,s.power.rpm),s.turbo.shaftRPM,s.turbo.boost,c.throttle);audio.current?.setVolume(c.sound&&s.power.combustion?c.volume*(.30+.70*Math.sqrt(c.throttle)):0);
+    audio.current?.update({rpm:Math.max(1,s.power.rpm),throttle:c.throttle,manifoldBar:s.rates.manifoldBar,combustion:s.power.combustion,fuelCut:s.power.fuelCut,knock:s.bench.knock,boost:s.turbo.boost,turboShaftRPM:s.turbo.shaftRPM,motorKW:s.power.motorKW,motorRPM:s.power.motorRPM,regenKW:s.vehicle.regenKW});audio.current?.setVolume(c.sound&&(s.power.combustion||s.power.fuelCut)?c.volume*(.30+.70*Math.sqrt(c.throttle)):0);
    }
   });
   const stopKeys=bindDrivingKeys({getConfig:()=>latest.current,accelerate:v=>{latest.current.throttle=v;setThrottle(v);},brake:v=>{releaseThrottle();latest.current.brake=v;setBrake(v);},releaseThrottle,releaseBrake,releaseAll:releasePedals});
@@ -66,7 +66,7 @@ export function useEngineLab(){
   if(audio.current?.ctx)audio.current.setEngine(engine,1);
  },[engine,releasePedals]);
  useEffect(()=>{simulation.current={...simulation.current,turbo:initialTurbo()};publish();scene.current?.setTurbo(turboType);scene.current?.update({turbo:simulation.current.turbo});},[turboType]);
- useEffect(()=>{scene.current?.update({running:!paused,speed,opacity,exploded,autoRotate,quality,heatMap});if(paused||!sound||!power.combustion)audio.current?.setVolume(0);},[paused,speed,opacity,exploded,autoRotate,quality,heatMap,sound,power.combustion]);
+ useEffect(()=>{scene.current?.update({running:!paused,speed,opacity,exploded,autoRotate,quality,heatMap});if(paused||!sound||!(power.combustion||power.fuelCut))audio.current?.setVolume(0);},[paused,speed,opacity,exploded,autoRotate,quality,heatMap,sound,power.combustion]);
  useEffect(()=>{try{localStorage.setItem('engine-lab-graphics',quality);}catch{}},[quality]);
  function inspectPart(part,focusCamera=false){setInspection(part);if(part.cylinder){setFocus(part.cylinder);if(focusCamera)scene.current?.focusPiston(part.cylinder);}else if(focusCamera)scene.current?.focusComponent(part.part);}
  async function toggleAudio(){if(audioStarting.current)return;if(sound){setSound(false);audio.current?.setVolume(0);return;}audioStarting.current=true;try{await audio.current.start(engine,Math.max(1,simulation.current.power.rpm),0);setSound(true);setAudioError('');}catch(e){setAudioError(e.message||'Unable to start audio.');}finally{audioStarting.current=false;}}

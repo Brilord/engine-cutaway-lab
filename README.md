@@ -144,3 +144,13 @@ Use the highlighted **Switch engine** button in the top bar (or **Change** besid
 - **Brakes**: ABS slip/lock-up proxy tied to tire grip (`tune.abs` toggle in Road & Traction), thermal fade with cooling hysteresis (builds quickly, holds between 250–320 °C, recovers slowly), and aerodynamic downforce adding tire normal load for traction and braking.
 - **Hybrid step cleanup**: the series-hybrid solver now evaluates the engine capability once and settles the electrical bus once per 10 ms step (previously `tunedOutput`/`hybridPower` were called twice in the step); equivalence with the v3.1 wiring is covered by a regression test.
 - **Tests**: 185 Node tests (12 new in `tests/v320-improvements.test.js`), in-app system checks and the Playwright smoke suite updated for the 5-position selector and manual paddles.
+
+
+## V3.3 — physics-driven procedural engine sound
+
+Engine audio is now synthesised from the simulation itself (Web Audio API, no recordings). `src/audioModel.js` is a pure, unit-tested model that turns the engine geometry and live state into synthesis parameters; `src/audio.js` is the player.
+
+- **Exhaust pulses from geometry**: firing frequency `RPM·n/120` (4-stroke), `RPM·n/60` (2-stroke) and per-rotor for the twin-rotor rotary; each exhaust bank gets its own periodic wave built from its firing-order pulse train, so a crossplane V8 (270/180/90/180° bank pulses), flat-plane V8 (even 180° pulses), boxer4 (180/540°), I3 (240° + half-order rumble), I5, I6, V10, V12, W16 and the rotary each sound structurally different.
+- **Live physics linkage**: RPM/throttle brightness, overrun & rev-limiter **fuel-cut pops**, **knock ping** above the knock-risk threshold, **diesel clatter**, **two-stroke expansion-chamber ring**, **rotary buzz**, **turbo spool whistle** from turbine speed/boost with **blow-off / wastegate flutter** on throttle lift, and **hybrid/EV inverter whine** from motor speed and power (regen included).
+- **Safety & UX**: AudioContext only starts from the Sound gesture, volume slider, tanh saturation + compressor/limiter, bounded voice counts (≤3 pops, ≤6 bursts), fixed ~14-node graph (no per-frame node creation), audio muted while paused/hidden.
+- **Tests**: `tests/audio-model.test.js` (8 tests) covers firing frequency, bank intervals, architecture-distinct spectra, all 36 preset waveforms, state mappings, motor whine, blow-off and NaN/clipping safety — 193 Node tests in total. See [engine sound model](docs/audio-engine-v330.md).

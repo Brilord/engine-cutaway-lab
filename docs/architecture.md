@@ -38,3 +38,8 @@ Regeneration uses actual mechanical brake force × traveled distance × 0.82 div
 - `vehicle.js advanceVehicle()` handles signed road speed for reverse, aerodynamic downforce normal load, ABS, fade state and converter efficiency-based slip heat; `integrateLongitudinal()` holds at rest for forward motion and allows negative velocity only under reverse drive.
 - `simulation.js` evaluates the hybrid engine capability once (`tunedOutput`), queries `hybridMotorAvailableKW()` before the wheel step and settles the bus once with `hybridPower()`; `bench.js shaftLimitedOutput()` applies the generator shaft cap.
 - The selector set is P/R/N/D/M (`DriveControls.jsx SELECTORS`, `useEngineLab.js changeSelector/shiftManual`); bench engines allow only N.
+
+## v3.3 audio model
+
+- `audioModel.js` is pure (imports only `engine.js` geometry and `physicsMath.js` clamp): `firingFrequency`/`cycleFrequency`, `firingSchedule`/`bankPattern`, `toneProfile`, `exhaustSamples`/`exhaustHarmonics`/`harmonicSpectrum`, `audioParams(state)`, `blowOffEvent(prev,next)`, `masterGain(volume,intensity)`.
+- `audio.js` (`EngineAudio`) builds one bounded Web Audio graph and applies `audioParams`: 2 bank oscillators (PeriodicWave), rumble, noise bed, diesel clatter, ring, knock band, turbo whistle, motor saw+harmonic, exhaust filter, tanh drive and compressor/limiter. `useEngineLab.js` passes the live solver state each tick; `tests/audio-model.test.js` covers the model in Node.

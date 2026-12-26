@@ -11,6 +11,7 @@ import {initialVehicle} from './vehicle.js';
 import {findVehicle,vehicleEngine} from './vehicleProfiles.js';
 import {addSample} from './monitor.js';
 import {startSimulationClock,bindDrivingKeys} from './runtime.js';
+import {readExhaustTuning,writeExhaustTuning} from './uiPrefs.js';
 
 export function useEngineLab(){
  const [id,setEngineId]=useState('single'),[custom,setCustom]=useState(null),[vehicleId,setVehicleId]=useState('');
@@ -20,12 +21,18 @@ export function useEngineLab(){
  const [targetRPM,setTargetRPM]=useState(9000),[throttle,setThrottle]=useState(0),[brake,setBrake]=useState(0),[selector,setSelector]=useState('D'),[ignition,setIgnition]=useState(false),[paused,setPaused]=useState(false);
  const [speed,setSpeed]=useState(1),[opacity,setOpacity]=useState(.19),[exploded,setExploded]=useState(false),[autoRotate,setAutoRotate]=useState(false),[quality,setQuality]=useState(()=>{try{const q=localStorage.getItem('engine-lab-graphics');return ['eco','adaptive','high'].includes(q)?q:'adaptive';}catch{return 'adaptive';}}),[angle,setAngle]=useState(0),[focus,setFocus]=useState(1),[tab,setTab]=useState('drive'),[heatMap,setHeatMap]=useState(false),[inspection,setInspection]=useState(null);
  const [sound,setSound]=useState(false),[volume,setVolume]=useState(.55),[error,setError]=useState(''),[audioError,setAudioError]=useState('');
+ const [exhaust,setExhaust]=useState(()=>readExhaustTuning(typeof localStorage!=='undefined'?localStorage:null));
+ const {preset:exhaustPreset,popIntensity,balance}=exhaust;
+ const setExhaustPreset=v=>setExhaust(e=>({...e,preset:v}));
+ const setPopIntensity=v=>setExhaust(e=>({...e,popIntensity:v}));
+ const setBalance=v=>setExhaust(e=>({...e,balance:v}));
+ useEffect(()=>{writeExhaustTuning(typeof localStorage!=='undefined'?localStorage:null,exhaust);},[exhaust]);
  const [mode,setMode]=useState('auto'),[load,setLoad]=useState(.2),[turboType,setTurboType]=useState('none'),[boostLimit,setBoostLimit]=useState(0),[tune,setTune]=useState(defaultTune);
  const [snapshot,setSnapshot]=useState(()=>initialSimulation(engine)),[history,setHistory]=useState([]);
  const {power,turbo,bench,output,meter,rates,vehicle}=snapshot;
  const mount=useRef(null),scene=useRef(null),audio=useRef(null),audioStarting=useRef(false),latest=useRef({}),simulation=useRef(snapshot),fallbackAngle=useRef(0),historyRef=useRef([]);
  const sampleAt=useRef(0),publishAt=useRef(0);
- latest.current={engine,ignition,paused,targetRPM,mode,load,sound,volume,speed,throttle,brake,selector,turboType,boostLimit,tune};
+ latest.current={engine,ignition,paused,targetRPM,mode,load,sound,volume,speed,throttle,brake,selector,turboType,boostLimit,tune,exhaustPreset,popIntensity,balance};
  const publish=()=>setSnapshot(simulation.current);
  const releaseThrottle=useCallback(()=>{latest.current.throttle=0;setThrottle(0);},[]);
  const releaseBrake=useCallback(()=>{latest.current.brake=0;setBrake(0);},[]);
@@ -54,7 +61,7 @@ export function useEngineLab(){
     if(now-sampleAt.current>=500){sampleAt.current=now;historyRef.current=addSample(historyRef.current,s.power,{...s.rates,hp:s.output.hp,boost:s.turbo.boost,torque:s.output.torque,coolant:s.bench.coolant,blockTemp:s.bench.thermal?.blockTemp,radiatorOutlet:s.bench.thermal?.radiatorOutlet,heatKW:s.bench.thermal?.heatKW,rejectedKW:s.bench.thermal?.rejectedKW,pumpLpm:s.bench.thermal?.pumpLpm,fan:s.bench.thermal?.fan,oilPressure:s.bench.oilPressure,speed:s.vehicle.speed*3.6,gear:c.selector==='D'||c.selector==='M'||c.selector==='R'?s.vehicle.gear:0,wheelKW:s.vehicle.wheelKW,regenKW:s.vehicle.regenKW,slip:s.vehicle.slip,pressure:s.bench.pressure,bsfc:s.bench.bsfc,bmep:s.bench.bmep},c.throttle,s.meter.seconds);setHistory(historyRef.current);}
     updateScene(s,c);
     if(!scene.current){fallbackAngle.current=(fallbackAngle.current+s.power.rpm/60*Math.PI*2*dt*c.speed)%CYCLE;setAngle(fallbackAngle.current);}
-    audio.current?.update({rpm:Math.max(1,s.power.rpm),throttle:c.throttle,manifoldBar:s.rates.manifoldBar,combustion:s.power.combustion,fuelCut:s.power.fuelCut,knock:s.bench.knock,boost:s.turbo.boost,turboShaftRPM:s.turbo.shaftRPM,motorKW:s.power.motorKW,motorRPM:s.power.motorRPM,regenKW:s.vehicle.regenKW});audio.current?.setVolume(c.sound&&(s.power.combustion||s.power.fuelCut)?c.volume*(.30+.70*Math.sqrt(c.throttle)):0);
+    audio.current?.update({rpm:Math.max(1,s.power.rpm),throttle:c.throttle,manifoldBar:s.rates.manifoldBar,combustion:s.power.combustion,fuelCut:s.power.fuelCut,knock:s.bench.knock,boost:s.turbo.boost,turboShaftRPM:s.turbo.shaftRPM,motorKW:s.power.motorKW,motorRPM:s.power.motorRPM,regenKW:s.vehicle.regenKW,exhaustPreset:c.exhaustPreset,popIntensity:c.popIntensity,balance:c.balance});audio.current?.setVolume(c.sound&&(s.power.combustion||s.power.fuelCut)?c.volume*(.30+.70*Math.sqrt(c.throttle)):0);
    }
   });
   const stopKeys=bindDrivingKeys({getConfig:()=>latest.current,accelerate:v=>{latest.current.throttle=v;setThrottle(v);},brake:v=>{releaseThrottle();latest.current.brake=v;setBrake(v);},releaseThrottle,releaseBrake,releaseAll:releasePedals});
@@ -79,5 +86,5 @@ export function useEngineLab(){
  function resetBattery(){const s=simulation.current;simulation.current={...s,power:{...s.power,soc:65}};publish();}
  function selectTab(t){setTab(current=>current===t?'home':t);}
  const rpm=Math.round(power.rpm),states=cylinders(engine).map(c=>({...c,...cylinderState(angle,c,tune.valveTiming||0)})),active=states.find(s=>s.number===focus)||states[0],crankDegrees=Math.floor(angle*180/Math.PI)%(engine.twoStroke?360:720);
- return {heatMap,setHeatMap,inspection,setInspection,inspectPart,id,setId,selectedVehicle,selectVehicle,custom,setCustom,engine,spec,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune,setTune,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,changeBrake,releaseBrake,changeSelector,shiftManual,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
+ return {heatMap,setHeatMap,inspection,setInspection,inspectPart,id,setId,selectedVehicle,selectVehicle,custom,setCustom,engine,spec,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,exhaustPreset,popIntensity,balance,setExhaustPreset,setPopIntensity,setBalance,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune,setTune,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,changeBrake,releaseBrake,changeSelector,shiftManual,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
 }

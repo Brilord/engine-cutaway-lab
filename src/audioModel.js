@@ -124,7 +124,29 @@ export function harmonicSpectrum(engine,{bank=null,harmonics=16}={}){
 // Engine-independent state mapping: live physics -> synthesis parameters.
 // Every output is finite and clamped so a NaN in telemetry can not reach the
 // audio graph.
+// Exhaust tuning presets (v3.5.0): pure parameter layers over the physics model.
+// level: exhaust/rumble loudness, cutoff: brightness, pop: pop & bang map, drive: saturation.
+export const EXHAUST_PRESETS={
+ stock:{level:1,cutoff:1,pop:1,drive:1,noise:1},
+ sport:{level:1.18,cutoff:1.16,pop:1.5,drive:1.15,noise:1.1},
+ track:{level:1.42,cutoff:1.34,pop:2.2,drive:1.3,noise:1.25},
+};
+export const EXHAUST_TUNING_DEFAULTS=Object.freeze({preset:'stock',popIntensity:.35,balance:.5});
+// Returns bounded multipliers only; unknown presets fall back to stock and non-finite input is sanitised.
+export function exhaustTuning(input={}){
+ const preset=EXHAUST_PRESETS[input.preset]?input.preset:'stock',base=EXHAUST_PRESETS[preset];
+ const popIntensity=clamp(finite(input.popIntensity,EXHAUST_TUNING_DEFAULTS.popIntensity),0,1);
+ const balance=clamp(finite(input.balance,EXHAUST_TUNING_DEFAULTS.balance),0,1);
+ const exhaustScale=base.level*(.7+.6*balance);
+ const mechScale=(1.3-.6*balance)*base.noise;
+ const cutoffScale=base.cutoff*(.9+.2*balance);
+ const popScale=popIntensity<=0?0:base.pop*popIntensity;
+ const popRateScale=popIntensity<=0?0:.5+.5*base.pop*popIntensity;
+ const drive=base.drive*(1+.25*(popIntensity-EXHAUST_TUNING_DEFAULTS.popIntensity));
+ return {preset,popIntensity:+popIntensity.toFixed(3),balance:+balance.toFixed(3),exhaustScale:+exhaustScale.toFixed(4),mechScale:+mechScale.toFixed(4),cutoffScale:+cutoffScale.toFixed(4),popScale:+popScale.toFixed(4),popRateScale:+popRateScale.toFixed(4),drive:+drive.toFixed(3)};
+}
 export function audioParams(input={}){
+ const tuning=exhaustTuning({preset:input.exhaustPreset??input.preset,popIntensity:input.popIntensity,balance:input.balance});
  const engine=input.engine||{id:'single',order:[1]};
  const rpm=clamp(finite(input.rpm,0),0,20000);
  const throttle=clamp(finite(input.throttle,0),0,1);
@@ -142,40 +164,42 @@ export function audioParams(input={}){
  const n=engine?.order?.length||1;
  const running=combustion&&!fuelCut;
  // Exhaust: muted during fuel cut (overrun/rev limiter) except for pop events.
- const exhaustGain=combustion?(fuelCut?.05:clamp(.32+.68*load,0,1)):0;
- const cutoffHz=clamp(260+rpm*.34+load*2500+(diesel?120:0)+(twoStroke?300:0),220,9000);
+ const exhaustGain=clamp((combustion?(fuelCut?.05:clamp(.32+.68*load,0,1)):0)*tuning.exhaustScale,0,1.6);
+ const cutoffHz=clamp((260+rpm*.34+load*2500+(diesel?120:0)+(twoStroke?300:0))*tuning.cutoffScale,220,Math.min(11000,9000*tuning.cutoffScale));
  const knockGain=knock>.55?clamp((knock-.55)*.55,0,.24):0;
  const motorPower=Math.abs(motorKW)+Math.abs(regenKW)*.7;
  const motorWhineHz=clamp(motorRPM/60*6,0,5200);
  const turboWhistleHz=clamp(300+turboRPM*.018,220,6200);
- const fireRumble=profile.rumble>0?clamp(profile.rumble*(.4+.6*load),0,.4):0;
+ const fireRumble=profile.rumble>0?clamp(profile.rumble*(.4+.6*load)*tuning.exhaustScale,0,.55):0;
  return {
   engineId:engine.id||'engine',rpm,throttle,load,manifoldBar,combustion,fuelCut,running,
   firingHz:+firingHz.toFixed(3),cycleHz:+cycleHz.toFixed(3),
   cycleEnergy:+clamp((rpm/REFERENCE_RPM),0,8).toFixed(3),
   exhaustGain:+exhaustGain.toFixed(4),
   cutoffHz:+cutoffHz.toFixed(1),filterQ:+(diesel?1.5:twoStroke?1.2:.9).toFixed(2),
-  drive:+(diesel?2.4:twoStroke?1.8:rotary?1.5:1.3).toFixed(2),
+  drive:+((diesel?2.4:twoStroke?1.8:rotary?1.5:1.3)*tuning.drive).toFixed(2),
   rumbleGain:+fireRumble.toFixed(4),
   // Diesel combustion rattle: low-mid band noise gated by load.
-  dieselClatterGain:+(diesel&&combustion?clamp(.1+.3*load,0,.42):0).toFixed(4),
+  dieselClatterGain:+(diesel&&combustion?clamp((.1+.3*load)*tuning.mechScale,0,.6):0).toFixed(4),
   dieselClatterHz:+(86+n*6).toFixed(1),
   // Two-stroke expansion-chamber ring: a narrow resonant peak at 2× firing.
-  twoStrokeGain:+(twoStroke&&combustion?clamp(.16+.24*load,0,.4):0).toFixed(4),
+  twoStrokeGain:+(twoStroke&&combustion?clamp((.16+.24*load)*tuning.mechScale,0,.6):0).toFixed(4),
   twoStrokeHz:+clamp(firingHz*2,0,6000).toFixed(1),
-  rotaryGain:+(rotary&&combustion?clamp(.14+.22*load,0,.36):0).toFixed(4),
+  rotaryGain:+(rotary&&combustion?clamp((.14+.22*load)*tuning.mechScale,0,.55):0).toFixed(4),
   rotaryHz:+clamp(firingHz*3,0,7000).toFixed(1),
   // Knock: high-frequency ping band above a risk threshold.
   knockGain:+knockGain.toFixed(4),knockHz:+clamp(2600+firingHz*1.5,2200,6400).toFixed(1),
   // Rev-limiter / overrun fuel-cut pops.
-  popRateHz:+(fuelCut&&rpm>2200?clamp((rpm-2000)/900,0,9):0).toFixed(2),
-  popGain:+(fuelCut&&combustion?clamp(.12+.3*load,0,.5):0).toFixed(3),
+  popRateHz:+(fuelCut&&rpm>2200?clamp((rpm-2000)/900,0,9)*tuning.popRateScale:0).toFixed(2),
+  popGain:+(fuelCut&&combustion?clamp((.12+.3*load)*tuning.popScale,0,.8):0).toFixed(3),
   // Turbo whistle follows turbine speed; boost sets its level.
   turboWhistleHz:+turboWhistleHz.toFixed(1),
-  turboWhistleGain:+(running?clamp(boost*.05*(.35+.65*load),0,.11):0).toFixed(4),
+  turboWhistleGain:+(running?clamp(boost*.05*(.35+.65*load)*tuning.mechScale,0,.11*Math.max(1,tuning.mechScale)):0).toFixed(4),
   // Hybrid inverter whine: motor electrical frequency × pole pairs.
   motorWhineHz:+motorWhineHz.toFixed(1),
-  motorWhineGain:+(clamp(motorPower/70,0,1)*.085).toFixed(4),
+  motorWhineGain:+(clamp(motorPower/70,0,1)*.085*tuning.mechScale).toFixed(4),
+  // v3.5 exhaust tuning state exported for the player and UI.
+  exhaustPreset:tuning.preset,popIntensity:tuning.popIntensity,balance:tuning.balance,exhaustScale:tuning.exhaustScale,mechScale:tuning.mechScale,popScale:tuning.popScale,tuningDrive:tuning.drive,noiseGain:+(running?clamp((.02+.11*load+Math.min(.06,rpm/150000))*tuning.mechScale,0,.5):0).toFixed(4),
   // Master level suggestion (before the user volume slider).
   intensity:+clamp(.45+.55*Math.sqrt(load),0,1)*(running?1:.55).toFixed(3),
  };

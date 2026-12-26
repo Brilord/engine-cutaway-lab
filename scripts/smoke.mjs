@@ -27,7 +27,7 @@ async function verifyPicker(p,label){
  await picker(p).getByRole('button',{name:'V / W',exact:true}).click();
  assert.ok(await p.locator('.enginePickerCard').count()<31);
  await p.getByLabel('Search engines and vehicles').fill('Chiron');assert.equal(await p.locator('.showroomCard').count(),1);assert.equal(await p.locator('.enginePickerCard').count(),0);
- await p.getByLabel('Search engines and vehicles').fill('not an engine');await picker(p).getByText('No matching powertrains').waitFor();await picker(p).getByRole('button',{name:'Show all 36'}).click();assert.equal(await p.locator('.enginePickerCard').count(),31);
+ await p.getByLabel('Search engines and vehicles').fill('not an engine');await picker(p).getByText('No matching powertrains').waitFor();await picker(p).getByRole('button',{name:'Show all 38'}).click();assert.equal(await p.locator('.enginePickerCard').count(),31);
  await p.getByLabel('Search engines and vehicles').fill('V8');assert.ok(await p.locator('.enginePickerCard').count()>=2);
  await p.getByLabel('Clear search').click();assert.equal(await p.locator('.enginePickerCard').count(),31);
  await picker(p).getByRole('button',{name:'Close engine picker'}).click();
@@ -47,7 +47,7 @@ async function assertCockpitFits(page,label,expected=14,minWidth=0){
  for(const b of result.buttons)assert.ok(b.width>=minWidth&&b.height>=38&&b.left>=result.bar.left-1&&b.right<=result.bar.right+1&&b.bottom<=result.bar.bottom+1,label+' clipped '+JSON.stringify(b));
 }
 async function open(page,target=url){await page.goto(target,{waitUntil:'load'});await page.locator('.workbench').waitFor({state:'visible',timeout:20000});await page.waitForFunction(()=>[...document.querySelectorAll('.analogFace')].length===2&&[...document.querySelectorAll('.analogFace')].every(x=>x.complete&&x.naturalWidth>0));}
-async function showroomImages(p){await openPicker(p);await picker(p).getByRole('button',{name:/^Vehicles/}).click();assert.equal(await p.locator('.showroomCard').count(),5);await p.waitForFunction(()=>[...document.querySelectorAll('.showroomCard img')].every(x=>x.complete&&x.naturalWidth>0));await p.getByRole('button',{name:'Close engine picker'}).click();}
+async function showroomImages(p){await openPicker(p);await picker(p).getByRole('button',{name:/^Vehicles/}).click();assert.equal(await p.locator('.showroomCard').count(),7);await p.waitForFunction(()=>[...document.querySelectorAll('.showroomCard img')].every(x=>x.complete&&x.naturalWidth>0));await p.getByRole('button',{name:'Close engine picker'}).click();}
 async function hold(p,selector,ms){const b=p.locator(selector);await b.waitFor();const r=await b.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(ms);await p.mouse.up();}
 async function simpleDefaults(page,label){
  assert.equal(await page.locator('.workbench').getAttribute('data-mode'),'simple',label+' starts in Simple mode');
@@ -72,6 +72,15 @@ async function simpleDefaults(page,label){
  assert.equal(await page.locator('.soundToggle:visible').getAttribute('aria-pressed'),'true',label+' sound turns on');
  await page.locator('.soundToggle:visible').click();
  assert.equal(await page.locator('.soundToggle:visible').getAttribute('aria-pressed'),'false',label+' sound turns off');
+ await page.locator('.compareButton:visible').click();
+ const cmp=page.locator('.compareDialog[open]');await cmp.waitFor();
+ await page.waitForFunction(()=>document.querySelectorAll('.compareTable tbody tr').length===5);
+ await cmp.locator('select').nth(1).selectOption('vehicle:gt3-992');
+ await page.waitForFunction(()=>document.querySelector('.compareNames')?.textContent.includes('911 GT3'));
+ assert.ok((await cmp.locator('.compareTable').textContent()).includes('0–100 km/h'),label+' compare acceleration row');
+ assert.ok(await cmp.locator('.compareChart svg polyline').count()>=4,label+' compare chart curves');
+ const cmpBox=await cmp.boundingBox();assert.ok(cmpBox.x>=-1&&cmpBox.x+cmpBox.width<=page.viewportSize().width+1&&cmpBox.y>=-1&&cmpBox.y+cmpBox.height<=page.viewportSize().height+1,label+' compare dialog fits '+JSON.stringify(cmpBox));
+ await cmp.getByRole('button',{name:'Close comparison',exact:true}).click();await page.locator('.compareDialog[open]').waitFor({state:'detached'});
  await toggleMode(page);
  await page.locator('.workbench[data-mode="pro"]').waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem('engine-lab-ui-mode')),'pro',label+' Pro mode persisted');
@@ -85,7 +94,7 @@ try{
  assert.ok(await p.locator('.workspacePanel .term').count()>0,'pro panels include plain-language terms');
  await verifyPicker(p,'desktop');await p.keyboard.press('e');await picker(p).waitFor();await p.keyboard.press('Escape');await picker(p).waitFor({state:'hidden'});await showroomImages(p);await selectVehicle(p,'Hyundai Elantra N');assert.equal(await p.getByTestId('gear-count').textContent(),'8');
  await panel(p).getByLabel('Road surface',{exact:true}).selectOption('wet');await panel(p).getByLabel('Road surface',{exact:true}).selectOption('dry');
- await p.getByRole('button',{name:'Workspace settings',exact:true}).click();await p.getByLabel('Rendering quality').selectOption('eco');await p.getByLabel('Rendering quality').selectOption('high');await p.getByLabel('Rendering quality').selectOption('adaptive');await p.getByRole('button',{name:'Close workspace settings'}).click();
+ await p.getByRole('button',{name:'Workspace settings',exact:true}).click();await p.locator('.settingsDialog').getByRole('button',{name:'Track',exact:true}).click();assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-tuning'))).preset,'track','exhaust preset saved');await p.locator('.settingsDialog').getByLabel('Pop & bang intensity').fill('0.8');assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-tuning'))).popIntensity,.8,'pop intensity saved');await p.locator('.settingsDialog').getByRole('button',{name:'Stock',exact:true}).click();await p.locator('.settingsDialog').getByLabel('Pop & bang intensity').fill('0.35');await p.getByLabel('Rendering quality').selectOption('eco');await p.getByLabel('Rendering quality').selectOption('high');await p.getByLabel('Rendering quality').selectOption('adaptive');await p.getByRole('button',{name:'Close workspace settings'}).click();
  const divider=p.getByRole('separator',{name:'Resize inspector'});const old=Number(await divider.getAttribute('aria-valuenow'));await divider.focus();await p.keyboard.press('ArrowLeft');assert.equal(Number(await divider.getAttribute('aria-valuenow')),old+10);
  await p.getByRole('button',{name:'Start engine',exact:true}).click();await p.waitForTimeout(600);await hold(p,'.cockpitBar .acceleratorPedal',1200);assert.ok(Number((await p.getByTestId('analog-rpm').textContent()).replaceAll(',',''))>0);
  await p.locator('.statusBadge').first().click();await p.locator('.badgePop').waitFor();assert.ok((await p.locator('.badgePop').textContent()).length>12);await p.locator('.badgePop button').click();await p.locator('.badgePop').waitFor({state:'detached'});
@@ -107,7 +116,8 @@ try{
   assert.equal(await page.locator('.workbench').getAttribute('data-mode'),'simple');
   assert.equal(await page.locator('.statusBadge').count(),5);
   await page.locator('.quickGuide button').click();await page.locator('.quickGuide').waitFor({state:'detached'});
-  await assertCockpitFits(page,label+' simple',12,38);
+  await assertCockpitFits(page,label+' simple',13,38);
+  await page.locator('.mobileModeButtons .compareButton').click();const mcmp=page.locator('.compareDialog[open]');await mcmp.waitFor();await page.waitForFunction(()=>document.querySelectorAll('.compareTable tbody tr').length===5,null,{timeout:8000});const mb=await mcmp.boundingBox();assert.ok(mb.x>=-1&&mb.x+mb.width<=page.viewportSize().width+1&&mb.y>=-1&&mb.y+mb.height<=page.viewportSize().height+1,label+' compare dialog fits '+JSON.stringify(mb));await mcmp.getByRole('button',{name:'Close comparison',exact:true}).click();await page.locator('.compareDialog[open]').waitFor({state:'detached'});
   await toggleMode(page);await page.locator('.workbench[data-mode="pro"]').waitFor();
   await assertHeaderFits(page,label+' pro');
   await assertCockpitFits(page,label+' pro',14);
@@ -115,10 +125,10 @@ try{
   await mode(page,'Engineering').click();await assertCockpitFits(page,label+' expanded');await mode(page,'Drive').click();await assertCockpitFits(page,label+' drive');
   if(label==='Android portrait'){await showroomImages(page);await selectVehicle(page,'BMW M340i xDrive');await page.locator('.mobileModeButtons').getByRole('button',{name:'Start',exact:true}).click();await hold(page,'.cockpitBar .acceleratorPedal',600);await hold(page,'.cockpitBar .brakePedal',300);await page.locator('.mobileModeButtons').getByRole('button',{name:'Stop',exact:true}).click();for(const name of ['Engineering','Dyno','Testing','Systems']){await mode(page,name).click();await panel(page).waitFor();await assertCockpitFits(page,label+' '+name);}await page.getByRole('button',{name:'Expand 3D view'}).click();await assertCockpitFits(page,label+' re-collapsed');
    await page.locator('.langToggle:visible').click();assert.ok((await page.locator('.cockpitPedals .brakePedal').textContent()).includes('브레이크'),label+' Korean pedal label');assert.ok((await page.locator('.statusBadges').textContent()).includes('온도'),label+' Korean badge label');await assertCockpitFits(page,label+' pro ko',14);
-   await page.locator('.modeToggle:visible').click();await page.locator('.workbench[data-mode="simple"]').waitFor();await assertCockpitFits(page,label+' simple ko',12,38);assert.ok((await page.locator('.mobileModeButtons').textContent()).includes('전문가 보기'),label+' Korean simple quick buttons');
+   await page.locator('.modeToggle:visible').click();await page.locator('.workbench[data-mode="simple"]').waitFor();await assertCockpitFits(page,label+' simple ko',13,38);assert.ok((await page.locator('.mobileModeButtons').textContent()).includes('전문가 보기'),label+' Korean simple quick buttons');
   }
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS '+label);
  }
  const offline=await browser.newContext({offline:true,viewport:{width:1280,height:800},serviceWorkers:'block'}),file=await offline.newPage(),offlineErrors=[];file.on('pageerror',e=>offlineErrors.push(e.message));
- const path=resolve('dist/downloads/Engine-Lab-Full.html');assert.ok(readFileSync(path,'utf8').includes('V3.4'));await open(file,pathToFileURL(path).href);await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();assert.deepEqual(offlineErrors,[]);await offline.close();console.log('PASS offline standalone: embedded gauge and showroom assets, ignition, cooling');
+ const path=resolve('dist/downloads/Engine-Lab-Full.html');assert.ok(readFileSync(path,'utf8').includes('V3.5'));await open(file,pathToFileURL(path).href);await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();assert.deepEqual(offlineErrors,[]);await offline.close();console.log('PASS offline standalone: embedded gauge and showroom assets, ignition, cooling');
 }finally{await browser?.close();server.kill();}

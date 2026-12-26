@@ -1,9 +1,22 @@
-// Pure UI preferences, simple/plain-language translations and status badges (v3.4.0).
+// Pure UI preferences, simple/plain-language translations and status badges (v3.4.0–v3.5.0).
 // No DOM and no React: every function is importable in Node unit tests.
+import {EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning} from './audioModel.js';
 
 export const LANGS=['en','ko'];
 export const VIEW_MODES=['simple','pro'];
 export const STORAGE_KEYS={mode:'engine-lab-ui-mode',lang:'engine-lab-ui-lang',tips:'engine-lab-ui-tips'};
+export const EXHAUST_STORAGE_KEY='engine-lab-exhaust-tuning';
+// Exhaust tuning preferences (v3.5.0): preset + pop & bang intensity + exhaust/mechanical balance.
+export function readExhaustTuning(storage){
+ let raw=null;try{raw=JSON.parse(storage?.getItem(EXHAUST_STORAGE_KEY)||'null');}catch{}
+ const preset=raw&&EXHAUST_PRESETS[raw.preset]?raw.preset:EXHAUST_TUNING_DEFAULTS.preset;
+ const popIntensity=Number.isFinite(raw?.popIntensity)?Math.max(0,Math.min(1,raw.popIntensity)):EXHAUST_TUNING_DEFAULTS.popIntensity;
+ const balance=Number.isFinite(raw?.balance)?Math.max(0,Math.min(1,raw.balance)):EXHAUST_TUNING_DEFAULTS.balance;
+ return {preset,popIntensity,balance};
+}
+export function writeExhaustTuning(storage,value){
+ try{const t=exhaustTuning(value||{});storage?.setItem(EXHAUST_STORAGE_KEY,JSON.stringify({preset:t.preset,popIntensity:t.popIntensity,balance:t.balance}));}catch{}
+}
 
 export const normalizeMode=value=>value==='pro'?'pro':'simple';
 export const normalizeLang=value=>LANGS.includes(value)?value:'en';
@@ -49,7 +62,7 @@ export function termInfo(lang,key){
 
 export const STRINGS={
  en:{
-  'app.subtitle':'V3.4 · Mechanical simulation',
+  'app.subtitle':'V3.5 · Mechanical simulation',
   'header.switch':'Switch engine','header.settings':'Workspace settings','header.install':'Install or download app','header.installShort':'Install',
   'header.sound':'Engine sound','header.sound.on':'Sound on','header.sound.off':'Sound off','header.sound.ariaOn':'Turn engine sound off','header.sound.ariaOff':'Turn engine sound on',
   'header.lang.short':'한','header.lang.aria':'Switch language to Korean',
@@ -136,10 +149,19 @@ export const STRINGS={
   'vehicle.config':'Vehicle configuration','vehicle.generic':'Generic engine lab','vehicle.spec':'VEHICLE SPECIFICATION','vehicle.runTests':'Run performance tests','vehicle.sources':'Specifications & model assumptions',
   'trans.title':'TRANSMISSION','trans.gears':'GEARS','trans.gear':'GEAR','trans.ratio':'RATIO','trans.total':'TOTAL',
   'inspector.selected':'Selected component','inspector.note':'Tap a visible mechanical part in the 3D view, or select a component here. Values are model estimates.',
+  'compare.button':'Compare','compare.title':'Compare two powertrains','compare.sub':'Power, torque, acceleration and fuel economy side by side',
+  'compare.a':'A · current','compare.b':'B · compare with','compare.swap':'Swap A and B','compare.close':'Close comparison','compare.power':'Power','compare.torque':'Torque',
+  'compare.peakPower':'Peak power','compare.peakTorque':'Peak torque','compare.accel':'Acceleration','compare.fuel':'75 mph economy','compare.topSpeed':'Top speed (model)',
+  'compare.noRoad':'No road model (engine bench)','compare.delta':'Difference (B − A)','compare.calculating':'Calculating…','compare.rpm':'Engine RPM',
+  'compare.aCurve':'A power','compare.aTorque':'A torque','compare.bCurve':'B power','compare.bTorque':'B torque',
+  'compare.note':'Curves are warm steady-state sweeps; acceleration and cruise are live solver runs, not measured dyno data. Generic engines have no vehicle or fuel-economy model.',
+  'sound.title':'Exhaust sound','sound.preset.stock':'Stock','sound.preset.sport':'Sport','sound.preset.track':'Track',
+  'sound.pop':'Pop & bang intensity','sound.balance':'Exhaust ↔ mechanical balance','sound.balanceLeft':'Induction & motor','sound.balanceRight':'Exhaust',
+  'sound.tuningNote':'Presets reshape the synthesised exhaust note (brightness, loudness and pop/bang map). No recordings are used.',
   'common.resetTotals':'Reset totals',
  },
  ko:{
-  'app.subtitle':'V3.4 · 엔진 시뮬레이션',
+  'app.subtitle':'V3.5 · 엔진 시뮬레이션',
   'header.switch':'엔진 바꾸기','header.settings':'화면 설정','header.install':'앱 설치·다운로드','header.installShort':'설치',
   'header.sound':'엔진 소리','header.sound.on':'소리 켜짐','header.sound.off':'소리 꺼짐','header.sound.ariaOn':'엔진 소리 끄기','header.sound.ariaOff':'엔진 소리 켜기',
   'header.lang.short':'EN','header.lang.aria':'Switch language to English',
@@ -226,6 +248,15 @@ export const STRINGS={
   'vehicle.config':'차량 설정','vehicle.generic':'일반 엔진 랩','vehicle.spec':'차량 제원','vehicle.runTests':'성능 테스트 실행','vehicle.sources':'제원·모델 가정',
   'trans.title':'변속기','trans.gears':'단수','trans.gear':'단','trans.ratio':'변속비','trans.total':'총 감속비',
   'inspector.selected':'선택한 부품','inspector.note':'3D 화면의 부품을 탭하거나 여기서 부품을 골라요. 값은 모델 추정치예요.',
+  'compare.button':'비교','compare.title':'두 파워트레인 비교','compare.sub':'출력·토크·가속·연비를 나란히 비교해요',
+  'compare.a':'A · 현재','compare.b':'B · 비교 대상','compare.swap':'A·B 바꾸기','compare.close':'비교 닫기','compare.power':'출력','compare.torque':'토크',
+  'compare.peakPower':'최고 출력','compare.peakTorque':'최고 토크','compare.accel':'가속','compare.fuel':'75 mph 연비','compare.topSpeed':'최고 속도 (모델)',
+  'compare.noRoad':'도로 모델 없음 (엔진 벤치)','compare.delta':'차이 (B − A)','compare.calculating':'계산 중…','compare.rpm':'엔진 RPM',
+  'compare.aCurve':'A 출력','compare.aTorque':'A 토크','compare.bCurve':'B 출력','compare.bTorque':'B 토크',
+  'compare.note':'곡선은 따뜻한 정속 스윕이고, 가속·연비는 실제 솔버를 돌린 값이에요. 실측 다이나모 데이터가 아니며, 일반 엔진은 차량·연비 모델이 없어요.',
+  'sound.title':'배기음','sound.preset.stock':'순정','sound.preset.sport':'스포츠','sound.preset.track':'트랙',
+  'sound.pop':'팝앤뱅 강도','sound.balance':'배기음 ↔ 기계음 균형','sound.balanceLeft':'흡기·모터','sound.balanceRight':'배기',
+  'sound.tuningNote':'프리셋이 합성 배기음의 밝기·음량·팝앤뱅 정도를 바꿔요. 녹음 파일은 쓰지 않아요.',
   'common.resetTotals':'누적 초기화',
  }
 };

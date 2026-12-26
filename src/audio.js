@@ -31,7 +31,8 @@ export class EngineAudio {
   this.drive=ctx.createWaveShaper();this.drive.curve=this.makeDriveCurve();this.drive.oversample='2x';
   this.limiter=ctx.createDynamicsCompressor();this.limiter.threshold.value=-16;this.limiter.knee.value=10;this.limiter.ratio.value=12;this.limiter.attack.value=.003;this.limiter.release.value=.12;
   this.master=ctx.createGain();this.master.gain.value=0;
-  this.mix.connect(this.drive).connect(this.limiter).connect(this.master).connect(ctx.destination);
+  this.driveIn=ctx.createGain();this.driveIn.gain.value=1;
+  this.mix.connect(this.driveIn).connect(this.drive).connect(this.limiter).connect(this.master).connect(ctx.destination);
   // Exhaust banks (up to two exhaust manifolds, panned left/right).
   this.exhaustFilter=ctx.createBiquadFilter();this.exhaustFilter.type='lowpass';this.exhaustFilter.frequency.value=900;this.exhaustFilter.Q.value=.9;
   this.exhaustBus=ctx.createGain();this.exhaustBus.gain.value=1;
@@ -95,7 +96,8 @@ export class EngineAudio {
   smooth(this.rumbleOsc.frequency,Math.max(1,p.cycleHz),ctx,.05);
   smooth(this.rumbleGain.gain,p.rumbleGain*.5,ctx,.06);
   smooth(this.noiseFilter.frequency,140+p.rpm*.045+p.load*260,ctx,.08);
-  smooth(this.noiseGain.gain,p.combustion&&p.running?(.02+p.load*.11+Math.min(.06,p.rpm/150000)):0,ctx,.08);
+  smooth(this.noiseGain.gain,p.combustion&&p.running?p.noiseGain:0,ctx,.08);
+  smooth(this.driveIn.gain,p.tuningDrive??1,ctx,.1);
   smooth(this.clatterFilter.frequency,p.dieselClatterHz+p.rpm*.02,ctx,.08);
   smooth(this.clatterSrc.playbackRate,Math.max(.5,Math.min(3.4,p.rpm/1200+1)),ctx,.2);
   smooth(this.clatterGain.gain,p.dieselClatterGain,ctx,.05);
@@ -115,7 +117,7 @@ export class EngineAudio {
   // Blow-off / wastegate flutter when the throttle closes under boost.
   const prev=this.lastState;
   const ev=prev?blowOffEvent(prev,{throttle:state.throttle??0,boost:state.boost??0,fuelCut:!!state.fuelCut}):{trigger:false};
-  if(ev.trigger&&now-this.lastBlow>.35){this.lastBlow=now;this.emitBurst(ev.intensity,ev.duration,1500,.24);}
+  if(ev.trigger&&now-this.lastBlow>.35){this.lastBlow=now;this.emitBurst(ev.intensity*Math.min(1.6,.6+.4*(p.popScale??1)),ev.duration,1500,.24);}
   this.lastState={throttle:state.throttle??0,boost:state.boost??0,fuelCut:!!state.fuelCut};
  }
  schedulePop(){

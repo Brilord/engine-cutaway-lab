@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ENGINES} from '../src/engine.js';
-import {firingFrequency,cycleFrequency,eventsPerRevolution,firingSchedule,bankPattern,toneProfile,exhaustSamples,exhaustHarmonics,harmonicSpectrum,audioParams,blowOffEvent,masterGain,MAX_HARMONICS,cycleDegrees} from '../src/audioModel.js';
+import {firingFrequency,cycleFrequency,eventsPerRevolution,firingSchedule,bankPattern,toneProfile,exhaustSamples,exhaustHarmonics,harmonicSpectrum,audioParams,blowOffEvent,masterGain,MAX_HARMONICS,cycleDegrees,EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning} from '../src/audioModel.js';
 const E=id=>ENGINES.find(e=>e.id===id);
 const finiteTree=o=>Object.values(o).every(v=>typeof v==='number'?Number.isFinite(v):v===null||typeof v!=='object'||finiteTree(v));
 test('firing frequency follows stroke architecture: 4-stroke n/120, 2-stroke n/60, rotary per eccentric rev',()=>{
@@ -113,4 +113,49 @@ test('sanitised telemetry stays finite and bounded; master gain never exceeds th
  for(const v of [0,.25,.55,1,2,-1,NaN]){const g=masterGain(v);assert.ok(Number.isFinite(g)&&g>=0&&g<=.5);}
  assert.ok(masterGain(1)>masterGain(.55)&&masterGain(.55)>masterGain(0));
  assert.ok(masterGain(1,.4)<masterGain(1,1));
+});
+
+test('v3.5 exhaust presets are ordered Stock < Sport < Track for loudness, brightness and pop maps',()=>{
+ assert.deepEqual(Object.keys(EXHAUST_PRESETS),['stock','sport','track']);
+ const stock=exhaustTuning({preset:'stock'}),sport=exhaustTuning({preset:'sport'}),track=exhaustTuning({preset:'track'});
+ assert.ok(stock.exhaustScale<sport.exhaustScale&&sport.exhaustScale<track.exhaustScale);
+ assert.ok(stock.cutoffScale<sport.cutoffScale&&sport.cutoffScale<track.cutoffScale);
+ assert.ok(stock.drive<sport.drive&&sport.drive<track.drive);
+ assert.ok(stock.popScale<sport.popScale&&sport.popScale<track.popScale);
+ assert.ok(stock.popRateScale<sport.popRateScale&&sport.popRateScale<track.popRateScale);
+ assert.equal(EXHAUST_TUNING_DEFAULTS.preset,'stock');
+ const def=exhaustTuning({});
+ assert.equal(def.exhaustScale,1);assert.equal(def.mechScale,1);assert.equal(def.cutoffScale,1);assert.ok(Math.abs(def.drive-1)<1e-9);
+});
+
+test('v3.5 pop & bang intensity scales pop gain and rate from silent to maximum',()=>{
+ const off=audioParams({engine:E('v8c'),rpm:6000,throttle:1,fuelCut:true,exhaustPreset:'track',popIntensity:0});
+ assert.equal(off.popGain,0);assert.equal(off.popRateHz,0);
+ const half=audioParams({engine:E('v8c'),rpm:6000,throttle:1,fuelCut:true,exhaustPreset:'sport',popIntensity:.5});
+ const full=audioParams({engine:E('v8c'),rpm:6000,throttle:1,fuelCut:true,exhaustPreset:'sport',popIntensity:1});
+ assert.ok(half.popGain>0&&full.popGain>half.popGain);
+ assert.ok(half.popRateHz>0&&full.popRateHz>half.popRateHz);
+ assert.ok(full.popGain<=.8&&full.popRateHz<=9.5);
+});
+
+test('v3.5 exhaust/mechanical balance trades exhaust layers against induction and motor layers',()=>{
+ const exhaustHeavy=audioParams({engine:E('hybrid_diesel'),rpm:3500,throttle:1,boost:1.2,turboShaftRPM:90000,motorKW:30,motorRPM:6000,exhaustPreset:'sport',balance:1});
+ const mechHeavy=audioParams({engine:E('hybrid_diesel'),rpm:3500,throttle:1,boost:1.2,turboShaftRPM:90000,motorKW:30,motorRPM:6000,exhaustPreset:'sport',balance:0});
+ assert.ok(exhaustHeavy.exhaustGain>mechHeavy.exhaustGain);
+ assert.ok(exhaustHeavy.noiseGain<mechHeavy.noiseGain);
+ assert.ok(exhaustHeavy.turboWhistleGain<mechHeavy.turboWhistleGain);
+ assert.ok(exhaustHeavy.motorWhineGain<mechHeavy.motorWhineGain);
+ assert.ok(exhaustHeavy.cutoffHz>mechHeavy.cutoffHz);
+ assert.ok(exhaustHeavy.dieselClatterGain<mechHeavy.dieselClatterGain);
+});
+
+test('v3.5 exhaust tuning sanitises unknown presets and non-finite input for every engine',()=>{
+ const bad=exhaustTuning({preset:'nuclear',popIntensity:NaN,balance:99});
+ assert.equal(bad.preset,'stock');assert.equal(bad.popIntensity,EXHAUST_TUNING_DEFAULTS.popIntensity);assert.equal(bad.balance,1);
+ assert.ok(finiteTree(bad));
+ for(const preset of ['stock','sport','track'])for(const engine of ENGINES){
+  const p=audioParams({engine,rpm:5000,throttle:1,fuelCut:true,manifoldBar:1.4,boost:1,knock:.7,turboShaftRPM:90000,motorKW:30,motorRPM:5000,exhaustPreset:preset,popIntensity:1,balance:.8});
+  assert.ok(finiteTree(p),preset+' '+engine.id);
+  assert.ok(p.exhaustGain<=1.6&&p.popGain<=.8&&p.cutoffHz<=11000&&p.turboWhistleGain<=.18&&p.motorWhineGain<=.14&&p.rumbleGain<=.55);
+ }
 });

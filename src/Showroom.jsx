@@ -10,7 +10,7 @@ import mustang from './assets/showroom/mustang-gt.webp';
 import chiron from './assets/showroom/chiron.webp';
 import prius from './assets/showroom/prius-le.webp';
 const PHOTOS={'elantra-n':elantra,'m340i':bmw,'mustang-gt':mustang,chiron,'prius-le':prius};
-const vehicleDetails={'elantra-n':'2025 · 8-speed DCT','m340i':'2025 · 8-speed automatic','mustang-gt':'2024 · Convertible 10AT','chiron':'Standard · 7-speed DCT','prius-le':'2024 · FWD power split'};
+const vehicleDetails={'elantra-n':'2025 · 8-speed DCT','m340i':'2025 · 8-speed automatic','mustang-gt':'2024 · Convertible 10AT','chiron':'Standard · 7-speed DCT','prius-le':'2024 · FWD power split','gt3-992':'2022 · 7-speed PDK','g70-33t':'2022 · 8-speed automatic'};
 const families=['All','Inline / single','V / W','Boxer','Hybrid','Rotary','Two-stroke','Heavy duty','Radial'];
 const readRecent=()=>{try{return recentPowertrainKeys(JSON.parse(localStorage.getItem('engine-lab-recent-powertrains')||'[]'));}catch{return [];}};
 const totalEngines=CATALOG.filter(x=>x.kind==='engines').length,totalVehicles=CATALOG.length-totalEngines;
@@ -24,7 +24,7 @@ function EngineCard({item,active,onChoose}){
 function VehicleCard({item,active,onChoose}){
  const p=item.vehicle;const {t}=useUi();
  return <button className={'showroomCard '+(active?'selected':'')} onClick={()=>onChoose(item)} aria-pressed={active} aria-label={t('picker.selectVehicle',{name:item.name})}>
-  <img src={PHOTOS[p.id]} alt={'Illustrative studio rendering of '+item.name} draggable="false"/>{active&&<span className="selectedVehicleTag">{t('picker.active')}</span>}
+  {PHOTOS[p.id]?<img src={PHOTOS[p.id]} alt={'Illustrative studio rendering of '+item.name} draggable="false"/>:<span className="showroomPlaceholder"><Icon name="car"/></span>}{active&&<span className="selectedVehicleTag">{t('picker.active')}</span>}
   <div className="carDetails"><strong>{item.name}</strong><p>{vehicleDetails[p.id]} · {item.spec.liters.toFixed(1)} L</p><div className="carFacts"><span>Rated {p.powerSplit?'system':'ICE'}<b>{Math.round((p.powerSplit?.systemKW??p.peakKW)/HP_KW)} hp</b></span><span>Base mass<b>{Math.round(p.mass).toLocaleString()} kg</b></span><span>Drivetrain<b>{p.layout}</b></span><span>{p.topSpeedProxy?'Assumed limit':'Speed limit'}<b>{p.topKmh.toFixed(0)} km/h</b></span></div></div>
  </button>;
 }

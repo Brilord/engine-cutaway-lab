@@ -24,7 +24,7 @@ const engineSearch=e=>{
   f==='Boxer'?'flat '+n+' boxer '+n+' flat'+n:'',
   e.rotary?'wankel rotary '+n+' rotor':'',e.hybrid?'hybrid electric series':'' ].join(' ');
 };
-const VEHICLE_LABELS={'elantra-n':'Hyundai Elantra N','m340i':'BMW M340i xDrive','mustang-gt':'Ford Mustang GT',chiron:'Bugatti Chiron','prius-le':'Toyota Prius LE'};
+const VEHICLE_LABELS={'elantra-n':'Hyundai Elantra N','m340i':'BMW M340i xDrive','mustang-gt':'Ford Mustang GT',chiron:'Bugatti Chiron','prius-le':'Toyota Prius LE','gt3-992':'Porsche 911 GT3','g70-33t':'Genesis G70 3.3T'};
 export const CATALOG=[
  ...ENGINES.map(e=>({key:'engine:'+e.id,id:e.id,kind:'engines',name:engineTitle(e),shortName:e.name,engine:e,family:engineFamily(e),spec:getSpec(e),search:engineSearch(e)})),
  ...VEHICLE_PROFILES.map(p=>{const e=ENGINES.find(x=>x.id===p.engineId),spec=getSpec({...e,customSpec:p.dimensions,vehicleProfile:p});return {key:'vehicle:'+p.id,id:p.id,kind:'vehicles',name:VEHICLE_LABELS[p.id]||p.name,shortName:VEHICLE_LABELS[p.id]||p.name,vehicle:p,spec,search:[p.name,VEHICLE_LABELS[p.id],p.id,p.layout,spec.fuel,engineSearch(e),spec.liters.toFixed(1)+' L'].join(' ')};})

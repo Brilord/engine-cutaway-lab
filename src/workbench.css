@@ -293,3 +293,42 @@ body{background:#090d10}
 @media(min-width:901px){
  .quickGuide ul{grid-template-columns:1fr}
 }
+/* V3.5: placeholder art for added stock vehicles without a studio render */
+.showroomPlaceholder{display:grid;place-items:center;width:100%;aspect-ratio:1.65;background:linear-gradient(145deg,#1b2b33,#0d1519);color:#7fb4a3}
+.showroomPlaceholder svg{width:42px;height:42px}
+/* V3.5: comparison dialog, compare quick button and exhaust tuning controls */
+.workbench .compareButton{background:#1f2d3a;border-color:#4b667f;color:#cfe6f7}
+.exhaustTuning{margin:12px 0 4px;padding:10px;border:1px solid #34454e;border-radius:9px;background:#10181d}
+.exhaustTuning .panelTitle{margin-bottom:8px}
+.exhaustTuning .consoleButtons{margin:4px 0 6px}
+.balanceEnds{display:flex;justify-content:space-between;font-size:9px;color:#93a7ae;margin-top:-2px}
+.compareDialog{width:min(760px,calc(100vw - 24px))}
+.compareDialog .dialogHead{margin-bottom:10px}
+.comparePickers{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:end}
+.comparePickers .label{margin:4px 0;flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+.comparePickers select{min-height:42px;font-size:12px}
+.workbench .compareSwap{height:42px;min-height:42px;width:42px;padding:0;font-size:18px}
+.compareChart svg{display:block;width:100%;height:auto;background:#0f161b;border:1px solid #2b3a42;border-radius:8px;margin-top:4px}
+.compareChart .torqueKey{color:#9ad9e8}
+.compareNames{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:#c9d8dc;margin:8px 0 4px}
+.compareNames span{display:flex;align-items:center;gap:5px;min-width:0}
+.compareNames i{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.dotA{background:#f0b386}.dotB{background:#7fd7c0}
+.compareTable{width:100%;border-collapse:collapse;font-size:11px;margin:6px 0 4px}
+.compareTable th,.compareTable td{padding:6px 5px;border-bottom:1px solid #27343b;text-align:left;vertical-align:top}
+.compareTable thead th{font-size:9px;letter-spacing:.05em;color:#9fb2b8}
+.compareTable tbody th{font-weight:600;color:#a9c0c7;width:22%}
+.compareTable td{color:#e3edee;font-variant-numeric:tabular-nums}
+.compareTable td:last-child{color:#9fe3c9;white-space:nowrap}
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .workbench .compareDialog{padding:12px;width:calc(100vw - 16px);max-height:calc(100dvh - 20px)}
+ .comparePickers{grid-template-columns:1fr auto 1fr;gap:4px}
+ .comparePickers select{font-size:11px;padding:5px 4px;min-height:44px}
+ .compareTable{font-size:10px}
+ .compareTable th,.compareTable td{padding:5px 3px}
+ .workbench .mobileModeButtons.simple{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .workbench[data-mode=simple] .mobileModeButtons.simple .compareButton svg{width:15px;height:15px}
+}
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .workbench .headerToggles .compareButton{display:none}
+}

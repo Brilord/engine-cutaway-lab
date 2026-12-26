@@ -8,7 +8,16 @@ import {ENGINES} from './engine.js';
 // It is still a reduced-order map, not a manufacturer BSFC table.
 export const FRICTION={constant:.55,perPistonSpeed:.045,perPistonSpeed2:.0015}; // bar, Sp in m/s
 export const PUMPING={maxBar:.5}; // wide-open-throttle manifold depression at closed throttle
-export const PART_LOAD_LOSS=.06; // indicated-efficiency loss at zero load (heat loss, spark retard)
+export const PART_LOAD_LOSS=.06; // indicated-efficiency loss at zero load for a 10:1 engine (heat loss, spark retard)
+// v3.5: high-expansion (high compression ratio) engines depend on full expansion for their
+// efficiency; when throttled they lose indicated efficiency faster than a low-CR boosted engine.
+// The penalty scales with compression ratio relative to 10:1 (dimensionless physics trend, no per-car value).
+export const PART_LOAD_LOSS_CR_EXPONENT=3;
+export const partLoadLoss=(profile,load)=>{
+ const cr=clamp(profile?.dimensions?.compression||10,6,16);
+ const crScale=clamp(Math.pow(cr/10,PART_LOAD_LOSS_CR_EXPONENT),.6,4);
+ return PART_LOAD_LOSS*crScale*(1-clamp(load,0,1));
+};
 const LHV=44, FUEL_DENSITY=.745; // MJ/kg and kg/L for the gasoline-class stock models
 const displacementL=profile=>{
  const e=ENGINES.find(x=>x.id===profile.engineId);
@@ -33,7 +42,7 @@ export function stockFuelLph(profile,rpm,shaftKW){
  const bmep=Math.max(0,shaftKW)*1200/(Vd*r),bmepRated=profile.peakKW*1200/(Vd*profile.ratedRPM);
  const load=clamp(bmep/Math.max(1e-6,bmepRated),0,1);
  const pumpingKW=PUMPING.maxBar*(1-load)*Vd*r/1200;
- const etaInd=indicatedEfficiency(profile)*(1-PART_LOAD_LOSS*(1-load));
+ const etaInd=indicatedEfficiency(profile)*(1-partLoadLoss(profile,load));
  const fuelKW=(Math.max(0,shaftKW)+frictionKW+pumpingKW)/Math.max(.15,etaInd);
  // LHV in MJ/kg, density kg/L → L/h = kW * 3.6 / (LHV * density)
  return fuelKW*3.6/(LHV*FUEL_DENSITY);

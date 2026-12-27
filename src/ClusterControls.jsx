@@ -3,6 +3,7 @@ import {Icon} from './EngineControls.jsx';
 import {useUi} from './UiContext.jsx';
 import {CLUSTER_STYLES,CLUSTER_STYLE_META} from './clusterStyles.js';
 import {arcPath,polarPoint} from './clusterStyles.js';
+import {closeOnBackdropClick} from './dialogUtils.js';
 
 // Miniature static previews for the cluster picker: each one uses the same visual
 // language (colours, dial shapes, type) as the live style it represents.
@@ -72,7 +73,7 @@ export function ClusterStyleChip({onOpen}){
 export function ClusterPickerDialog({dialog}){
  const {t,clusterStyle,setClusterStyle}=useUi();
  const pick=id=>{setClusterStyle(id);dialog.current?.close();};
- return <dialog ref={dialog} className="workDialog clusterDialog" aria-label={t('cluster.title')}>
+ return <dialog ref={dialog} className="workDialog clusterDialog" aria-label={t('cluster.title')} onClick={closeOnBackdropClick}>
   <div className="dialogHead"><div><h2>{t('cluster.title')}</h2><p>{t('cluster.sub')}</p></div><button type="button" onClick={()=>dialog.current?.close()} aria-label={t('cluster.close')}>×</button></div>
   <div className="clusterGrid" role="listbox" aria-label={t('cluster.listAria')}>
    {CLUSTER_STYLES.map(meta=>{

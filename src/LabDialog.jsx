@@ -5,6 +5,7 @@ import {ComparePanel} from './CompareDialog.jsx';
 import {DragRacePanel} from './DragRace.jsx';
 import {FaultPanel} from './FaultDiagnostics.jsx';
 import {ComponentInspector} from './ComponentInspector.jsx';
+import {closeOnBackdropClick} from './dialogUtils.js';
 
 export const LAB_TABS=['cutaway','compare','drag','fault'];
 
@@ -36,7 +37,7 @@ function CutawayPanel({lab}){
 
 export function LabDialog({lab,dialog,tab,onTab,session}){
  const {t}=useUi();
- return <dialog ref={dialog} className="workDialog labDialog" aria-label={t('lab.title')}>
+ return <dialog ref={dialog} className="workDialog labDialog" aria-label={t('lab.title')} onClick={closeOnBackdropClick}>
   <div className="dialogHead"><div><h2>{t('lab.title')}</h2><p>{t('lab.sub')}</p></div><button type="button" onClick={()=>dialog.current?.close()} aria-label={t('lab.close')}>×</button></div>
   <div className="dialogTabs labTabs" role="tablist" aria-label={t('lab.tabsAria')}>
    {LAB_TABS.map(id=><button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'selected':''} onClick={()=>onTab(id)}>{t('lab.tab.'+id)}</button>)}

@@ -2,13 +2,14 @@ import React from 'react';
 import {Icon} from './EngineControls.jsx';
 import {useUi} from './UiContext.jsx';
 import {isNativeApp} from './InstallControl.jsx';
+import {closeOnBackdropClick} from './dialogUtils.js';
 
 // v3.7.0: one menu for everything that is not a core control — Pro/Simple mode,
 // quick guide, language, workspace settings and install/download.
 export function MoreDialog({dialog,onSettings,onInstall}){
  const {t,lang,mode,setMode,toggleLang,showTips}=useUi();
  const close=()=>dialog.current?.close();
- return <dialog ref={dialog} className="workDialog moreDialog" aria-label={t('more.title')}>
+ return <dialog ref={dialog} className="workDialog moreDialog" aria-label={t('more.title')} onClick={closeOnBackdropClick}>
   <div className="dialogHead"><div><h2>{t('more.title')}</h2><p>{t('more.sub')}</p></div><button type="button" onClick={close} aria-label={t('more.close')}>×</button></div>
   <div className="moreList">
    <button type="button" className="moreRow modeToggle" onClick={()=>{close();setMode(mode==='simple'?'pro':'simple');}} aria-label={mode==='simple'?t('mode.proAria'):t('mode.simpleAria')}>

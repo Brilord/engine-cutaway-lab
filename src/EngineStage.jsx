@@ -8,6 +8,7 @@ import {StatusBadges,QuickGuide} from './UiWidgets.jsx';
 import {FaultBadge} from './FaultDiagnostics.jsx';
 import {InstrumentCluster} from './InstrumentCluster.jsx';
 import {ClusterStyleChip,ClusterPickerDialog} from './ClusterControls.jsx';
+import {HybridHud} from './HybridHud.jsx';
 const fmt=(n,d=0)=>Number(n||0).toFixed(d);
 export function EngineStage({lab,onInspector,onExpand,collapsed,onFault}){
  const {mount,engine,spec,power,paused,error,rpm,scene,autoRotate,setAutoRotate,focus,rates,output,turbo,tune,speed,crankDegrees,vehicle,selector,bench,heatMap}=lab;
@@ -18,7 +19,7 @@ export function EngineStage({lab,onInspector,onExpand,collapsed,onFault}){
  const openClusterPicker=()=>{lab.releaseThrottle();lab.releaseBrake();clusterDialog.current?.showModal();};
  return <section className="stage workStagePanel" aria-label="Engine visualization" data-fx={lab.fxMode||'enhanced'}>
  <div className="stageHeader"><div className="stageVehicle"><h2 className="stageVehicleTitle">{lab.selectedVehicle?.name||engineTitle(engine)}</h2><p>{spec.fuel} · {spec.liters.toFixed(spec.liters<1?2:1)} L · {engine.order.length} {engine.rotary?'rotors':'cyl'} · {vehicleSpec(spec,engine.hybrid).transmission.bench?t('stage.bench'):lab.selectedVehicle?.layout||engine.layout}</p></div><div className={'stageState '+(power.combustion&&!paused?'running':'')}><i/>{stateText}</div></div>
- <div className="cutawayView"><div className="viewport" ref={mount}/>{!tipsDismissed&&<QuickGuide/>}{error&&<div className="error">{error}</div>}
+ <div className="cutawayView"><div className="viewport" ref={mount}/>{!tipsDismissed&&<QuickGuide/>}{error&&<div className="error">{error}</div>}<HybridHud lab={lab}/>
   {!simple&&<div className="stageTools"><button className="resetViewButton" onClick={()=>scene.current?.resetCamera()} aria-label={t('stage.resetView')} title={t('stage.resetView')}><Icon name="home"/></button><button aria-pressed={autoRotate} onClick={()=>setAutoRotate(!autoRotate)} className={autoRotate?'selected':''} aria-label={t('stage.orbit')} title={t('stage.orbit')}><Icon name="cycle"/></button><button onClick={()=>lab.inspectPart({part:engine.rotary?'rotor':'piston',cylinder:focus},true)} aria-label={t('stage.inspect')} title={t('stage.inspect')}><Icon name="wrench"/></button><button onClick={onExpand} aria-label={collapsed?t('ws.showPanel'):t('ws.expandView')} title={collapsed?t('ws.showPanel'):t('ws.expandView')}><Icon name={collapsed?'panelOpen':'panelClose'}/></button></div>}
   {heatMap?<div className="heatLegend"><span>{t('stage.heat.legend')}</span><i/><div><span>25°C</span><span>200°C+</span></div></div>:!simple&&tune.labels&&tune.systems&&spec.coolingType==='liquid'&&<div className="sceneLegend"><span style={{color:'#75d5f5'}}>● {t('stage.legend.coolant')}</span><span style={{color:'#f6c772'}}>● {t('stage.legend.oil')}</span><span style={{color:'#93d8fc'}}>● {t('stage.legend.intake')}</span><span style={{color:'#f39b75'}}>● {t('stage.legend.exhaust')}</span></div>}
   {!simple&&lab.inspection&&<div className="partTag"><button onClick={onInspector}><Icon name="wrench"/><span>{componentName(lab.inspection.part,lang)}{lab.inspection.cylinder?' · '+lab.inspection.cylinder:''}</span> <span>›</span></button><button onClick={()=>lab.setInspection(null)} aria-label={t('common.dismiss')}>×</button></div>}

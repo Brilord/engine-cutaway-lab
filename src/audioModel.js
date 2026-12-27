@@ -145,6 +145,70 @@ export function exhaustTuning(input={}){
  const drive=base.drive*(1+.25*(popIntensity-EXHAUST_TUNING_DEFAULTS.popIntensity));
  return {preset,popIntensity:+popIntensity.toFixed(3),balance:+balance.toFixed(3),exhaustScale:+exhaustScale.toFixed(4),mechScale:+mechScale.toFixed(4),cutoffScale:+cutoffScale.toFixed(4),popScale:+popScale.toFixed(4),popRateScale:+popRateScale.toFixed(4),drive:+drive.toFixed(3)};
 }
+// ===== v3.10.0 tone engine: exhaust/header formants, idle life, load dynamics, soft clipping =====
+// Mix bands tuned for phone speakers: keep the body in the mid-bass (90–350 Hz) and
+// mid-growl (500–1800 Hz) instead of spending headroom on inaudible sub-bass.
+export const AUDIO_MIX=Object.freeze({subCutHz:36,midBassLow:90,midBassHigh:350,growlLow:500,growlHigh:1800});
+// Resonance centres (Hz) of the muffler/header mid-bass chamber, the mid-growl chamber
+// and the intake honk, derived from the engine architecture, rpm and load.
+export function formantBands(engine,{rpm=1000,load=0}={}){
+ const profile=toneProfile(engine);
+ const r=clamp(finite(rpm,0),0,20000),l=clamp(finite(load,0),0,1),firing=firingFrequency(r,engine);
+ const midBassHz=clamp(profile.diesel?104+firing*.95+r*.014+l*40:82+firing*.90+r*.010+l*35,90,350);
+ const growlHz=clamp(520+r*.10+l*420+(profile.twoStroke?180:profile.rotary?110:profile.diesel?-90:0),420,1800);
+ const intakeHz=clamp(170+r*.075+l*300+(profile.diesel?0:25),160,1500);
+ return {firingHz:+firing.toFixed(2),midBassHz:+midBassHz.toFixed(1),growlHz:+growlHz.toFixed(1),intakeHz:+intakeHz.toFixed(1),midBassQ:profile.diesel?2.6:2.2,growlQ:profile.diesel?1.5:1.6};
+}
+// Idle life: a subtle cyclic lope (slow surge + faster per-cycle wobble) so a settled
+// idle is never a perfectly steady drone. Deterministic (no RNG state) and bounded.
+export function idleLope(engine,{rpm=800,load=0,time=0,seed=0}={}){
+ const r=clamp(finite(rpm,0),0,20000),l=clamp(finite(load,0),0,1),t=finite(time,0);
+ const idle=clamp(1-(r-700)/1400,0,1)*clamp(1-l*2.2,0,1);
+ const depth=clamp(.11*idle,0,.12);
+ const rate=.55+(engine?.order?.length||4)*.08;
+ const slow=Math.sin(2*Math.PI*rate*t+seed);
+ const mid=Math.sin(2*Math.PI*rate*2.37*t+1.7+seed*.5);
+ const fast=Math.sin(2*Math.PI*rate*5.1*t+.4+seed*1.3);
+ const wave=.6*slow+.28*mid+.12*fast;
+ return {depth:+depth.toFixed(4),lope:+wave.toFixed(4),gainMod:+(1+depth*wave).toFixed(4),pitchMod:+(1+depth*.15*mid).toFixed(4),rateHz:+rate.toFixed(2)};
+}
+// Warm soft clipper (tanh saturation normalised so ±1 input maps to ±1, never above).
+export function softClip(x,drive=1.35){
+ const d=clamp(finite(drive,1.35),.2,4),v=clamp(finite(x,0),-1,1);
+ return Math.tanh(v*d)/Math.tanh(d);
+}
+// Approximate magnitude response of a 2nd-order band-pass at `freq`.
+export function bandpassMagnitude(freq,centre,q=1.6){
+ const f=Math.max(1e-3,freq),c=Math.max(1,centre),qq=Math.max(.1,q);
+ return 1/Math.sqrt(1+Math.pow(qq*(f/c-c/f),2));
+}
+// Offline spectral balance check: shares of the exhaust harmonics landing in each mix band
+// after the formant weighting (used by tests to verify the mobile balance and layout differences).
+export function exhaustBandEnergy(engine,{rpm=3000,load=.5,bank=null,harmonics=24}={}){
+ const H=clamp(Math.round(harmonics),4,MAX_HARMONICS),h=exhaustHarmonics(engine,{bank,harmonics:H});
+ const cf=cycleFrequency(rpm,engine)||1,f=formantBands(engine,{rpm,load});
+ const bands={sub:0,midBass:0,growl:0,high:0};
+ for(let k=1;k<=H;k++){
+  const hz=k*cf,mag=Math.hypot(h.real[k],h.imag[k]);
+  if(!(mag>1e-7))continue;
+  if(hz<90)bands.sub+=mag*(1-hz/90*.5);
+  bands.midBass+=mag*bandpassMagnitude(hz,f.midBassHz,f.midBassQ);
+  bands.growl+=mag*bandpassMagnitude(hz,f.growlHz,f.growlQ);
+  if(hz>1500)bands.high+=mag*clamp((hz-1500)/2500,0,1);
+ }
+ const total=bands.sub+bands.midBass+bands.growl+bands.high||1;
+ return {midBassShare:+(bands.midBass/total).toFixed(4),growlShare:+(bands.growl/total).toFixed(4),subShare:+(bands.sub/total).toFixed(4),highShare:+(bands.high/total).toFixed(4),bands};
+}
+// Should the audio bus be audible at all? ICE combustion or fuel-cut pops for combustion
+// engines; for hybrids and the power-split vehicle the electric motor / regen whine keeps
+// the sound alive in EV mode while the combustion layers are silent.
+export function audioActive({power={},engine,ignition=true,vehicle}={}){
+ const p=power||{},v=vehicle||{};
+ if(!ignition&&!Math.abs(finite(p.motorKW,0))&&!Math.abs(finite(p.regenKW,0))&&!Math.abs(finite(v.regenKW,0)))return false;
+ if(p.combustion||p.fuelCut)return true;
+ if(Math.abs(finite(p.motorKW,0))>.05||Math.abs(finite(p.regenKW,0))>.05||Math.abs(finite(v.regenKW,0))>.05||Math.abs(finite(v.motorAssistKW,0))>.05||Math.abs(finite(v.engineChargeKW,0))>.05)return true;
+ return p.phase==='running'||p.phase==='cranking';
+}
 export function audioParams(input={}){
  const tuning=exhaustTuning({preset:input.exhaustPreset??input.preset,popIntensity:input.popIntensity,balance:input.balance});
  const engine=input.engine||{id:'single',order:[1]};
@@ -173,6 +237,10 @@ export function audioParams(input={}){
  const motorWhineHz=clamp(motorRPM/60*6,0,5200);
  const turboWhistleHz=clamp(300+turboRPM*.018,220,6200);
  const fireRumble=profile.rumble>0?clamp(profile.rumble*(.4+.6*load)*tuning.exhaustScale,0,.55):0;
+ // v3.10 tone layers: formant centres, load-driven punch/growl/intake, idle lope, valve tick.
+ const bands=formantBands(engine,{rpm,load});
+ const lope=idleLope(engine,{rpm,load,time:0});
+ const loadCurve=clamp(.18+.82*Math.sqrt(load),0,1);
  return {
   engineId:engine.id||'engine',rpm,throttle,load,manifoldBar,combustion,fuelCut,running,
   firingHz:+firingHz.toFixed(3),cycleHz:+cycleHz.toFixed(3),
@@ -181,6 +249,16 @@ export function audioParams(input={}){
   cutoffHz:+cutoffHz.toFixed(1),filterQ:+(diesel?1.5:twoStroke?1.2:.9).toFixed(2),
   drive:+((diesel?2.4:twoStroke?1.8:rotary?1.5:1.3)*tuning.drive).toFixed(2),
   rumbleGain:+fireRumble.toFixed(4),
+  // v3.10 exhaust formants & load dynamics (mobile mid-bass / mid-growl balance)
+  midBassHz:bands.midBassHz,midBassQ:bands.midBassQ,growlHz:bands.growlHz,growlQ:bands.growlQ,intakeHz:bands.intakeHz,
+  punchGain:+(running?clamp((.10+.54*loadCurve)*tuning.exhaustScale,0,.95):0).toFixed(4),
+  growlGain:+(running?clamp((.06+.30*loadCurve+Math.min(.10,rpm/90000))*tuning.exhaustScale,0,.7):0).toFixed(4),
+  intakeGain:+(running?clamp(load*(.04+.38*loadCurve*clamp((rpm-700)/5200,0,1)),0,.5)*tuning.mechScale:0).toFixed(4),
+  lopeDepth:+(running?lope.depth:0).toFixed(4),lopeRateHz:lope.rateHz,
+  mechTickHz:+clamp(900+rpm*.22,700,3400).toFixed(1),
+  mechTickGain:+(running?clamp((.012+.03*load+Math.min(.02,rpm/200000))*tuning.mechScale,0,.08):0).toFixed(4),
+  subCutHz:AUDIO_MIX.subCutHz,softClipDrive:+(1.2+.3*tuning.drive).toFixed(2),
+  engineFade:combustion&&!fuelCut?1:0,
   // Diesel combustion rattle: low-mid band noise gated by load.
   dieselClatterGain:+(diesel&&combustion?clamp((.1+.3*load)*tuning.mechScale,0,.6):0).toFixed(4),
   dieselClatterHz:+(86+n*6).toFixed(1),

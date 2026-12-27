@@ -1,13 +1,16 @@
 // Vehicle model composes transmission, tire forces and longitudinal mechanics.
 import {transmissionProfile} from './transmissionPresets.js';
 import {DEFAULT_HYBRID} from './hybridPresets.js';
+import {hybridBands,HYBRID_SOC} from './hybrid.js';
 import {clamp,GRAVITY,rpmToOmega,AIR_DENSITY} from './physicsMath.js';
 import {GEARS,wheelRPM,gearRatio,shaftRPM,selectGear,planTransmission,coupledRPM,couplingState,isDriving,reverseRatio,REVERSE_LIMIT_KMH} from './transmission.js';
 import {resistance,integrateLongitudinal,powerLimitedForce,brakeThermal} from './longitudinal.js';
 import {roadConditions,tractionCapacity,advanceBrakeFade,FADE,tractiveForce,absBrakeForce} from './traction.js';
 export {GEARS,wheelRPM,shaftRPM,selectGear,coupledRPM};
 export const REGEN_EFF=.82;
-export const initialVehicle=()=>({speed:0,gear:1,shiftTime:0,shiftCooldown:0,shiftRequest:0,distance:0,acceleration:0,brakeTemp:25,brakeFade:0,brakeEnergy:0,wheelRPM:0,driveForce:0,brakeForce:0,wheelKW:0,shaftRPM:0,converterSlip:0,converterLock:0,transmissionTemp:25,tractionLimited:false,slip:0,gripForce:0,regenKW:0,regenForce:0,regenEnergy:0,gradeForce:0,elapsed:0,zeroTo100:null,batterySOC:65,motorAssistKW:0,systemInputKW:0,engineChargeKW:0,absActive:false,absSlip:0,brakeLocked:false});
+// v3.10 power-split (Prius) battery bands: assist floor, target and top guard (% SOC).
+export const PS_SOC=Object.freeze({floor:30,target:65,ceiling:80});
+export const initialVehicle=()=>({speed:0,gear:1,shiftTime:0,shiftCooldown:0,shiftRequest:0,distance:0,acceleration:0,brakeTemp:25,brakeFade:0,brakeEnergy:0,wheelRPM:0,driveForce:0,brakeForce:0,wheelKW:0,shaftRPM:0,converterSlip:0,converterLock:0,transmissionTemp:25,tractionLimited:false,slip:0,gripForce:0,regenKW:0,regenForce:0,regenEnergy:0,gradeForce:0,elapsed:0,zeroTo100:null,batterySOC:65,motorAssistKW:0,systemInputKW:0,engineChargeKW:0,psCharging:false,absActive:false,absSlip:0,brakeLocked:false});
 export function vehicleSpec(spec,hybrid=false,payloadKg=0,aeroMode='top'){
  const real=spec.vehicleProfile;
  const aero=real?.aeroModes?.[aeroMode]||real?.aeroModes?.top;
@@ -70,16 +73,25 @@ export function advanceVehicle(s,c,dt){
  const absResult=absBrakeForce(Math.max(0,requestedBrake-engineBrake),capacityTotal,tune.abs!==false);
  const totalBrake=absResult.force;
  let regenForce=0;
- if((v.hybrid||ps)&&driving&&!reverse&&c.ignition&&tune.regen!==false&&speedAbs>.5&&brake>0&&dt>0){
-  const maxSpeed=speedAbs+Math.max(0,-road.gradeForce/v.mass)*dt;
-  if(ps){
-   const headroom=Math.min(ps.chargeKW,Math.max(0,80-soc)*ps.batteryKWh*.01*3600/dt);
-   regenForce=Math.min(totalBrake,grip,headroom/REGEN_EFF*1000/Math.max(.5,maxSpeed))*clamp((speedAbs-.5)/2,0,1);
-  }else{
-   const hp=spec.hybridProfile||DEFAULT_HYBRID;
-   const headroom=dt>0?Math.min(hp.chargeKW,Math.max(0,100-(c.previousSOC??power.soc))*hp.batteryKWh*.01*3600/dt):0;
-   const regenBudget=Math.min(headroom/REGEN_EFF,hp.motorKW*.65)*1000;
-   regenForce=Math.min(totalBrake,grip,hp.motorNm*.65*ratio/v.radius,regenBudget/Math.max(.5,maxSpeed))*clamp((speedAbs-.5)/2,0,1);
+ const hybridRegen=(v.hybrid||ps)&&driving&&!reverse&&c.ignition&&tune.regen!==false&&dt>0;
+ if(hybridRegen){
+  const hp=v.hybrid?(spec.hybridProfile||DEFAULT_HYBRID):null;
+  const bands=ps?PS_SOC:hybridBands(hp);
+  // v3.10 SOC top guard: auto / EV stop at the profile ceiling (85 %), manual CHG at 90 %.
+  const ceiling=ps?PS_SOC.ceiling:(c.mode==='charge'?bands.manualCeiling:bands.ceiling);
+  const prevSoc=ps?soc:(c.previousSOC??power.soc);
+  const headroom=Math.min(ps?ps.chargeKW:hp.chargeKW,Math.max(0,ceiling-prevSoc)*(ps?ps.batteryKWh:hp.batteryKWh)*.01*3600/dt);
+  // Braking regen: full above ~9 km/h, fading to zero at 1.8 km/h (low-speed cutoff).
+  if(brake>0&&speedAbs>.5&&headroom>0){
+   const maxSpeed=speedAbs+Math.max(0,-road.gradeForce/v.mass)*dt;
+   const lowCut=clamp((speedAbs-.5)/2,0,1);
+   if(ps)regenForce=Math.min(totalBrake,grip,headroom/REGEN_EFF*1000/Math.max(.5,maxSpeed))*lowCut;
+   else{const regenBudget=Math.min(headroom/REGEN_EFF,hp.motorKW*.65)*1000;regenForce=Math.min(totalBrake,grip,hp.motorNm*.65*ratio/v.radius,regenBudget/Math.max(.5,maxSpeed))*lowCut;}
+  }else if(brake<=0&&throttle<.02&&speedAbs>1.2&&headroom>0){
+   // v3.10 lift-off / coasting regen: gentle generator drag while rolling above walking pace.
+   const coastCut=clamp((speedAbs-1.2)/3,0,1);
+   if(ps){const budget=Math.min(headroom/REGEN_EFF,ps.chargeKW*.5)*1000;regenForce=Math.min(grip,ps.motorNm*.22*ratio/v.radius,budget/Math.max(.5,speedAbs))*coastCut;}
+   else{const budget=Math.min(headroom/REGEN_EFF,hp.motorKW*.22)*1000;regenForce=Math.min(grip,hp.motorNm*.24*ratio/v.radius,budget/Math.max(.5,speedAbs))*coastCut;}
   }
  }
  // Thermal brake fade with cooling hysteresis.
@@ -101,9 +113,14 @@ export function advanceVehicle(s,c,dt){
  const wheelKW=dt>0?driveForce*k.distance/dt/1000:0;
  const systemInputKW=ps?wheelKW/v.efficiency:0;
  const motorAssistKW=ps?Math.min(assistLimit,Math.max(0,systemInputKW-output.kw)):0;
- const chargeHeadroom=ps&&dt>0?Math.min(ps.chargeKW,Math.max(0,80-soc)*.01*ps.batteryKWh*3600/dt):0;
- const engineChargeKW=ps&&canDrive&&soc<65?Math.min(Math.max(0,chargeHeadroom-regenKW),Math.max(0,output.kw-systemInputKW)*.9):0;
- const batterySOC=ps?clamp(soc+(regenKW+engineChargeKW-motorAssistKW/.9)*dt/(3600*ps.batteryKWh)*100,30,80):soc;
+ // v3.10: surplus engine power charges the power-split battery automatically whenever the SOC is
+ // below the top guard (80 %), tapering over the last few percent so it never overcharges.
+ const chargeHeadroom=ps&&dt>0?Math.min(ps.chargeKW,Math.max(0,PS_SOC.ceiling-soc)*.01*ps.batteryKWh*3600/dt):0;
+ const psChargeTaper=clamp((PS_SOC.ceiling-soc)/6,.15,1);
+ const engineChargeKW=ps&&c.ignition&&!v.transmission.bench&&chargeHeadroom>0?Math.min(Math.max(0,chargeHeadroom-regenKW),Math.max(0,output.kw-systemInputKW)*.9*psChargeTaper):0;
+ // v3.10 hysteresis latch for power-split auto charging: start below 63 %, stop at 68 %.
+ const psCharging=ps?(s.psCharging?soc<PS_SOC.target+3:soc<PS_SOC.target-2):false;
+ const batterySOC=ps?clamp(soc+(regenKW+engineChargeKW-motorAssistKW/.9)*dt/(3600*ps.batteryKWh)*100,PS_SOC.floor,PS_SOC.ceiling):soc;
  // Converter slip dissipation = pump power × (1 − converter efficiency).
  const pumpKW=Math.max(0,output.kw||0),slipEfficiency=coupling.efficiency??1;
  const slipHeat=canDrive&&!v.hybrid&&!ps?Math.max(0,Math.min(pumpKW,Math.max(0,pumpKW-wheelKW),pumpKW*(1-slipEfficiency))):0;
@@ -111,6 +128,6 @@ export function advanceVehicle(s,c,dt){
  const launching=s.speed===0&&k.speed!==0;
  const elapsed=launching?dt:(s.elapsed||0)+(speedAbs>0||Math.abs(k.speed)>0?dt:0);
  const zeroTo100=(launching?null:s.zeroTo100)??(s.speed<100/3.6&&k.speed>=100/3.6?elapsed-dt+dt*(100/3.6-s.speed)/(k.speed-s.speed):null);
- return {...tx,batterySOC,motorAssistKW,systemInputKW,engineChargeKW,speed:k.speed,distance:s.distance+k.distance,acceleration:k.acceleration,...thermal,brakeFade:fadeState,absActive:absResult.active,absSlip:absResult.slip,brakeLocked:absResult.locked,wheelRPM:wheelRPM(k.speed,v),driveForce,brakeForce,wheelKW,shaftRPM:nextShaft,converterSlip,converterLock:coupling.lock,converterEfficiency:slipEfficiency,converterMultiplier:coupling.multiplier??1,transmissionTemp,tractionLimited:tractive.tractionLimited,slip:tractive.slip,gripForce:grip,regenKW,regenForce,regenEnergy:(s.regenEnergy||0)+regenKW*dt/3600,gradeForce:road.gradeForce,elapsed,zeroTo100};
+ return {...tx,batterySOC,motorAssistKW,systemInputKW,engineChargeKW,psCharging,speed:k.speed,distance:s.distance+k.distance,acceleration:k.acceleration,...thermal,brakeFade:fadeState,absActive:absResult.active,absSlip:absResult.slip,brakeLocked:absResult.locked,wheelRPM:wheelRPM(k.speed,v),driveForce,brakeForce,wheelKW,shaftRPM:nextShaft,converterSlip,converterLock:coupling.lock,converterEfficiency:slipEfficiency,converterMultiplier:coupling.multiplier??1,transmissionTemp,tractionLimited:tractive.tractionLimited,slip:tractive.slip,gripForce:grip,regenKW,regenForce,regenEnergy:(s.regenEnergy||0)+regenKW*dt/3600,gradeForce:road.gradeForce,elapsed,zeroTo100};
 }
 export const speedKmh=s=>s.speed*3.6;

@@ -31,8 +31,8 @@ test('v3.8 catalogue has eight distinct instrument cluster styles',()=>{
  assert.equal(translate('en','cluster.style.track'),'Track Telemetry');
  assert.ok(translate('en','cluster.style.sport-gt.desc').toLowerCase().includes('porsche'));
  assert.ok(translate('ko','cluster.style.jdm-amber.desc').includes('JDM'));
- assert.ok(translate('en','app.subtitle').includes('V3.9'));
- assert.ok(translate('ko','app.subtitle').includes('V3.9'));
+ assert.ok(translate('en','app.subtitle').includes('V3.10'));
+ assert.ok(translate('ko','app.subtitle').includes('V3.10'));
 });
 
 test('v3.8 cluster style selection validates, persists and cycles both ways',()=>{
@@ -121,7 +121,7 @@ test('v3.8 every cluster style renders the shared live test IDs and the picker l
  assert.ok(css.includes('clip:rect(0 0 0 0)'));
 });
 
-test('v3.8 package version is bumped to 3.9.0',()=>{
+test('v3.8 package version is bumped to 3.10.0',()=>{
  const pkg=JSON.parse(src('../package.json'));
- assert.equal(pkg.version,'3.9.0');
+ assert.equal(pkg.version,'3.10.0');
 });

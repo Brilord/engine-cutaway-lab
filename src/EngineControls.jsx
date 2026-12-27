@@ -3,6 +3,7 @@ import {useUi,Term} from './UiContext.jsx';
 import {getSpec,customSpec} from './consumption.js';
 import {vehicleSpec} from './vehicle.js';
 import {DEFAULT_HYBRID} from './hybridPresets.js';
+import {hybridBands,hybridHudModel,hybridStateKey} from './hybrid.js';
 import {TURBO_TYPES} from './turbo.js';
 import {useMomentaryPedal} from './useMomentaryPedal.js';
 export const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
@@ -14,12 +15,18 @@ const ICONS={search:'M15.5 15.5l5 5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',switch:
 export function Icon({name}){return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]}/></svg>}
 export function HybridPanel({power,mode,setMode,load,setLoad,resetBattery,profile=DEFAULT_HYBRID,compact=false}){
  const p=power;const {t}=useUi();
- return <div className="hybridPanel"><div className="panelTitle"><span>{t('hybrid.title')}</span><span className="electric">{profile.label}</span></div>
+ const bands=hybridBands(profile);
+ const hud=hybridHudModel({kind:'series',ignition:p.phase!=='off',soc:p.soc,engineOn:!!p.combustion||((p.rpm||0)>50&&(p.phase==='running'||p.phase==='cranking')),motorKW:p.motorKW,generatorKW:p.generatorKW,batteryKW:p.batteryKW,regenKW:p.regenKW,moving:false,bands});
+ const stateLabel=t(hybridStateKey(hud.state));
+ const kw=Math.abs(hud.flowKW).toFixed(1);
+ const flowLabel=hud.charging?t('hybrid.hud.charging',{kw}):hud.discharging?t('hybrid.hud.discharging',{kw}):t('hybrid.standby');
+ return <div className="hybridPanel" data-testid="hybrid-panel"><div className="panelTitle"><span>{t('hybrid.title')}</span><span className="electric">{profile.label}</span></div>
  <div className="hybridModes">{[['auto','hybrid.auto'],['ev','hybrid.ev'],['charge','hybrid.charge']].map(([id,key])=><button key={id} className={mode===id?'selected':''} aria-pressed={mode===id} onClick={()=>setMode(id)}>{t(key)}</button>)}</div>
+ <div className="hybridStateRow"><span className={'hybridStateBadge state-'+hud.state} data-testid="hybrid-panel-state">{stateLabel}</span><span className={'hybridFlow'+(hud.charging?' charging':hud.discharging?' discharging':'')} data-testid="hybrid-panel-flow">{hud.charging?'▲ ':hud.discharging?'▼ ':'• '}{flowLabel}</span></div>
  <div className="hybridSpec"><div><small>{t('hybrid.motorMax')}</small><b>{profile.motorKW} kW</b></div><div><small>{t('hybrid.motorTorque')}</small><b>{profile.motorNm} Nm</b></div><div><small>{t('hybrid.genMax')}</small><b>{profile.generatorKW} kW</b></div></div><label className="label" htmlFor={compact?"mobileLoad":"load"}>{t('hybrid.demand')} <b>{Math.round(load*100)}%</b></label><input id={compact?"mobileLoad":"load"} type="range" min="0" max="1" step=".05" value={load} onChange={e=>setLoad(+e.target.value)}/>
  <div className="energyFlow"><div className={p.combustion?'active':''}><span>ICE</span><b>{p.engineKW.toFixed(1)} kW</b></div><span aria-hidden="true">→</span><div className={p.generatorKW>0?'active':''}><span>Generator</span><b>{p.generatorKW.toFixed(1)} kW</b></div><span aria-hidden="true">→</span><div className={p.motorKW>0?'active':''}><span>Motor</span><b>{p.motorKW.toFixed(1)} kW</b></div></div>
- <div className="batteryBox"><div className="label"><span>{t('hybrid.battery',{kwh:profile.batteryKWh})}</span><b className="electric">{p.soc.toFixed(1)}%</b></div><div className="batteryBar"><i style={{width:p.soc+'%'}}/></div><div className="batteryStatus"><span>{p.batteryKW>.05?t('hybrid.discharging'):p.batteryKW<-.05?t('hybrid.charging'):t('hybrid.standby')} · {Math.abs(p.batteryKW).toFixed(1)} kW</span><span>Motor {fmt(p.motorRPM)} RPM</span>{p.regenKW>0&&<span className="electric">{t('hybrid.regen',{kw:p.regenKW.toFixed(1)})}</span>}</div><button className="batteryReset" onClick={resetBattery}>{t('hybrid.reset')}</button></div>
- <p className="description">{mode==='auto'?'Auto stops the engine under light demand and restarts for high demand or low charge.':mode==='ev'?'Battery powers the separate motor; the combustion engine stays off.':'Engine drives the generator to replenish the battery.'} Drive uses the accelerator; the demand slider is for the neutral test bench. Motor and generator ratings are simulated limits, not manufacturer specifications.</p></div>;
+ <div className="batteryBox"><div className="label"><span>{t('hybrid.battery',{kwh:profile.batteryKWh})}</span><b className="electric" data-testid="hybrid-panel-soc">{p.soc.toFixed(1)}%</b></div><div className="batteryBar banded"><i style={{width:p.soc+'%'}}/><em className="bandMark target" style={{left:bands.target+'%'}} title={t('hybrid.band.target',{n:bands.target})}/><em className="bandMark ceiling" style={{left:bands.ceiling+'%'}} title={t('hybrid.band.ceiling',{n:bands.ceiling})}/></div><div className="batteryBands"><span>{t('hybrid.band.low',{n:bands.low})}</span><span>{t('hybrid.band.target',{n:bands.target})}</span><span>{t('hybrid.band.ceiling',{n:bands.ceiling})}</span></div><div className="batteryStatus"><span>{p.batteryKW>.05?t('hybrid.discharging'):p.batteryKW<-.05?t('hybrid.charging'):t('hybrid.standby')} · {Math.abs(p.batteryKW).toFixed(1)} kW</span><span>Motor {fmt(p.motorRPM)} RPM</span>{p.regenKW>0&&<span className="electric">{t('hybrid.regen',{kw:p.regenKW.toFixed(1)})}</span>}</div><button className="batteryReset" onClick={resetBattery}>{t('hybrid.reset')}</button></div>
+ <p className="description">{t('hybrid.desc.'+mode)} {t('hybrid.autoNote',{low:bands.low,target:bands.target,ceiling:bands.ceiling})} {t('hybrid.desc.note')}</p></div>;
 }
 export function Accelerator({value,onChange,onRelease,disabled,compact=false}){
  const handlers=useMomentaryPedal({value,onChange,onRelease,disabled});const {t}=useUi();

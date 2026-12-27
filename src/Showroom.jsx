@@ -4,6 +4,7 @@ import {engineTitle} from './consumption.js';
 import {CATALOG,CATALOG_BY_KEY,searchCatalog,recentPowertrainKeys} from './powertrainCatalog.js';
 import {Icon} from './EngineControls.jsx';
 import {useUi} from './UiContext.jsx';
+import {closeOnBackdropClick} from './dialogUtils.js';
 import elantra from './assets/showroom/elantra-n.webp';
 import bmw from './assets/showroom/m340i.webp';
 import mustang from './assets/showroom/mustang-gt.webp';
@@ -46,7 +47,7 @@ export function Showroom({lab,dialog,session,onVehicle,onEngine}){
  const changeQuery=value=>{setQuery(value);setCategory(value.trim()?'all':'vehicles');setFamily('All');if(results.current)results.current.scrollTop=0;};
  const recentItems=recent.filter(k=>k!==activeKey).map(k=>CATALOG_BY_KEY.get(k)).filter(Boolean);
  const quickRecent=!query.trim()&&family==='All'&&recentItems.length>0;
- return <dialog ref={dialog} className="workDialog showroomDialog powertrainPicker" aria-label={t('picker.title')}>
+ return <dialog ref={dialog} className="workDialog showroomDialog powertrainPicker" aria-label={t('picker.title')} onClick={closeOnBackdropClick}>
   <div className="pickerTop">
    <div className="dialogHead"><div><h2>{t('picker.title')}</h2><p>{t('picker.current',{name:''})}<b>{currentName}</b></p></div><button onClick={()=>dialog.current?.close()} aria-label={t('picker.close')}>×</button></div>
    <div className="pickerSearch"><Icon name="search"/><input ref={search} type="search" aria-label={t('picker.search')} placeholder={t('picker.placeholder')} value={query} onChange={e=>changeQuery(e.target.value)}/>{query&&<button aria-label={t('picker.clear')} onClick={()=>{changeQuery('');search.current?.focus();}}>×</button>}</div>

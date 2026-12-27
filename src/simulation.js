@@ -2,7 +2,7 @@ import {initialPower,advancePower,acceleratorTarget} from './power.js';
 import {getSpec,emptyMeter,consumption,integrateMeter} from './consumption.js';
 import {initialTurbo,advanceTurbo} from './turbo.js';
 import {initialBench,tunedOutput,dynamics,advanceBench,shaftLimitedOutput} from './bench.js';
-import {initialVehicle,vehicleSpec,advanceVehicle,governorFactor} from './vehicle.js';
+import {initialVehicle,vehicleSpec,advanceVehicle,governorFactor,PS_SOC} from './vehicle.js';
 import {planTransmission,couplingState,shaftRPM,isDriving} from './transmission.js';
 import {hybridPower,hybridMotorAvailableKW} from './hybrid.js';
 import {clamp,rpmToOmega} from './physicsMath.js';
@@ -20,19 +20,25 @@ function stepOnce(s,c,dt){
  const driving=isDriving(selector),hybrid=!!c.engine.hybrid;
  const pedal=c.brake>.02?0:clamp(c.throttle||0,0,1),revCeiling=clamp(c.targetRPM||spec.maxRPM,spec.idleRPM,spec.maxRPM);
  const throttle=driving?pedal*governorFactor(s.vehicle.speed,v):pedal;
+ // v3.10 power-split (Prius) auto charge: while the SOC latch is active the engine is
+ // given a small charging throttle (and higher e-CVT speed) so surplus output refills the battery
+ // at a stop, while rolling or under light load — without changing the wheel demand.
+ const psCharging=!!v.powerSplit&&c.ignition&&!v.transmission.bench&&!!s.vehicle.psCharging;
+ const psChargeThrottle=psCharging?clamp(.27+(PS_SOC.target-(s.vehicle.batterySOC??65))*.006,.24,.45):0;
+ const engineThrottle=v.powerSplit?Math.max(throttle,psChargeThrottle):throttle;
  // Faults default to 0 (off): tune and multipliers are then exact identities.
  const faults=sanitizeFaults(c.faults),tune={...c.tune,coolingFault:faults.overheat/100};
  const leak=boostLeakFactor(faults.boostLeak,c.turboType),before=faultMultiply(s,faults,spec);
  const shiftSpec={...spec,maxRPM:revCeiling};
  const tx=planTransmission(s.vehicle,v,shiftSpec,pedal,selector,dt,c.tune?.roadGrade||0);
- const coupling=couplingState(s.vehicle,v,shiftSpec,throttle,selector,tx.gear,dt,tx.shiftTime);
+ const coupling=couplingState(s.vehicle,v,shiftSpec,engineThrottle,selector,tx.gear,dt,tx.shiftTime);
  const driveRPM=coupling.target;
  const shaft=shaftRPM(Math.abs(s.vehicle.speed),tx.gear,v);
  const hp=spec.hybridProfile;
  const hybridLoad=driving?throttle:Math.max(c.load||0,throttle);
  const motorDemand=hybrid&&driving?Math.min(hp.motorKW*throttle,hp.motorNm*throttle*Math.max(45,rpmToOmega(shaft))/1000):undefined;
- const fuelCut=!hybrid&&(driving&&(!v.powerSplit&&(shaft>revCeiling||throttle===0&&shaft>spec.idleRPM+450))||!driving&&throttle===0&&s.power.rpm>spec.idleRPM+550);
- const command={ignition:c.ignition&&!s.bench.thermal?.shutdown,hybrid,hybridProfile:hp,targetRPM:revCeiling,maxRPM:spec.maxRPM,idleRPM:spec.idleRPM,mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle,driveRPM,fuelCut,motorDemand,motorShaftRPM:hybrid&&driving?shaft:undefined};
+ const fuelCut=!hybrid&&(driving&&(!v.powerSplit&&(shaft>revCeiling||throttle===0&&shaft>spec.idleRPM+450))||!driving&&engineThrottle===0&&s.power.rpm>spec.idleRPM+550);
+ const command={ignition:c.ignition&&!s.bench.thermal?.shutdown,hybrid,hybridProfile:hp,targetRPM:revCeiling,maxRPM:spec.maxRPM,idleRPM:spec.idleRPM,mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle:engineThrottle,driveRPM,fuelCut,motorDemand,motorShaftRPM:hybrid&&driving?shaft:undefined};
  let power;
  if(hybrid){
   // advancePower keeps its internal electrical estimate for the load seen by the
@@ -40,15 +46,16 @@ function stepOnce(s,c,dt){
   power=advancePower(s.power,{...command,dynamics:undefined},dt);
  }else{
   const preview={...s.power,rpm:Math.max(Math.min(650,spec.idleRPM),s.power.rpm),combustion:true,fuelCut:false};
-  const available=scaleOutput(estimateOutput(c,preview,s.turbo,throttle,spec,s.bench),before.scale);
+  const available=scaleOutput(estimateOutput(c,preview,s.turbo,engineThrottle,spec,s.bench),before.scale);
   const d=dynamics(spec,available,s.bench,{...tune,brake:driving?0:tune.brake});
   power=advancePower(s.power,{...command,dynamics:d},dt);
  }
  if(power.combustion&&before.misfire.rpmJitter)power={...power,rpm:Math.max(0,power.rpm*(1+before.misfire.rpmJitter))};
- const turbo=advanceTurbo(s.turbo,power,throttle,spec,c.turboType,c.boostLimit,dt,leak.limitScale);
+ const turbo=advanceTurbo(s.turbo,power,engineThrottle,spec,c.turboType,c.boostLimit,dt,leak.limitScale);
  // Neutral free-rev fueling follows the governor, rather than reporting full load at the setpoint.
- const target=acceleratorTarget(throttle,revCeiling,false,spec.maxRPM,spec.idleRPM);
- const fueling=!driving&&!hybrid?throttle*clamp((target-power.rpm)/Math.max(100,target*.055),0,1):throttle;
+ // A charging power-split engine holds its charging throttle instead of being damped to zero.
+ const target=acceleratorTarget(engineThrottle,revCeiling,false,spec.maxRPM,spec.idleRPM);
+ const fueling=!driving&&!hybrid&&!psCharging?engineThrottle*clamp((target-power.rpm)/Math.max(100,target*.055),0,1):engineThrottle;
  const rates=fuelRates(c,power,turbo,fueling);
  // Re-evaluate the fault multiplier with the updated combustion state and clock.
  const after=faultMultiply({...s,power},faults,spec);

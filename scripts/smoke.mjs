@@ -148,6 +148,17 @@ try{
  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const desktop=await browser.newContext({viewport:{width:1366,height:900},serviceWorkers:'block',acceptDownloads:true});const p=await desktop.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));
  await open(p);await simpleDefaults(p,'desktop');
+ // v3.10: a fresh load (empty localStorage) starts at maximum graphics with safe caps
+ {
+  const fresh=await p.evaluate(()=>({ds:{...document.querySelector('.viewport').dataset},q:document.querySelector('.workbench').dataset.quality,stored:localStorage.getItem('engine-lab-graphics'),choice:localStorage.getItem('engine-lab-graphics-choice'),ratio:document.querySelector('.viewport canvas').width/Math.max(1,document.querySelector('.viewport canvas').clientWidth)}));
+  assert.equal(fresh.q,'high','fresh load defaults to maximum graphics');
+  assert.equal(fresh.ds.graphics,'high','viewport publishes maximum graphics');
+  assert.equal(fresh.ds.shadows,'soft','soft shadows on by default');
+  assert.equal(fresh.ds.environment,'true','environment reflections on by default');
+  assert.equal(fresh.ds.fx,'high','combustion FX budget at maximum');
+  assert.equal(fresh.stored,'high');assert.equal(fresh.choice,null,'fresh load has no explicit-choice marker yet');
+  assert.ok(Math.abs(fresh.ratio-1)<.01,'desktop DPR 1 canvas ratio '+fresh.ratio);
+ }
  // Simple-mode part sheet: tap the 3D engine, read the part, switch part chip, close.
  const vbox=await p.locator('.viewport').boundingBox();
  await p.mouse.click(vbox.x+vbox.width/2,vbox.y+vbox.height*0.55);
@@ -172,10 +183,14 @@ try{
  await panel(p).getByLabel('Road surface',{exact:true}).selectOption('wet');await panel(p).getByLabel('Road surface',{exact:true}).selectOption('dry');
  await openMore(p);await p.locator('.moreDialog[open] .settingsButton').click();await p.locator('.moreDialog[open]').waitFor({state:'detached'});
  const sd=p.locator('.settingsDialog[open]');await sd.waitFor();
+ assert.equal(await sd.getByLabel('Rendering quality').inputValue(),'high','settings opens on Maximum quality');
+ assert.equal(await sd.locator('select').first().locator('option').first().getAttribute('value'),'high','Maximum is the first option');
  await sd.getByRole('button',{name:'Track',exact:true}).click();assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-tuning'))).preset,'track','exhaust preset saved');
  await sd.getByLabel('Pop & bang intensity').fill('0.8');assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-tuning'))).popIntensity,.8,'pop intensity saved');
  await sd.getByRole('button',{name:'Stock',exact:true}).click();await sd.getByLabel('Pop & bang intensity').fill('0.35');
  await sd.getByLabel('Rendering quality').selectOption('eco');await sd.getByLabel('Rendering quality').selectOption('high');await sd.getByLabel('Rendering quality').selectOption('adaptive');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-graphics-choice')),'user','manual quality change is marked explicit');
+  assert.equal(await p.locator('.viewport').getAttribute('data-graphics'),'adaptive','adaptive preset applied live');
  // v3.9: combustion / smoke effects default to cinematic and can be switched to basic from settings.
  assert.equal(await p.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','cinematic combustion FX on by default');
  await sd.getByLabel('Combustion & smoke effects').selectOption('basic');assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-combustion-fx')),'basic','fx mode persisted');assert.equal(await p.locator('.workStagePanel').getAttribute('data-fx'),'basic','fx mode applied live');
@@ -198,6 +213,36 @@ try{
  await mode(p,'Testing').click();await p.getByRole('button',{name:'Test current model'}).click();await p.getByTestId('physics-passed').waitFor();const chiron=await p.getByTestId('physics-passed').textContent();assert.equal(chiron.split('/')[0],chiron.split('/')[1]);
  await selectEngine(p,'radial');assert.equal(await p.locator('.workbench').getAttribute('data-tab'),'tests');await openPicker(p);await picker(p).getByRole('button',{name:/Switch back to Bugatti Chiron/}).waitFor();await picker(p).getByRole('button',{name:'Close engine picker'}).click();await mode(p,'Drive').click();assert.ok(await p.locator('.desktopGear').getByRole('button',{name:'D',exact:true}).isDisabled());assert.ok(await p.locator('.desktopGear').getByRole('button',{name:'R',exact:true}).isDisabled());assert.ok(await p.locator('.desktopGear').getByRole('button',{name:'M',exact:true}).isDisabled());await mode(p,'Systems').click();await p.getByRole('region',{name:'Air cooling system'}).waitFor();
  await openMore(p);const download=p.waitForEvent('download');await p.locator('.moreDialog[open] .installButton').click();await p.locator('.moreDialog[open]').waitFor({state:'detached'});await p.locator('.installDialog[open]').waitFor();await p.getByRole('link',{name:/Download full offline app/}).click();assert.equal((await download).suggestedFilename(),'Engine-Lab-Full.html');await p.locator('.installDialog[open]').getByRole('button',{name:'Close install panel'}).click();
+ // v3.10: hybrid glance HUD + charge-sustaining states (series hybrid and power-split Prius)
+ {
+  await selectEngine(p,'Hybrid inline');await p.waitForTimeout(350);
+  const hud=p.getByTestId('hybrid-hud');await hud.waitFor();
+  assert.ok((await hud.getAttribute('data-hybrid-soc')).startsWith('65'),'series hybrid HUD shows initial 65 % SOC');
+  assert.equal(await hud.getAttribute('data-hybrid-state'),'off','ignition off shows OFF');
+  await p.getByRole('button',{name:'Start engine',exact:true}).click();await p.waitForTimeout(500);
+  assert.ok(['standby','ev'].includes(await hud.getAttribute('data-hybrid-state')),'hybrid idle shows ready state, got '+await hud.getAttribute('data-hybrid-state'));
+  await hold(p,'.cockpitBar .acceleratorPedal',1800);
+  const runState=await hud.getAttribute('data-hybrid-state');assert.ok(['hybrid','ev','charge','regen','standby'].includes(runState),'live hybrid HUD state '+runState);
+  const hpPanel=p.getByTestId('hybrid-panel');await mode(p,'Drive').click();await hpPanel.waitFor();
+  await hpPanel.getByRole('button',{name:'Charge',exact:true}).click();
+  await hold(p,'.cockpitBar .brakePedal',1500);await p.waitForTimeout(1600);
+  assert.equal(await p.getByTestId('hybrid-panel-state').textContent(),'CHG','manual charge shows CHG state, flow '+await p.getByTestId('hybrid-panel-flow').textContent());
+  assert.ok((await p.getByTestId('hybrid-panel-flow').textContent()).includes('▲'),'charge flow arrow shown');
+  assert.match(await p.getByTestId('hybrid-panel-soc').textContent(),/%/,'panel shows SOC %');
+  assert.ok((await hud.textContent()).includes('%')&&(await hud.textContent()).includes('kW'),'HUD shows SOC and power flow');
+  const evSocBefore=Number(await hud.getAttribute('data-hybrid-soc'));await p.getByRole('button',{name:'Stop engine',exact:true}).click();await hpPanel.getByRole('button',{name:'EV only',exact:true}).click();
+  await p.getByRole('button',{name:'Start engine',exact:true}).click();await hold(p,'.cockpitBar .acceleratorPedal',1200);
+  assert.equal(await hud.getAttribute('data-hybrid-state'),'ev','EV mode shows EV state');
+  assert.ok(Number(await hud.getAttribute('data-hybrid-soc'))<evSocBefore,'EV drive consumes battery '+evSocBefore+'→'+await hud.getAttribute('data-hybrid-soc'));
+  await p.getByRole('button',{name:'Stop engine',exact:true}).click();await hpPanel.getByRole('button',{name:'Auto',exact:true}).click();
+  await openPicker(p);await picker(p).locator('.pickerTabs button').first().click();await p.getByLabel('Search engines and vehicles').fill('Prius');await p.waitForTimeout(200);await p.locator('.showroomCard').first().click();await p.locator('.powertrainPicker').waitFor({state:'hidden'});await p.waitForTimeout(350);await hud.waitFor();
+  assert.ok((await hud.getAttribute('data-hybrid-soc')).startsWith('65'),'Prius HUD shows battery SOC: '+await hud.getAttribute('data-hybrid-soc'));
+  await p.getByRole('button',{name:'Start engine',exact:true}).click();await hold(p,'.cockpitBar .acceleratorPedal',2200);
+  const psRun=await hud.getAttribute('data-hybrid-state');assert.ok(['hybrid','ev','regen','charge'].includes(psRun),'Prius driving HUD state '+psRun);
+  await p.getByRole('button',{name:'Stop engine',exact:true}).click();
+  await openPicker(p);await picker(p).locator('.pickerTabs button').nth(1).click();await p.getByLabel('Search engines and vehicles').fill('Single cylinder');await p.locator('.enginePickerCard').first().click();await p.waitForTimeout(250);
+  console.log('PASS hybrid: series HUD/panel states (EV·CHG), Prius power-split HUD');
+ }
  // v3.8: eight instrument cluster styles — picker, shared live test IDs, cycling and persistence
  const clusterSel=s=>p.locator('.instrumentCluster[data-cluster-style="'+s+'"]');
  assert.equal(await clusterSel('classic').count(),1,'classic cluster is the default');
@@ -214,16 +259,71 @@ try{
  assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-cluster-style')),'f1-shift');
  await p.reload({waitUntil:'load'});await p.locator('.workbench').waitFor();await p.waitForTimeout(400);
  assert.equal(await clusterSel('f1-shift').count(),1,'chosen cluster style survives reload');
+ // v3.10: an explicit quality choice survives reload; Reset to defaults returns to maximum
+ assert.equal(await p.locator('.workbench').getAttribute('data-quality'),'adaptive','explicit adaptive choice survives reload');
+ await openMore(p);await p.locator('.moreDialog[open] .settingsButton').click();await p.locator('.settingsDialog[open]').waitFor();const sdR=p.locator('.settingsDialog[open]');
+ await sdR.getByRole('button',{name:'Reset to defaults',exact:true}).click();
+ assert.equal(await p.locator('.workbench').getAttribute('data-quality'),'high','reset to defaults brings back maximum graphics');
+ assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-graphics-choice')),null,'reset clears the explicit choice');
+ assert.equal(await sdR.getByLabel('Rendering quality').inputValue(),'high');
+ await sdR.getByRole('button',{name:'Close workspace settings'}).click();await sdR.waitFor({state:'detached'});
+ assert.equal(await p.locator('.viewport').getAttribute('data-graphics'),'high');
  await p.locator('.clusterStyleChip .clusterStyleMain:visible').click();const cd2=p.locator('.clusterDialog[open]');await cd2.waitFor();
  await cd2.locator('[data-cluster-option="track"]').click();await cd2.waitFor({state:'detached'});
  for(const id of ['analog-rpm','vehicle-speed','vehicle-gear','cluster-gear'])assert.ok((await p.locator('.instrumentCluster [data-testid="'+id+'"]').textContent()).trim().length>0,'track '+id+' has live text');
  await p.locator('.clusterStyleChip .clusterStyleMain:visible').click();const cd3=p.locator('.clusterDialog[open]');await cd3.waitFor();
  await cd3.locator('[data-cluster-option="classic"]').click();await cd3.waitFor({state:'detached'});
  assert.equal(await clusterSel('classic').count(),1,'classic style restored');
- assert.deepEqual(errs,[]);await desktop.close();console.log('PASS desktop: simple/pro modes, quiet status, part sheet, 1-tap engine switch, More menu, Lab (cutaway/compare/drag race/faults), sound, showroom, vehicle gearing, controls, inspect, dyno, thermal, benchmarks, download');
+ assert.deepEqual(errs,[]);await desktop.close();
+ // v3.10: legacy <=v3.9 cached 'adaptive' (no explicit marker) upgrades once to maximum; a new explicit choice is kept
+ {
+  const legacy=await browser.newContext({viewport:{width:1024,height:700},serviceWorkers:'block'}),lp=await legacy.newPage();
+  await lp.addInitScript(()=>{try{if(!localStorage.getItem('engine-lab-graphics-choice'))localStorage.setItem('engine-lab-graphics','adaptive');}catch{}});
+  await open(lp);
+  assert.equal(await lp.locator('.workbench').getAttribute('data-quality'),'high','legacy cached adaptive upgrades to maximum');
+  assert.equal(await lp.evaluate(()=>localStorage.getItem('engine-lab-graphics')),'high','upgraded default is written back');
+  await openMore(lp);await lp.locator('.moreDialog[open] .settingsButton').click();const lsd=lp.locator('.settingsDialog[open]');await lsd.waitFor();
+  await lsd.getByLabel('Rendering quality').selectOption('eco');assert.equal(await lp.evaluate(()=>localStorage.getItem('engine-lab-graphics-choice')),'user');
+  await lsd.getByRole('button',{name:'Close workspace settings'}).click();await lsd.waitFor({state:'detached'});
+  await lp.reload({waitUntil:'load'});await lp.locator('.workbench').waitFor();await lp.waitForTimeout(300);
+  assert.equal(await lp.locator('.workbench').getAttribute('data-quality'),'eco','explicit eco choice survives reload');
+  assert.equal(await lp.locator('.viewport').getAttribute('data-shadows'),'off','eco turns shadows off');
+  await legacy.close();
+  console.log('PASS legacy migration: cached adaptive upgrades to maximum, explicit eco respected');
+ }
+ console.log('PASS desktop: simple/pro modes, quiet status, part sheet, 1-tap engine switch, More menu, Lab (cutaway/compare/drag race/faults), sound, showroom, vehicle gearing, controls, inspect, dyno, thermal, benchmarks, download');
  for(const [label,opts,minH] of [['Android portrait',{...devices['Pixel 7']},44],['small portrait',{viewport:{width:320,height:480},isMobile:true,hasTouch:true},44],['Android landscape',{viewport:{width:915,height:412},isMobile:true,hasTouch:true},40]]){
   const ctx=await browser.newContext({...opts,serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);
+  // v3.10: maximum graphics is the first-load default on phones, with the canvas ratio inside the safe cap
+  {
+   const g=await page.evaluate(()=>{const cv=document.querySelector('.viewport canvas');return {ds:{...document.querySelector('.viewport').dataset},dpr:devicePixelRatio,ratio:cv?cv.width/Math.max(1,cv.clientWidth):NaN,chosen:localStorage.getItem('engine-lab-graphics-choice')};});
+   assert.equal(g.ds.graphics,'high',label+' fresh phone load defaults to maximum graphics');
+   assert.equal(g.ds.shadows,'soft',label+' soft shadows default');assert.equal(g.ds.environment,'true',label+' reflections default');assert.equal(g.ds.fx,'high');
+   assert.equal(g.chosen,null,label+' fresh load has no explicit marker');
+   const ratio=g.ratio;
+   assert.ok(ratio<=2.001,label+' canvas ratio capped at 2.0: '+ratio);
+   assert.ok(Math.abs(ratio-Number(g.ds.pixelRatio))<.02,label+' published pixel ratio matches canvas '+ratio+' vs '+g.ds.pixelRatio);
+   if(label==='Android portrait')assert.ok(ratio>=1.99,label+' high preset uses the full 2.0 cap on a 2.625 DPR phone: '+ratio);
+  }
   await assertHeaderFits(page,label+' simple');
+  {
+   // v3.10: 44 px thumb targets in the footer and header; one-tap backdrop dismiss for sheets
+   const sizes=await page.evaluate(()=>Object.fromEntries(['.moreButton','.statusQuiet','.clusterStyleMain','.clusterStyleNext'].map(s=>{const e=document.querySelector(s);const b=e.getBoundingClientRect();return [s,{w:Math.round(b.width),h:Math.round(b.height)}];})));
+   // small portrait (320×480) deliberately keeps 32 px chips so the 3D view survives
+   const minTap=label==='small portrait'?32:44;
+   for(const s of ['.moreButton','.statusQuiet','.clusterStyleMain','.clusterStyleNext'])assert.ok(sizes[s].w>=minTap&&sizes[s].h>=minTap,label+' '+minTap+'px target '+s+' '+JSON.stringify(sizes[s]));
+   if(label==='Android portrait'){
+    await page.locator('.moreButton:visible').click();await page.locator('.moreDialog[open]').waitFor();
+    await page.mouse.click(6,6);await page.locator('.moreDialog[open]').waitFor({state:'detached',timeout:3000});
+    await page.locator('.labButton:visible').click();await page.locator('.labDialog[open]').waitFor();
+    await page.mouse.click(6,6);await page.locator('.labDialog[open]').waitFor({state:'detached',timeout:3000});
+   }
+   if(label==='Android landscape'){
+    const side=await page.evaluate(()=>{const c=document.querySelector('.cutawayView').getBoundingClientRect(),ic=document.querySelector('.instrumentCluster').getBoundingClientRect(),f=document.querySelector('.clusterFoot').getBoundingClientRect();return {cutH:Math.round(c.height),cutR:Math.round(c.right),icL:Math.round(ic.left),icW:Math.round(ic.width),footL:Math.round(f.left)};});
+    assert.ok(side.cutH>=150,label+' 3D cutaway keeps its height beside the cluster: '+JSON.stringify(side));
+    assert.ok(side.icL>=side.cutR-2&&side.footL>=side.cutR-2,label+' cluster and status sit beside the 3D view: '+JSON.stringify(side));
+   }
+  }
   assert.equal(await page.locator('.workbench').getAttribute('data-mode'),'simple');
   assert.equal(await page.locator('.statusBadge').count(),0,label+' calm hides status badges');
   assert.equal(await page.locator('.statusQuiet').count(),1,label+' quiet status chip');
@@ -238,7 +338,7 @@ try{
    await mcd.locator('[data-cluster-option="digital-bar"]').click();await mcd.waitFor({state:'detached'});
    assert.equal(await page.locator('.instrumentCluster[data-cluster-style="digital-bar"]').getAttribute('data-cluster-view'),'compact',label+' shows the compact digital-bar cluster');
    for(const id of ['analog-rpm','vehicle-speed','vehicle-gear','cluster-gear'])assert.ok((await page.locator('.instrumentCluster [data-testid="'+id+'"]').textContent()).trim().length>0,label+' compact '+id+' text');
-   const cbox=await page.locator('.instrumentCluster').boundingBox();assert.ok(cbox.height<=64,label+' compact cluster stays short ('+cbox.height+'px)');
+   const cbox=await page.locator('.instrumentCluster').boundingBox();if(label!=='Android landscape')assert.ok(cbox.height<=64,label+' compact cluster stays short ('+cbox.height+'px)');
    const stageAfter=(await page.locator('.cutawayView').boundingBox()).height;assert.ok(stageAfter>=stageBefore-12,label+' 3D stage stays generous after cluster switch ('+stageBefore+'→'+stageAfter+')');
    await page.locator('.clusterStyleChip .clusterStyleNext:visible').click();
    assert.equal(await page.locator('.instrumentCluster[data-cluster-style="f1-shift"]').getAttribute('data-cluster-view'),'compact',label+' next cycles to compact F1 cluster');
@@ -305,7 +405,7 @@ try{
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS '+label);
  }
  const offline=await browser.newContext({offline:true,viewport:{width:1280,height:800},serviceWorkers:'block'}),file=await offline.newPage(),offlineErrors=[];file.on('pageerror',e=>offlineErrors.push(e.message));
- const path=resolve('dist/downloads/Engine-Lab-Full.html');const offlineHtml=readFileSync(path,'utf8');assert.ok(offlineHtml.includes('V3.9'));assert.ok(offlineHtml.includes('engine-lab-combustion-fx'));assert.ok(offlineHtml.includes('combustionFx'));assert.ok(offlineHtml.includes('mechanicalDetail'));assert.ok(offlineHtml.includes('data-fx'));assert.ok(offlineHtml.includes('faultBadge'));assert.ok(offlineHtml.includes('dragTrack'));assert.ok(offlineHtml.includes('labDialog'));assert.ok(offlineHtml.includes('engineChipNext'));assert.ok(offlineHtml.includes('statusQuiet'));assert.ok(offlineHtml.includes('clusterStyleChip'));assert.ok(offlineHtml.includes('clusterDialog'));assert.ok(offlineHtml.includes('data-cluster-view'));await open(file,pathToFileURL(path).href);assert.equal(await file.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','offline standalone cinematic FX default');await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();
+ const path=resolve('dist/downloads/Engine-Lab-Full.html');const offlineHtml=readFileSync(path,'utf8');assert.ok(offlineHtml.includes('V3.10'));assert.ok(offlineHtml.includes('engine-lab-graphics-choice'));assert.ok(offlineHtml.includes('engine-lab-combustion-fx'));assert.ok(offlineHtml.includes('combustionFx'));assert.ok(offlineHtml.includes('mechanicalDetail'));assert.ok(offlineHtml.includes('data-fx'));assert.ok(offlineHtml.includes('faultBadge'));assert.ok(offlineHtml.includes('dragTrack'));assert.ok(offlineHtml.includes('labDialog'));assert.ok(offlineHtml.includes('engineChipNext'));assert.ok(offlineHtml.includes('statusQuiet'));assert.ok(offlineHtml.includes('clusterStyleChip'));assert.ok(offlineHtml.includes('clusterDialog'));assert.ok(offlineHtml.includes('data-cluster-view'));await open(file,pathToFileURL(path).href);assert.equal(await file.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','offline standalone cinematic FX default');assert.equal(await file.locator('.workbench').getAttribute('data-quality'),'high','offline standalone maximum graphics default');assert.equal(await file.locator('.viewport').getAttribute('data-graphics'),'high');assert.equal(await file.locator('.viewport').getAttribute('data-shadows'),'soft');await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();
  await file.locator('.labButton:visible').click();const oled=file.locator('.labDialog[open]');await oled.waitFor();await oled.getByRole('tab',{name:'Faults',exact:true}).click();
  assert.equal(await oled.locator('.faultRow').count(),3);assert.ok((await oled.locator('.faultRow[data-fault="boostLeak"]').textContent()).includes('Intensity'),'offline Pro dialog uses intensity sliders');const obRange=oled.getByLabel('Boost leak Intensity');assert.equal(await obRange.isDisabled(),false,'offline Chiron has boost leak available');await obRange.fill('60');assert.ok((await oled.locator('[data-testid="fault-summary"]').textContent()).includes('Fault active'));assert.ok((await oled.locator('.faultRow[data-fault="boostLeak"]').textContent()).includes('−13%'),'offline boost leak estimated loss');await oled.getByRole('button',{name:'Reset all to healthy',exact:true}).click();await closeLab(file);
  await file.locator('.labButton:visible').click();const ol=file.locator('.labDialog[open]');await ol.waitFor();await ol.getByRole('tab',{name:'Drag race',exact:true}).click();await file.waitForFunction(()=>document.querySelectorAll('.dragTable tbody tr').length===4,null,{timeout:8000});assert.ok((await ol.locator('.dragTable').textContent()).includes('400 m'));await closeLab(file);

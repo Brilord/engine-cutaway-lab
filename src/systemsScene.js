@@ -17,8 +17,8 @@ export function buildSystems(root,span,engine){
  const lubricant=pipe(group,[[x,.05,.15],[x+.2,-.56,.4],[0,-.65,.4],[Math.max(.45,span/2),-.48,.4],[Math.max(.45,span/2),.3,.4]],.045,oil);
  const intake=pipe(group,[[x,1.8,.55],[x+.55,2.65,.45],[0,2.72,.44],[Math.max(.45,span/2),2.62,.4]],.065,blue);
  const exhaust=pipe(group,[[Math.max(.45,span/2),2.1,-.5],[0,1.95,-.65],[x,1.75,-.9]],.065,hot);
+ // v3.9.0: camshafts moved to per-cylinder DOHC valvetrain in mechanicalDetail.js.
  const cams=[];
- if(!engine.rotary&&!engine.twoStroke&&!engine.radial&&!engine.bankAngle){for(const z of [-.22,.22]){const shaft=new THREE.Group();group.add(shaft);shaft.position.set(0,2.88,z);const m=mesh(shaft,new THREE.CylinderGeometry(.065,.065,span+1.0,20),steel);m.rotation.z=Math.PI/2;for(let i=0;i<engine.order.length;i++){const l=mesh(shaft,new THREE.BoxGeometry(.13,.26,.16),copper,(i-(engine.order.length-1)/2)*1.02,0,0);l.rotation.x=i*TAU/engine.order.length;}cams.push(shaft);}const chain=mesh(group,new THREE.TorusGeometry(.48,.045,8,36),copper,x+.1,2.4,0);chain.rotation.y=Math.PI/2;}
  return {group,fan,cams,hotCoolant,coldCoolant,flows:[flow(group,returnPipe,0xff875e),flow(group,supplyPipe,0x55ceff),flow(group,lubricant,0xffc65a),flow(group,intake,0x67dcff),flow(group,exhaust,0xff9258)],t:0};
 }
 const coldFlow=new THREE.Color(0x55ceff),hotFlow=new THREE.Color(0xff754f);

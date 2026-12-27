@@ -13,6 +13,7 @@ import {addSample} from './monitor.js';
 import {startSimulationClock,bindDrivingKeys} from './runtime.js';
 import {readExhaustTuning,writeExhaustTuning,shouldStartAudioOnIgnition} from './uiPrefs.js';
 import {FAULT_DEFAULTS,FAULT_KEYS,sanitizeFaults,misfireEffect,hasBoost} from './faults.js';
+import {readFxMode,writeFxMode} from './fxModel.js';
 
 export function useEngineLab(){
  const [id,setEngineId]=useState('single'),[custom,setCustom]=useState(null),[vehicleId,setVehicleId]=useState('');
@@ -24,6 +25,9 @@ export function useEngineLab(){
  const [sound,setSound]=useState(false),[volume,setVolume]=useState(.55),[error,setError]=useState(''),[audioError,setAudioError]=useState('');
  const [exhaust,setExhaust]=useState(()=>readExhaustTuning(typeof localStorage!=='undefined'?localStorage:null));
  const {preset:exhaustPreset,popIntensity,balance}=exhaust;
+ // v3.9.0: combustion / smoke / afterfire visual level, default cinematic (enhanced).
+ const [fxMode,setFxModeState]=useState(()=>readFxMode(typeof localStorage!=='undefined'?localStorage:null));
+ const setFxMode=useCallback(v=>{setFxModeState(writeFxMode(typeof localStorage!=='undefined'?localStorage:null,v));},[]);
  const setExhaustPreset=v=>setExhaust(e=>({...e,preset:v}));
  const setPopIntensity=v=>setExhaust(e=>({...e,popIntensity:v}));
  const setBalance=v=>setExhaust(e=>({...e,balance:v}));
@@ -37,7 +41,7 @@ export function useEngineLab(){
  const {power,turbo,bench,output,meter,rates,vehicle}=snapshot;
  const mount=useRef(null),scene=useRef(null),audio=useRef(null),audioStarting=useRef(false),soundMuted=useRef(false),latest=useRef({}),simulation=useRef(snapshot),fallbackAngle=useRef(0),historyRef=useRef([]);
  const sampleAt=useRef(0),publishAt=useRef(0);
- latest.current={engine,ignition,paused,targetRPM,mode,load,sound,volume,speed,throttle,brake,selector,turboType,boostLimit,tune,exhaustPreset,popIntensity,balance,faults};
+ latest.current={engine,ignition,paused,targetRPM,mode,load,sound,volume,speed,throttle,brake,selector,turboType,boostLimit,tune,exhaustPreset,popIntensity,balance,faults,fxMode};
  const publish=()=>setSnapshot(simulation.current);
  const releaseThrottle=useCallback(()=>{latest.current.throttle=0;setThrottle(0);},[]);
  const releaseBrake=useCallback(()=>{latest.current.brake=0;setBrake(0);},[]);
@@ -54,7 +58,7 @@ export function useEngineLab(){
  // Manual mode: queue a shift request that the next simulation step consumes (over-rev downshifts are refused in planTransmission).
  function shiftManual(dir){if(latest.current.selector!=='M')return;const d=dir>0?1:-1;const vehicle=simulation.current.vehicle;simulation.current={...simulation.current,vehicle:{...vehicle,shiftRequest:Math.max(-2,Math.min(2,(vehicle.shiftRequest||0)+d))}};if(navigator.vibrate){try{navigator.vibrate(8);}catch{}}publish();}
  function resetVehicle(){if(simulation.current.vehicle.speed>.3)return;simulation.current={...simulation.current,vehicle:initialVehicle()};publish();}
- function updateScene(s,c){const f=sanitizeFaults(c.faults);const vibration=s.power.combustion&&f.misfire>0?misfireEffect(f.misfire,s.meter.seconds,true).vibration:0;scene.current?.update({rpm:s.power.rpm,combustion:s.power.combustion,power:s.power,turbo:s.turbo,vibration,systemState:{tune:c.tune,bench:s.bench,rpm:s.power.rpm,spec:getSpec(c.engine)}});}
+ function updateScene(s,c){const f=sanitizeFaults(c.faults);const vibration=s.power.combustion&&f.misfire>0?misfireEffect(f.misfire,s.meter.seconds,true).vibration:0;scene.current?.update({rpm:s.power.rpm,combustion:s.power.combustion,power:s.power,turbo:s.turbo,vibration,throttle:c.throttle,boostLimit:c.boostLimit,exhaust:{preset:c.exhaustPreset,popIntensity:c.popIntensity},faults:f,rates:s.rates,effects:c.fxMode,systemState:{tune:c.tune,bench:s.bench,rpm:s.power.rpm,spec:getSpec(c.engine),throttle:c.throttle}});}
  useEffect(()=>{
   try{scene.current=new EngineScene(mount.current,setAngle,setError,part=>{setInspection(part);if(part.cylinder)setFocus(part.cylinder);});}catch(e){console.error(e);setError('3D rendering unavailable. Engine telemetry is still functional.');}
   audio.current=new EngineAudio();
@@ -78,7 +82,7 @@ export function useEngineLab(){
   if(audio.current?.ctx)audio.current.setEngine(engine,1);
  },[engine,releasePedals]);
  useEffect(()=>{simulation.current={...simulation.current,turbo:initialTurbo()};publish();scene.current?.setTurbo(turboType);scene.current?.update({turbo:simulation.current.turbo});},[turboType]);
- useEffect(()=>{scene.current?.update({running:!paused,speed,opacity,exploded,autoRotate,quality,heatMap});if(paused||!sound||!(power.combustion||power.fuelCut))audio.current?.setVolume(0);},[paused,speed,opacity,exploded,autoRotate,quality,heatMap,sound,power.combustion]);
+ useEffect(()=>{scene.current?.update({running:!paused,speed,opacity,exploded,autoRotate,quality,heatMap,effects:fxMode});if(paused||!sound||!(power.combustion||power.fuelCut))audio.current?.setVolume(0);},[paused,speed,opacity,exploded,autoRotate,quality,heatMap,sound,power.combustion,fxMode]);
  useEffect(()=>{try{localStorage.setItem('engine-lab-graphics',quality);}catch{}},[quality]);
  function inspectPart(part,focusCamera=false){setInspection(part);if(part.cylinder){setFocus(part.cylinder);if(focusCamera)scene.current?.focusPiston(part.cylinder);}else if(focusCamera)scene.current?.focusComponent(part.part);}
  async function enableAudio(){if(audioStarting.current||latest.current.sound)return;audioStarting.current=true;try{await audio.current.start(engine,Math.max(1,simulation.current.power.rpm),0);latest.current.sound=true;setSound(true);setAudioError('');}catch(e){setAudioError(e.message||'Unable to start audio.');}finally{audioStarting.current=false;}}
@@ -93,5 +97,5 @@ export function useEngineLab(){
  function resetBattery(){const s=simulation.current;simulation.current={...s,power:{...s.power,soc:65}};publish();}
  function selectTab(t){setTab(current=>current===t?'home':t);}
  const rpm=Math.round(power.rpm),states=cylinders(engine).map(c=>({...c,...cylinderState(angle,c,tune.valveTiming||0)})),active=states.find(s=>s.number===focus)||states[0],crankDegrees=Math.floor(angle*180/Math.PI)%(engine.twoStroke?360:720);
- return {heatMap,setHeatMap,inspection,setInspection,inspectPart,id,setId,selectedVehicle,selectVehicle,custom,setCustom,engine,spec,faults,setFault,resetFaults,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,exhaustPreset,popIntensity,balance,setExhaustPreset,setPopIntensity,setBalance,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune,setTune,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,changeBrake,releaseBrake,changeSelector,shiftManual,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
+ return {heatMap,setHeatMap,fxMode,setFxMode,inspection,setInspection,inspectPart,id,setId,selectedVehicle,selectVehicle,custom,setCustom,engine,spec,faults,setFault,resetFaults,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,exhaustPreset,popIntensity,balance,setExhaustPreset,setPopIntensity,setBalance,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune,setTune,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,changeBrake,releaseBrake,changeSelector,shiftManual,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
 }

@@ -66,7 +66,7 @@ export function termInfo(lang,key){
 
 export const STRINGS={
  en:{
-  'app.subtitle':'V3.8 · Mechanical simulation',
+  'app.subtitle':'V3.9 · Mechanical simulation',
   'cluster.button':'Cluster','cluster.title':'Instrument cluster style','cluster.sub':'Pick a look for the live gauges','cluster.close':'Close cluster style picker','cluster.listAria':'Instrument cluster styles','cluster.switchAria':'Instrument cluster style — current: {name}. Tap to change.','cluster.next':'Next cluster style','cluster.nextAria':'Switch to the next instrument cluster style','cluster.note':'The style only changes how the gauges look — every value comes from the same live simulation.',
   'cluster.speed':'SPEED','cluster.rpm':'RPM','cluster.power':'POWER','cluster.delta':'Δ 0–100','cluster.throttle':'THROTTLE','cluster.brake':'BRAKE','cluster.gearLabel':'GEAR','cluster.limit':'limit','cluster.redline':'REDLINE','cluster.tempShort':'TEMP','cluster.boostShort':'BOOST','cluster.oilShort':'OIL','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'Classic Analog','cluster.style.classic.short':'Classic','cluster.style.classic.desc':'Twin analog dials with red needles and a classic centre gear',
@@ -108,6 +108,8 @@ export const STRINGS={
   'settings.title':'Workspace settings','settings.sub':'Appearance and performance','settings.quality':'Rendering quality',
   'settings.quality.eco':'Efficiency · 30 FPS target','settings.quality.adaptive':'Adaptive · frame-load based','settings.quality.high':'High · display refresh (up to device support)',
   'settings.quality.note':'Adaptive quality reduces pixel density under sustained frame load. It does not read hardware temperature. High supports high-refresh displays when the browser permits.',
+  'settings.fx':'Combustion & smoke effects','settings.fx.enhanced':'Cinematic · flames, smoke, afterfire','settings.fx.basic':'Basic · chamber glow only',
+  'settings.fx.note':'Cinematic draws volumetric flames, intake/exhaust gas, smoke, steam and exhaust afterfire with particle budgets that follow the rendering quality. Basic shows only the simple chamber glow.',
   'settings.sound':'Sound on','settings.soundOff':'Sound off','settings.volume':'Volume {n}%','settings.volumeAria':'Engine audio volume',
   'settings.audioNote':'Engine sound is synthesised live from the firing order, firing frequency, boost, knock and hybrid motor state (procedural Web Audio, no recordings).',
   'settings.width':'Desktop panel width {n} px','settings.reset':'Reset layout preferences',
@@ -199,7 +201,7 @@ export const STRINGS={
   'common.resetTotals':'Reset totals',
  },
  ko:{
-  'app.subtitle':'V3.8 · 엔진 시뮬레이션',
+  'app.subtitle':'V3.9 · 엔진 시뮬레이션',
   'cluster.button':'계기판','cluster.title':'계기판 스타일','cluster.sub':'실시간 계기를 마음에 드는 모습으로 골라요','cluster.close':'계기판 스타일 닫기','cluster.listAria':'계기판 스타일 목록','cluster.switchAria':'계기판 스타일 — 지금: {name}. 눌러서 바꿔요.','cluster.next':'다음 계기판 스타일','cluster.nextAria':'다음 계기판 스타일로 바꾸기','cluster.note':'스타일은 계기 모습만 바꾸고, 모든 값은 같은 실시간 시뮬레이션에서 나와요.',
   'cluster.speed':'속도','cluster.rpm':'RPM','cluster.power':'출력','cluster.delta':'Δ 0–100','cluster.throttle':'가속','cluster.brake':'브레이크','cluster.gearLabel':'기어','cluster.limit':'한계','cluster.redline':'레드라인','cluster.tempShort':'온도','cluster.boostShort':'부스트','cluster.oilShort':'오일','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'클래식 아날로그','cluster.style.classic.short':'클래식','cluster.style.classic.desc':'빨간 바늘의 클래식 아날로그 2-다이얼과 가운데 기어 표시',
@@ -241,6 +243,8 @@ export const STRINGS={
   'settings.title':'화면 설정','settings.sub':'화면과 성능','settings.quality':'렌더링 품질',
   'settings.quality.eco':'절약 · 30 FPS 목표','settings.quality.adaptive':'자동 · 프레임 부하 기준','settings.quality.high':'고화질 · 화면 주사율 (기기 지원까지)',
   'settings.quality.note':'자동 품질은 프레임 부하가 오래 높으면 해상도를 낮춰요. 기기 온도를 읽지는 않아요. 고화질은 브라우저가 허용하면 고주사율 화면을 써요.',
+  'settings.fx':'연소·연기 효과','settings.fx.enhanced':'화려하게 · 화염·연기·배기 불꽃','settings.fx.basic':'기본 · 연소실 발광만',
+  'settings.fx.note':'화려하게는 입체 화염, 흡·배기 기류, 연기·수증기, 배기 애프터파이어를 렌더링 품질에 맞춘 파티클 수로 그려요. 기본은 기존의 단순 연소실 발광만 보여줘요.',
   'settings.sound':'소리 켜짐','settings.soundOff':'소리 꺼짐','settings.volume':'음량 {n}%','settings.volumeAria':'엔진 소리 음량',
   'settings.audioNote':'엔진 소리는 점화 순서·점화 주파수·부스트·노킹·하이브리드 모터 상태로 실시간 합성해요 (녹음 없음, Web Audio).',
   'settings.width':'데스크톱 패널 너비 {n} px','settings.reset':'화면 설정 초기화',

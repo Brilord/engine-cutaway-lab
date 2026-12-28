@@ -1,7 +1,7 @@
-# Engine Cutaway Lab — Architecture (v3.12.0)
+# Engine Cutaway Lab — Architecture (v3.13.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
-v3.12.0(1단계)은 **동작 무변경** 리팩터링이다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
+v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
 전체 설계 배경과 2~4단계 로드맵은 `docs/` 밖의 설계 문서(v3.12 착수 기준)와 `CHANGELOG.md`를 참고한다.
 
 ## 1. 레이어 (한 장)
@@ -11,7 +11,7 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
                         render(Three.js)        styles
 ```
 
-아래에서 위로만 import 한다(역방향 금지). v3.12.0부터 **새 모듈 폴더는 `tests/architecture.test.js`가 강제**하고, 레거시 루트 파일은 `npm run modules`가 경고로 집계한다(2~3단계에서 이동).
+아래에서 위로만 import 한다(역방향 금지). v3.12.0부터 **새 모듈 폴더는 `tests/architecture.test.js`가 강제**하고, 레거시 루트 파일은 `npm run modules`가 경고로 집계한다(2~3단계에서 이동). v3.13.0부터 `render/`도 강제 대상이다.
 
 | 레이어 | 경로 | import 가능 | 금지 |
 |---|---|---|---|
@@ -21,6 +21,7 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 | **platform** | `src/platform/` | platform, `react`(viewport/AppRecovery만) | core, audio, render, features, three |
 | **ui** | `src/ui/` | core, platform, ui, `react` | three, audio, render, features |
 | **features** | `src/features/<name>/` | core, ui, platform, 같은 폴더 | three, audio/player, render, `localStorage` 직접 |
+| **render** | `src/render/` | core, 같은 render 폴더, `three` | react, audio, features, ui, 레거시 루트 파일 |
 | **app** | `src/app/` | 모든 레이어(조립·수명주기만) | core 로직 구현 |
 | **styles** | `src/styles/` | CSS 변수·클래스만 | — |
 
@@ -37,7 +38,8 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 | `core/data/*` | 실차 7종·엔진 31종 카탈로그·연료 | `VEHICLE_PROFILES`·`findVehicle`·`CATALOG`… | core | `tests/vehicle-profiles.test.js` 등 |
 | `core/sim/*` | 100Hz 결정론 스텝·다이노·소비·모니터 | `initialSimulation`·`stepSimulation`·`defaultTune`… | core | `tests/all-powertrains.test.js` 등 |
 | `core/analysis/*` | 비교·드래그·벤치마크·물리 검증 | `runVehicleSuite`·`runPowertrainChecks`… | core | `tests/v360-improvements.test.js` 등 |
-| `audio/model` | 엔진 지오메트리+상태 → 배기 파형·고조파·합성 파라미터(순수) | `audioParams`·`audioActive`·`exhaustCharacter`·`richExhaustHarmonics`·`exhaustSpace`… (33개, `index.js`) | core | `tests/audio-model.test.js`, `tests/v3110-exhaust-bugs.test.js` |
+| `audio/model` | 엔진 지오메트리+상태 → 배기 파형·고조파·합성 파라미터(순수) | `audioParams`·`audioActive`·`audioTelemetryInput`·`exhaustCharacter`·`richExhaustHarmonics`·`exhaustSpace`… (34개, `index.js`) | core | `tests/audio-model.test.js`, `tests/v3110-exhaust-bugs.test.js`, `tests/v3130-bugs-detail.test.js` |
+| `render/mechanics` | v3.13.0 깊은 3D 기계 디테일: 레이아웃 모델(순수) + 빌더 + 프레임 애니메이션 | `journalPositions`·`crankLayout`·`pistonDetailSpec`·`valvetrainDetailSpec`·`intakeDetailSpec`·`exhaustDetailSpec`·`turboDetailSpec`·`blockRibXs`·`accessorySpec`·`exhaustHeatTint`·`beltScrollPerRadian`·`buildRenderMechanics`·`buildExhaustHardware`·`updateRenderMechanics` | core, three | `tests/v3130-bugs-detail.test.js`, smoke |
 | `audio/prefs` | 배기 튜닝·공간/부스트 설정 저장 | `readExhaustTuning`/`writeExhaustTuning`/`readExhaustSpace`/`writeExhaustSpace`·`EXHAUST_*_STORAGE_KEY` | audio/model, platform | `tests/v350-improvements.test.js`, `tests/v3110-exhaust-bugs.test.js` |
 | `ui/i18n` | 언어 감지·문자열 조회(KO/EN 620키) | `STRINGS`·`translate`·`LANGS`·`normalizeLang`·`detectLanguage` | 없음 | `tests/ui-ux.test.js` |
 | `ui/i18n/terms.js` | 용어집 | `TERMS`·`termInfo` | ui/i18n | `tests/ui-ux.test.js` |
@@ -114,7 +116,9 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 | **부스트·터보 로직** | `core/engine/turbo.js` → `core/sim/simulation.js` | `core/engine/faults.js`, `tests/turbo.test.js` |
 | **하이브리드 충전·HUD** | `core/drivetrain/hybrid.js` → `core/drivetrain/power.js` | `HybridHud.jsx`, `EngineControls.jsx`, `tests/v3100-hybrid-audio.test.js` |
 | **연소·연기 FX** | `combustionFx.js` → `fxModel.js` | smoke 스크린샷 |
-| **엔진 기구(밸브트레인·인젝터)** | `mechanicalDetail.js` → `mechanicalModel.js` | `scene.js`, smoke |
+| **엔진 기구(밸브트레인·인젝터)** | `mechanicalDetail.js` → `mechanicalModel.js` | `render/mechanics/model.js`·`build.js`·`update.js`, `scene.js`, smoke |
+| **깊은 기계 디테일(카운터웨이트·피스톤링·연료레일·촉매·과급·냉각)** | `render/mechanics/build.js` → `render/mechanics/model.js` | `render/mechanics/update.js`, `scene.js`(`setEngine`/`frame`), `turboScene.js`, `tests/v3130-bugs-detail.test.js` |
+| **계기판 속도·아크 수학** | `features/cluster/clusterMath.js`(`displaySpeed`·`progressArc`) → `InstrumentCluster.jsx` | `AnalogCluster.jsx`, `DriveControls.jsx`, `core/sim/monitor.js` |
 | **설정/저장 키 추가** | `platform/storage.js`(API 확인) → 도메인 prefs 1개(`ui/prefs.js` 또는 `audio/prefs.js`) | `tests/v3120-modules.test.js` |
 | **새 설정 항목을 UI에 노출** | `Workbench.jsx`의 `Preferences` → `useEngineLab.js` 상태 1개 | `ui/i18n/en.js`·`ko.js` |
 | **레이아웃·모바일 반응형** | `EngineStage.jsx` + `styles/layout.css` / `styles/responsive.css` | smoke 320×480·가로 |
@@ -126,12 +130,12 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 - 물리: 100Hz 고정 스텝, 바퀴 일 ≤ 축 출력 에너지 × 구동계 효율, 브레이크는 차를 밀지 않고 정지 상태에서 열을 내지 않는다. P는 UI가 막고 N은 바퀴와 엔진을 분리한다. 하이브리드 DC 버스: `battery kW = motor kW/0.90 + starter kW − generator kW (− regen kW)`. SOC 예비율 1%. 3D 배속은 시각만 바꾼다.
 - 모델 경계(상세: `docs/architecture.md`): `core/engine/combustion.js`는 폴리트로픽 압력 사이클(화학 반응 동역학 아님), `core/drivetrain/traction.js`는 마찰·하중 이동·브레이크 페이드, `core/engine/turbo.js`·`hybrid.js`는 준정적 모델이다. 엔진별 변속 프로파일은 `core/drivetrain/transmissionPresets.js`가 소유하고 `core/drivetrain/transmission.js`가 모든 기어 운동학에 쓴다.
 - 오디오: `audio/model`은 순수(결정론적, NaN 불가), `audio.js`는 플레이어다. `exhaust-samples.mjs`의 WAV가 리팩터링 전후 바이트 동일하면 모델 회귀 0이다.
-- UI: `localStorage` 키 문자열·기본값·`V3.12` 부제 외 사용자에게 보이는 문구·레이아웃·동작은 v3.11.0과 같다.
+- UI: `localStorage` 키 문자열·기본값·`V3.13` 부제 외 사용자에게 보이는 문구·레이아웃·동작은 v3.12.0과 같다(예외: v3.13.0 버그 수정 — 반전 속도 표시, 컴팩트 아크 스케일, `common.dismiss` 문구).
 
 ## 6. 빌드·테스트·가드
 
 ```sh
-npm test                          # Node 테스트 (v3.12.0: 297개)
+npm test                          # Node 테스트 (v3.13.0: 308개)
 npm run build                     # Vite + Full HTML + offline manifest
 node scripts/smoke.mjs            # Playwright: 데스크톱·Pixel 7·320×480·가로·오프라인
 node scripts/exhaust-samples.mjs out/  # 배기 WAV 7종 + summary.json (오디오 회귀 비교)
@@ -139,9 +143,17 @@ npm run modules                   # 모듈 보고서(줄·바이트·팬인·상
 node scripts/module-report.mjs --strict  # 4단계부터: 레거시 포함 전체 상한 검사
 ```
 
-`npm run modules`는 v3.12.0에서 **경고 모드**다: 새 모듈 폴더(`core/`, `audio/model/`, `audio/prefs.js`, `ui/`, `platform/`, `features/cluster/`, `app/`, `styles/`)는 위반 시 실패하고, 레거시 루트 파일(`audio.js`·`combustionFx.js`·`InstrumentCluster.jsx`·`styles/base.css`의 바이트)은 2~3단계 이관 예정 목록으로만 표시한다.
+`npm run modules`는 v3.12.0에서 **경고 모드**다: 새 모듈 폴더(`core/`, `audio/model/`, `audio/prefs.js`, `ui/`, `platform/`, `features/cluster/`, `render/`, `app/`, `styles/`)는 위반 시 실패하고, 레거시 루트 파일(`audio.js`·`combustionFx.js`·`InstrumentCluster.jsx`·`styles/base.css`의 바이트)은 2~3단계 이관 예정 목록으로만 표시한다.
 
 ## 7. 마이그레이션 이력
+
+### v3.13.0 (버그 전수 감사 + 깊은 기계 디테일)
+
+- 파일 이동 없음. 새 모듈 `src/render/mechanics/{model,build,update,index}.js` 추가(`render` 레이어를 아키텍처 테스트·`module-report`에 등록).
+- `audio/model/params.js`에 `audioTelemetryInput` 추가(`index.js` 34번째 공개 이름) — `useEngineLab`의 onTick 클로저가 마운트 시점 `spec`을 붙잡던 버그 수정.
+- `features/cluster/clusterMath.js`에 `displaySpeed`·`progressArc` 추가(`clusterStyles.js` shim 25개 이름).
+- `mechanicalDetail.js`가 `render/mechanics/model.js`의 `journalPositions`로 메인 베어링 캡을 계산(V/W/boxer 클러스터링). `scene.js`는 `buildRenderMechanics`/`buildExhaustHardware`/`updateRenderMechanics`를 호출하고 텍스처·환경맵·RoomEnvironment를 dispose. `turboScene.js`는 인터쿨러·웨이스트게이트·다운파이프 플랜지를 추가.
+- i18n 621키(EN=KO), 버전 3.13.0 / 부제 V3.13, 테스트 308개.
 
 ### v3.12.0 (1단계 — 기반 정리, 동작 무변경)
 

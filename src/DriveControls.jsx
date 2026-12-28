@@ -11,7 +11,7 @@ export function gearLabel(selector,vehicle,hybrid=false){
  if(selector==='M')return hybrid?'M':'M'+vehicle.gear;
  return selector;
 }
-export function DriveReadout({vehicle,selector,hybrid=false}){const {t}=useUi();return <div className="driveReadout"><div><strong data-testid="vehicle-speed">{speedKmh(vehicle).toFixed(1)}</strong><small>km/h</small></div><div><strong data-testid="vehicle-gear">{gearLabel(selector,vehicle,hybrid)}</strong><small>{vehicle.shiftTime>0?t('drive.shifting'):selector==='M'?t('drive.manual'):selector==='R'?t('drive.reverse'):hybrid?t('drive.edrive'):t('drive.gear')}</small></div></div>;}
+export function DriveReadout({vehicle,selector,hybrid=false}){const {t}=useUi();return <div className="driveReadout"><div><strong data-testid="vehicle-speed">{Math.abs(speedKmh(vehicle)).toFixed(1)}</strong><small>km/h</small></div><div><strong data-testid="vehicle-gear">{gearLabel(selector,vehicle,hybrid)}</strong><small>{vehicle.shiftTime>0?t('drive.shifting'):selector==='M'?t('drive.manual'):selector==='R'?t('drive.reverse'):hybrid?t('drive.edrive'):t('drive.gear')}</small></div></div>;}
 export function GearSelector({selector,vehicle,onChange,benchOnly=false}){
  const {t}=useUi();
  const moving=Math.abs(vehicle.speed)>.3,forward=vehicle.speed>.3,reversing=vehicle.speed<-.3;

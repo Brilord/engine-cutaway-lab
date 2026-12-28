@@ -357,9 +357,9 @@ export function updateCombustionFx(fx,frame){
    const h1=fxHash(time*67.3+fx.steamAcc*9.1),h2=fxHash(time*41.9+fx.steamAcc*3.7),h3=fxHash(time*23.3+fx.steamAcc*6.3);
    const ex=(h1-.5)*(spanX+ .8);
    const col=linear(fx,state.steam.color),tone=.9+.25*h2;
-   spawn({x:ex,y:2.42+h2*.45,z:(h3-.5)*.85,vx:(h2-.5)*.4,vy:.42+h3*.55,vz:(h1-.5)*.35,
-    life:1.7+h2*1.4,s0:state.steam.size0*(.8+.4*h1),s1:state.steam.size1*(.7+.6*h3),
-    rot:h1*TAU,rotV:(h3-.5)*1.1,r:col[0]*tone,g:col[1]*tone,b:col[2]*tone,op:state.steam.opacity*(.65+.5*h2),drag:1.25,rise:.8});
+   spawn({x:ex,y:2.52+h2*.55,z:(h3-.5)*.90,vx:(h2-.5)*.45,vy:.55+h3*.75,vz:(h1-.5)*.4,
+    life:1.9+h2*1.5,s0:state.steam.size0*(.8+.4*h1),s1:state.steam.size1*(.7+.6*h3),
+    rot:h1*TAU,rotV:(h3-.5)*1.1,r:col[0]*tone,g:col[1]*tone,b:col[2]*tone,op:state.steam.opacity*(.7+.5*h2),drag:.95,rise:1.05});
   }
   if(fx.steamAcc>3)fx.steamAcc=0;
  }else fx.steamAcc=0;
@@ -452,13 +452,14 @@ function spawnPop(fx,state,budget){
  push(.06,.20,.42,.9,diesel?[1,.8,.45]:[.62,.82,1.0],diesel?[1,.45,.1]:[1,.52,.16],1.15,.25);
  push(.26,.26,.62,1.0,diesel?[1,.62,.25]:[1,.78,.42],diesel?[1,.32,.06]:[1,.36,.07],1.0,-.2);
  push(.52,.30,.86,1.15,[1,.55,.2],[.75,.16,.03],.85,.15);
- // embers
+ // embers (count live embers explicitly: the old counter was never initialised, so the budget cap never fired)
+ let emberLive=0;for(const q of fx.emberPool)if(q.on)emberLive++;
  const n=Math.round((4+7*s)*(budget.embers/150));
  for(let k=0;k<n;k++){
-  if(fx.emberAlive>=budget.embers)break;
+  if(emberLive>=budget.embers)break;
   const e=fx.emberPool[fx.emberCursor++%FX_CAPACITY.embers];
   const a1=fxHash(time*211.1+k*3.7+fx.emberCursor),a2=fxHash(time*157.3+k*5.1+fx.emberCursor),a3=fxHash(time*113.9+k*7.3+fx.emberCursor);
-  e.on=true;e.age=0;e.life=.28+a1*.45;
+  e.on=true;e.age=0;e.life=.28+a1*.45;emberLive++;
   e.x=tip.x+dir.x*.12;e.y=tip.y+dir.y*.12+(a2-.5)*.06;e.z=tip.z+dir.z*.12+(a3-.5)*.06;
   const v=2.4+a2*5.2*(.5+.5*s);
   e.vx=dir.x*v+(a1-.5)*2.2;e.vy=dir.y*v+.4+(a3-.5)*1.8;e.vz=dir.z*v+(a2-.5)*2.2;

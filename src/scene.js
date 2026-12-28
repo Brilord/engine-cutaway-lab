@@ -7,6 +7,7 @@ import {burnActivity} from './core/engine/combustion.js';
 import {getSpec} from './core/sim/consumption.js';
 import {buildCombustionFx,updateCombustionFx} from './combustionFx.js';
 import {buildMechanicalDetail,updateMechanicalDetail} from './mechanicalDetail.js';
+import {buildRenderMechanics,buildExhaustHardware,updateRenderMechanics} from './render/mechanics/index.js';
 import {buildHybrid,updateHybrid} from './hybridScene.js';
 import {buildTurbo,updateTurbo} from './turboScene.js';
 import {buildSystems,updateSystems,buildRotary,updateRotary} from './systemsScene.js';
@@ -15,29 +16,35 @@ function mesh(g,m,parent,x=0,y=0,z=0){const obj=new THREE.Mesh(g,m);obj.position
 function axial(parent,r,length,mat,x,y,z){const o=mesh(new THREE.CylinderGeometry(r,r,length,40),mat,parent,x,y,z);o.quaternion.setFromUnitVectors(Y,X);return o;}
 function bar(parent,a,b,r,mat){const o=mesh(new THREE.CylinderGeometry(r,r,1,16),mat,parent);positionBar(o,a,b);return o;}
 function positionBar(o,a,b){const d=new THREE.Vector3().subVectors(b,a);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(Y,d.clone().normalize());o.scale.y=d.length();}
-function disposeTree(root){const geos=new Set(),mats=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m));});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());}
+function disposeTree(root){const geos=new Set(),mats=new Set(),tex=new Set();root.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{mats.add(m);for(const k of ['map','emissiveMap','alphaMap','normalMap','roughnessMap']){if(m&&m[k]&&m[k].isTexture)tex.add(m[k]);}});});geos.forEach(g=>g.dispose());tex.forEach(t=>t.dispose());mats.forEach(m=>m.dispose());}
 export class EngineScene {
  constructor(host,onFrame,onError,onInspect=()=>{}){
   this.host=host;this.onFrame=onFrame;this.onInspect=onInspect;this.ray=new THREE.Raycaster();this.pointer=new THREE.Vector2();this.down=null;this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#101319');this.scene.fog=new THREE.FogExp2('#101319',.034);
   this.camera=new THREE.PerspectiveCamera(39,1,.1,100);this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setClearColor('#101319');this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=GRAPHICS_PRESETS.high.exposure;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.quality=normalizeQuality(GRAPHICS_PRESETS.high.id);this.appliedQuality=null;this.adaptiveDpr=1.25;this.userAdjusted=false;this.pixelRatio=computePixelRatio(this.quality,devicePixelRatio,host.clientWidth||1,host.clientHeight||1,this.adaptiveDpr);this.renderer.setPixelRatio(this.pixelRatio);host.appendChild(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Interactive 3D engine cutaway');
   this.publishGraphics();
   this.renderer.domElement.addEventListener('webglcontextlost',this.lost=e=>{e.preventDefault();onError('WebGL context lost. Reload to restore the 3D view.');});
-  this.renderer.domElement.addEventListener('webglcontextrestored',this.restored=()=>{try{this.applyQuality(this.quality);onError('');}catch{}});
+  this.renderer.domElement.addEventListener('webglcontextrestored',this.restored=()=>{try{this.buildEnvironment();this.applyQuality(this.quality);this.rebuildFx();onError('');}catch{}});
   this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.enableDamping=true;this.controls.target.set(0,1,0);this.controls.minDistance=2.6;this.controls.maxDistance=45;this.controls.maxPolarAngle=Math.PI*.88;this.controls.addEventListener('start',()=>{this.userAdjusted=true;});
   this.pointerDown=e=>{if(e.isPrimary)this.down={x:e.clientX,y:e.clientY};};this.pointerUp=e=>{if(this.down&&e.isPrimary&&Math.hypot(e.clientX-this.down.x,e.clientY-this.down.y)<7)this.pick(e);this.down=null;};this.pointerCancel=()=>{this.down=null;};this.renderer.domElement.addEventListener('pointerdown',this.pointerDown);this.renderer.domElement.addEventListener('pointerup',this.pointerUp);this.renderer.domElement.addEventListener('pointercancel',this.pointerCancel);
   this.scene.add(new THREE.HemisphereLight(0xdce9ff,0x363039,2.2));
   for(const [x,y,z,c,i] of [[4,7,5,0xffffff,3],[-5,3,-3,0x8abfff,2.7],[0,4,-6,0xffb574,1.4]]){const light=new THREE.DirectionalLight(c,i);light.position.set(x,y,z);this.scene.add(light);if(x===4&&y===7){light.castShadow=true;light.shadow.mapSize.set(1024,1024);light.shadow.camera.left=-9;light.shadow.camera.right=9;light.shadow.camera.top=9;light.shadow.camera.bottom=-5;light.shadow.camera.near=1;light.shadow.camera.far=40;light.shadow.bias=-.0004;light.shadow.normalBias=.03;light.shadow.radius=2.5;this.keyLight=light;}}
   // v3.10: image-based lighting from a procedural studio room so the metal parts get real reflections.
-  try{const pmrem=new THREE.PMREMGenerator(this.renderer);this.envMap=pmrem.fromScene(new RoomEnvironment(),.04).texture;pmrem.dispose();this.scene.environment=this.envMap;this.scene.environmentIntensity=GRAPHICS_PRESETS.high.environmentIntensity;}catch(e){console.warn('Environment map unavailable',e);this.envMap=null;this.scene.environment=null;}
+  // v3.13.0: rebuilt after a WebGL context restore — a GPU-only PMREM render target comes back black otherwise.
+  this.buildEnvironment();
   const floor=mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x11141b,roughness:.86,metalness:.05}),this.scene,0,-.81,0);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;this.floor=floor;
   this.settings={rpm:0,running:true,speed:1,opacity:.19,exploded:false,autoRotate:false,combustion:false,power:null,quality:normalizeQuality(GRAPHICS_PRESETS.high.id),heatMap:false,effects:'enhanced',throttle:0,rates:null,faults:null,exhaust:null,boostLimit:0};this.lastRender=0;this.frameAvg=16.7;this.lastQualityCheck=0;this.lastHeat=-999;this.thermalTargets=[];this.angle=0;this.last=performance.now();this.lastUI=0;this.root=null;this.parts=[];
   this.resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.refreshScale();if(!this.userAdjusted&&this.root)this.resetCamera();});this.resize.observe(host);this.renderer.setAnimationLoop(t=>this.frame(t));
   this.applyQuality(this.quality);
  }
+ // v3.13.0: a GPU-process context restore can leave the custom point-sprite buffers empty; rebuild the FX layer.
+ rebuildFx(){if(!this.root||!this.engine)return;if(this.fx){this.root.remove(this.fx.group);}this.fx=buildCombustionFx(this.root,this.engine,this.engine.rotary?2.5:this.fxSpan,this.engine.rotary?[]:this.parts);}
+ buildEnvironment(){
+  try{this.envMap?.dispose?.();const room=new RoomEnvironment();const pmrem=new THREE.PMREMGenerator(this.renderer);this.envMap=pmrem.fromScene(room,.04).texture;room.dispose?.();pmrem.dispose();this.scene.environment=this.envMap;this.scene.environmentIntensity=GRAPHICS_PRESETS.high.environmentIntensity;}catch(e){console.warn('Environment map unavailable',e);this.envMap=null;this.scene.environment=null;}
+ }
  setEngine(engine){
-  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;this.floor.visible=!engine.radial;this.hybrid=null;this.turbo=null;this.turboType='none';this.systems=null;this.rotary=null;this.thermalTargets=[];this.lastHeat=-999;this.lastHeatMap=null;this.fx=null;this.mechanics=null;
-  const cs=cylinders(engine), span=Math.max(...cs.map(c=>c.x))-Math.min(...cs.map(c=>c.x));this.span=span;
-  if(engine.rotary){this.rotary=buildRotary(this.root);this.rotary.forEach((r,i)=>{r.userData.component={part:'rotor',cylinder:i+1};r.traverse(o=>{if(o.isMesh)this.trackThermal(o.material,'block');});});this.systems=buildSystems(this.root,1.35,engine);this.systems.group.userData.component={part:'cooling'};this.span=2.5;this.fx=buildCombustionFx(this.root,engine,2.5,[]);this.updateMeshShadows();this.resetCamera();return;}
+  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;this.floor.visible=!engine.radial;this.hybrid=null;this.turbo=null;this.turboType='none';this.systems=null;this.rotary=null;this.thermalTargets=[];this.lastHeat=-999;this.lastHeatMap=null;this.fx=null;this.mechanics=null;this.renderMechanics=null;
+  const cs=cylinders(engine), span=Math.max(...cs.map(c=>c.x))-Math.min(...cs.map(c=>c.x));this.span=span;this.fxSpan=span;
+  if(engine.rotary){this.fly=null;this.rotary=buildRotary(this.root);this.rotary.forEach((r,i)=>{r.userData.component={part:'rotor',cylinder:i+1};r.traverse(o=>{if(o.isMesh)this.trackThermal(o.material,'block');});});this.systems=buildSystems(this.root,1.35,engine);this.systems.group.userData.component={part:'cooling'};this.span=2.5;this.fx=buildCombustionFx(this.root,engine,2.5,[]);this.updateMeshShadows();this.resetCamera();return;}
   const steel=new THREE.MeshStandardMaterial({color:0xb7c5d4,metalness:.42,roughness:.24});const dark=new THREE.MeshStandardMaterial({color:0x414c5c,metalness:.78,roughness:.32});const bright=new THREE.MeshStandardMaterial({color:0xe0e7ef,metalness:.38,roughness:.22});const brass=new THREE.MeshStandardMaterial({color:0xcaa76b,metalness:.65,roughness:.3});
   this.glass=new THREE.MeshStandardMaterial({color:0x9fc7e0,metalness:.08,roughness:.23,transparent:true,opacity:this.settings.opacity,depthWrite:false,side:THREE.DoubleSide});
   this.trackThermal(steel,'block');this.trackThermal(dark,'oil');this.trackThermal(bright,'block');this.trackThermal(this.glass,'block');
@@ -65,6 +72,10 @@ export class EngineScene {
   if(engine.hybrid){this.hybrid=buildHybrid(this.root,span,engine.id);this.span=span+3.2;}
   this.mechanics=buildMechanicalDetail(this.root,this.parts,engine,span,this.fly,{steel,dark,bright,brass},getSpec(engine).fuel);
   this.fx=buildCombustionFx(this.root,engine,span,this.parts);
+  // v3.13.0 deep mechanical detail builder (separate module): counterweights, journals, intake/exhaust hardware, cooling ribs.
+  this.renderMechanics=buildRenderMechanics(this.root,{parts:this.parts,engine,span,fly:this.fly,mats:{steel,dark,bright,brass},fuel:getSpec(engine).fuel});
+  this.renderMechanics.twoStroke=!!engine.twoStroke;
+  buildExhaustHardware(this.renderMechanics,this.fx,engine);
   this.updateMeshShadows();
   this.resetCamera();
  }
@@ -139,6 +150,7 @@ export class EngineScene {
   if(this.root){const vibe=Math.max(0,Math.min(1,s.vibration||0))*.02;if(vibe>0)this.root.position.set(vibe*Math.sin(this.angle*37.1),vibe*.7*Math.sin(this.angle*53.3+1.2),0);else if(this.root.position.x||this.root.position.y)this.root.position.set(0,0,0);if(this.rotary)updateRotary(this.rotary,this.angle);else if(this.fly)this.fly.rotation.x=this.angle;const enhanced=s.effects!=='basic',states=[];for(const p of this.parts){const st=cylinderState(this.angle,p.c,s.systemState?.tune?.valveTiming||0);states.push(st);p.piston.position.y=st.y;p.crank.rotation.x=st.theta;const a=new THREE.Vector3(0,st.pinY,st.pinZ),b=new THREE.Vector3(0,st.y,0);positionBar(p.rod,a,b);positionBar(p.rodCore,a.clone().add(new THREE.Vector3(.085,0,0)),b.clone().add(new THREE.Vector3(.085,0,0)));p.smallEnd.position.y=st.y;p.housing.position.y=THREE.MathUtils.lerp(p.housing.position.y,s.exploded ? .73 : 0,.10);const top=2.28,bottom=st.y+.29;const height=Math.max(.025,top-bottom);p.chamber.position.y=bottom+height/2;p.chamber.scale.y=height;p.chamber.material.color.set(s.combustion?STROKES[st.stroke].color:0x8193a6);const burn=s.systemState?.spec?burnActivity(s.systemState.spec,st.phase,s.systemState?.bench?.cycle):st.flash;p.chamber.material.opacity=s.combustion ? (enhanced?.05+burn*.16:.12+burn*.53) : .045;p.spark.material.opacity=s.combustion?(enhanced?0:burn):0;p.spark.scale.setScalar(.45+burn*1.5);p.valves[0].position.y=2.32-st.intake*.12;p.valves[1].position.y=2.32-st.exhaust*.12;}
    const sys=s.systemState||{},vdt=s.running?dt*s.speed:dt;
    if(this.mechanics)updateMechanicalDetail(this.mechanics,{angle:this.angle,states,power:s.power,bench:sys.bench,throttle:s.throttle??0,tune:sys.tune||{},dt:vdt,time:now/1000});
+   if(this.renderMechanics)updateRenderMechanics(this.renderMechanics,{angle:this.angle,bench:sys.bench,time:now/1000,heat:this.fx?.heat??0});
    if(this.fx){const sz=this._bufSize||(this._bufSize=new THREE.Vector2());this.renderer.getDrawingBufferSize(sz);const pointScale=sz.y/(2*Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2)));updateCombustionFx(this.fx,{rawDt:dt,dt:dt*(s.running?s.speed:.35),time:now/1000,angle:this.angle,engine:this.engine,spec:sys.spec,power:s.power,turbo:s.turbo,bench:sys.bench,rates:s.rates,faults:s.faults,exhaust:s.exhaust,throttle:s.throttle??0,boostLimit:s.boostLimit??0,turboType:this.turboType||'none',states,effects:s.effects,quality:s.quality,uScale:pointScale});}
    if(this.systems)updateSystems(this.systems,s.systemState,this.angle,s.running?dt*s.speed:0);
    if(this.turbo)updateTurbo(this.turbo,s.turbo,s.running?dt*s.speed:0,this.fx?.turboHeat||0);
@@ -146,5 +158,5 @@ export class EngineScene {
    if(now-this.lastUI>100){this.lastUI=now;this.onFrame(this.angle);}}
   if(now-this.lastRender<frameIntervalFor(s.quality))return;this.lastRender=now;this.controls.update();this.renderer.render(this.scene,this.camera);
  }
- dispose(){this.renderer.setAnimationLoop(null);this.resize.disconnect();this.controls.dispose();this.renderer.domElement.removeEventListener('webglcontextlost',this.lost);this.renderer.domElement.removeEventListener('webglcontextrestored',this.restored);this.renderer.domElement.removeEventListener('pointerdown',this.pointerDown);this.renderer.domElement.removeEventListener('pointerup',this.pointerUp);this.renderer.domElement.removeEventListener('pointercancel',this.pointerCancel);disposeTree(this.scene);this.renderer.dispose();this.renderer.domElement.remove();}
+ dispose(){this.renderer.setAnimationLoop(null);this.resize.disconnect();this.controls.dispose();this.renderer.domElement.removeEventListener('webglcontextlost',this.lost);this.renderer.domElement.removeEventListener('webglcontextrestored',this.restored);this.renderer.domElement.removeEventListener('pointerdown',this.pointerDown);this.renderer.domElement.removeEventListener('pointerup',this.pointerUp);this.renderer.domElement.removeEventListener('pointercancel',this.pointerCancel);disposeTree(this.scene);this.envMap?.dispose?.();this.scene.environment=null;this.renderer.dispose();this.renderer.domElement.remove();}
 }

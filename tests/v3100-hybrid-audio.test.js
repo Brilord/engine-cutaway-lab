@@ -282,5 +282,5 @@ test('v3.10 audio player graph wires formants, intake, lope, sub-sonic high-pass
  assert.ok(!/osc\.frequency\.value=p\./.test(src),'no instant parameter jumps');
  const hook=readFileSync(new URL('../src/useEngineLab.js',import.meta.url),'utf8');
  assert.ok(hook.includes('audioActive('),'volume gate uses audioActive for EV whine');
- assert.ok(hook.includes('audioMotorKW=psAudio'),'power-split motor telemetry feeds the whine');
+ assert.ok(hook.includes('audioTelemetryInput(s,c,curSpec)')&&hook.includes('getSpec(c.engine)'),'power-split motor telemetry feeds the whine with the current engine spec');
 });

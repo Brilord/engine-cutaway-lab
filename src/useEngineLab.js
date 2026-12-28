@@ -4,7 +4,7 @@ import {ENGINES,CYCLE,cylinders,cylinderState} from './core/engine/engine.js';
 import {getSpec,customSpec,emptyMeter} from './core/sim/consumption.js';
 import {EngineScene} from './scene.js';
 import {EngineAudio} from './audio.js';
-import {audioActive,exhaustCharacter} from './audioModel.js';
+import {audioActive,exhaustCharacter,audioTelemetryInput} from './audioModel.js';
 import {defaultTune,initialBench} from './core/sim/bench.js';
 import {initialTurbo,TURBO_TYPES} from './core/engine/turbo.js';
 import {initialSimulation,stepSimulation} from './core/sim/simulation.js';
@@ -13,7 +13,7 @@ import {findVehicle,vehicleEngine} from './core/data/vehicleProfiles.js';
 import {addSample} from './core/sim/monitor.js';
 import {startSimulationClock,bindDrivingKeys} from './runtime.js';
 import {readExhaustTuning,writeExhaustTuning,readExhaustSpace,writeExhaustSpace,shouldStartAudioOnIgnition} from './uiPrefs.js';
-import {FAULT_DEFAULTS,FAULT_KEYS,sanitizeFaults,misfireEffect,hasBoost} from './core/engine/faults.js';
+import {FAULT_DEFAULTS,FAULT_KEYS,sanitizeFaults,misfireEffect} from './core/engine/faults.js';
 import {readFxMode,writeFxMode} from './fxModel.js';
 import {readQuality,writeQuality,resetQualityPreference} from './graphicsModel.js';
 
@@ -84,10 +84,11 @@ export function useEngineLab(){
     if(now-sampleAt.current>=500){sampleAt.current=now;historyRef.current=addSample(historyRef.current,s.power,{...s.rates,hp:s.output.hp,boost:s.turbo.boost,torque:s.output.torque,coolant:s.bench.coolant,blockTemp:s.bench.thermal?.blockTemp,radiatorOutlet:s.bench.thermal?.radiatorOutlet,heatKW:s.bench.thermal?.heatKW,rejectedKW:s.bench.thermal?.rejectedKW,pumpLpm:s.bench.thermal?.pumpLpm,fan:s.bench.thermal?.fan,oilPressure:s.bench.oilPressure,speed:s.vehicle.speed*3.6,gear:c.selector==='D'||c.selector==='M'||c.selector==='R'?s.vehicle.gear:0,wheelKW:s.vehicle.wheelKW,regenKW:s.vehicle.regenKW,slip:s.vehicle.slip,pressure:s.bench.pressure,bsfc:s.bench.bsfc,bmep:s.bench.bmep},c.throttle,s.meter.seconds);setHistory(historyRef.current);}
     updateScene(s,c);
     if(!scene.current){fallbackAngle.current=(fallbackAngle.current+s.power.rpm/60*Math.PI*2*dt*c.speed)%CYCLE;setAngle(fallbackAngle.current);}
-    const psAudio=!!spec.vehicleProfile?.powerSplit;
-    const audioMotorKW=psAudio?(s.vehicle.motorAssistKW+(s.vehicle.regenKW||0)):s.power.motorKW;
-    const audioMotorRPM=psAudio?Math.max(0,s.vehicle.shaftRPM||(s.vehicle.wheelRPM||0)*8):Math.max(0,s.power.motorRPM||0);
-    audio.current?.update({rpm:Math.max(1,s.power.rpm),throttle:c.throttle,load:(s.power.rpm>spec.idleRPM+400&&c.throttle<.02&&!s.power.combustion)?0:s.power.combustion?Math.max(c.throttle,Math.min(1,(s.rates?.manifoldBar??1)-.35)*.55):c.throttle,manifoldBar:s.rates.manifoldBar,combustion:s.power.combustion,fuelCut:s.power.fuelCut,knock:s.bench.knock,boost:s.turbo.boost,turboShaftRPM:s.turbo.shaftRPM,motorKW:audioMotorKW,motorRPM:audioMotorRPM,regenKW:s.vehicle.regenKW,exhaustPreset:c.exhaustPreset,popIntensity:c.popIntensity,balance:c.balance,room:c.exhaustRoom,volumeBoost:c.exhaustBoost,vehicleId:c.vehicleId,misfire:(c.faults?.misfire||0)/100,boostLeak:hasBoost(c.turboType)?(c.faults?.boostLeak||0)/100:0});
+    // v3.13.0 fix: this clock callback was created once on mount, so the outer `spec` was the
+    // mount-time engine. Re-derive the current spec (power-split Prius motor whine + idle threshold)
+    // and map telemetry through the pure audioTelemetryInput() helper.
+    const curSpec=getSpec(c.engine);
+    audio.current?.update(audioTelemetryInput(s,c,curSpec));
     // v3.11 fix: never collapse the master volume on lift-off. The exhaust model already shapes
     // idle/overrun/load levels; the old 0.30 floor cut ~10 dB the instant the pedal was released.
     const electricFactor=Math.min(1,Math.max(s.power.motorKW||0,s.vehicle.regenKW||0,s.vehicle.motorAssistKW||0)/25);

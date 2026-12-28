@@ -29,7 +29,7 @@ export class EngineAudio {
    this.ctx.onstatechange=()=>{this.lastParams=null;};
    this.buildGraph();
   }
-  if(typeof this.ctx.resume==='function')await this.ctx.resume();
+  if(typeof this.ctx.resume==='function'){try{await this.ctx.resume();}catch{/* blocked by the browser: resumeIfNeeded() retries on the next update */}}
   this.setEngine(engine,rpm,vehicleId||this.vehicleId);
   this.update({rpm:Math.max(1,rpm||0),throttle:0,combustion:true});
   this.setVolume(volume);
@@ -178,7 +178,8 @@ export class EngineAudio {
   if(!this.ctx||!this.wantSound||this.ctx.state==='closed')return;
   const now=typeof performance!=='undefined'?performance.now():Date.now();
   if(!force&&now-this.lastResume<600)return;
-  if(this.ctx.state==='suspended'&&typeof this.ctx.resume==='function'){this.lastResume=now;this.ctx.resume().catch(()=>{});}
+  const state=this.ctx.state;
+  if((state==='suspended'||state==='interrupted')&&typeof this.ctx.resume==='function'){this.lastResume=now;try{Promise.resolve(this.ctx.resume()).catch(()=>{});}catch{}}
  }
  setEngine(engine,rpm,vehicleId){
   if(!this.ctx||!engine)return;
@@ -344,6 +345,7 @@ export class EngineAudio {
   try{for(const a of this.exhaust){a.osc.stop();a.osc.disconnect();a.gain.disconnect();}
    for(const l of this.lope||[]){try{l.osc.stop();}catch{}l.osc.disconnect();l.g.disconnect();}
    for(const n of [this.rumbleOsc,this.noiseSrc,this.clatterSrc,this.tickSrc,this.ringOsc,this.knockSrc,this.hissSrc,this.whistle,this.motorOsc,this.motorOsc2]){try{n?.stop();}catch{}n?.disconnect?.();}
+   if(this.ctx)this.ctx.onstatechange=null;
    this.convolver?.disconnect?.();this.ctx?.close();
   }catch{}
   this.ctx=null;this.engine=null;this.master=null;this.exhaust=[];this.lope=[];

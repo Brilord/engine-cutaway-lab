@@ -206,7 +206,7 @@ test('v3.11 bug fixes are wired: lift-off volume floor, fuel-cut input, audio re
  assert.ok(!lab.includes('.30+.70*Math.sqrt'),'old lift-off volume collapse removed');
  assert.ok(lab.includes('.78+.22*Math.sqrt'),'v3.11 volume floor');
  assert.ok(lab.includes('electricFactor'),'electric factor still declared before use');
- assert.ok(lab.includes('vehicleId:c.vehicleId')&&lab.includes('room:c.exhaustRoom')&&lab.includes('volumeBoost:c.exhaustBoost'),'new audio state passed to the player');
+ assert.ok(lab.includes('audioTelemetryInput(s,c,curSpec)')&&lab.includes('const curSpec=getSpec(c.engine)'),'v3.13: telemetry is mapped with the current engine spec into the audio player');
  assert.ok(lab.includes('vehicleId:selectedVehicle?.id')&&lab.includes('exhaustRoom,exhaustBoost'),'hook state includes vehicle and space settings');
  assert.ok(lab.includes('audioActive({ignition:power.phase!==\'off\'||power.rpm>0,power,engine,vehicle})'),'volume gate uses the same hybrid-aware gate as the tick');
  assert.ok(!lab.includes("localStorage.setItem('engine-lab-graphics'"),'duplicate raw localStorage write removed (storage is handled by graphicsModel try/catch)');
@@ -224,13 +224,13 @@ test('v3.11 bug fixes are wired: lift-off volume floor, fuel-cut input, audio re
  assert.ok(wb.includes("t('sound.boost')")&&wb.includes('lab.setExhaustBoost(+e.target.value)')&&wb.includes('lab.exhaustCharacterId'));
  // Translations complete in both languages.
  for(const lang of ['en','ko'])for(const k of ['sound.room','sound.room.off','sound.room.street','sound.room.tunnel','sound.room.dyno','sound.boost','sound.characterNote',...STOCK.map(id=>'sound.character.'+id)])assert.ok(STRINGS[lang][k]&&STRINGS[lang][k].length>1,lang+' '+k);
- assert.ok(translate('en','app.subtitle').includes('V3.12')&&translate('ko','app.subtitle').includes('V3.12'));
+ assert.ok(translate('en','app.subtitle').includes('V3.13')&&translate('ko','app.subtitle').includes('V3.13'));
 });
 
 test('v3.11 version metadata is bumped to 3.11.0 with matching subtitle',()=>{
  const pkg=JSON.parse(src('package.json'));
- assert.equal(pkg.version,'3.12.0');
+ assert.equal(pkg.version,'3.13.0');
  const lock=JSON.parse(src('package-lock.json'));
- assert.equal(lock.version,'3.12.0');assert.equal(lock.packages[''].version,'3.12.0');
- const en=src('src/ui/i18n/en.js'),ko=src('src/ui/i18n/ko.js');assert.ok(en.includes('V3.12')&&ko.includes('V3.12'));
+ assert.equal(lock.version,'3.13.0');assert.equal(lock.packages[''].version,'3.13.0');
+ const en=src('src/ui/i18n/en.js'),ko=src('src/ui/i18n/ko.js');assert.ok(en.includes('V3.13')&&ko.includes('V3.13'));
 });

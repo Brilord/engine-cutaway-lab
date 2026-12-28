@@ -1,4 +1,4 @@
-// v3.12.0 module guard report (stage 1: warn mode for legacy files, enforced for the new module folders).
+// v3.13.0 module guard report (warn mode for legacy files, enforced for the new module folders including render/).
 // Usage: node scripts/module-report.mjs [--json] [--strict]
 //   default : prints a Markdown report; exits 1 only if an enforced (new) module breaks a cap
 //   --json  : machine-readable summary
@@ -13,7 +13,7 @@ const normalize=p=>{const parts=[];for(const seg of p.split('/')){if(!seg||seg==
 const specifiers=source=>[...source.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map(m=>m[1]);
 // Files that are never imported by another src file but are legitimate entry points / shims / test-only modules.
 const ENTRY=['main.jsx','audioOffline.js','useCockpitViewport.js'];
-const ENFORCED=/^(core\/|audio\/model\/|audio\/prefs\.js$|ui\/|platform\/|features\/cluster\/|app\/|styles\/)/;
+const ENFORCED=/^(core\/|audio\/model\/|audio\/prefs\.js$|ui\/|platform\/|features\/cluster\/|render\/|app\/|styles\/)/;
 
 export function limitsFor(path,text){
  const isCss=path.endsWith('.css'),dataOnly=text.split('\n')[0].includes('data-only');
@@ -54,7 +54,7 @@ if(isMain){
  const args=new Set(process.argv.slice(2)),r=buildReport(SRC);
  if(args.has('--json')){console.log(JSON.stringify({total:r.total,totalLines:r.totalLines,enforcedCount:r.enforcedCount,enforcedViolations:r.enforcedViolations,legacyViolations:r.legacyViolations.map(x=>({path:x.path,lines:x.lines,bytes:x.bytes}))},null,1));}
  else{
-  console.log('# Engine Cutaway Lab — module report (v3.12.0)\n');
+  console.log('# Engine Cutaway Lab — module report (v3.13.0)\n');
   console.log(`- src files: **${r.total}** · total lines: **${r.totalLines}** · enforced new-module files: **${r.enforcedCount}**`);
   console.log(`- enforced violations (new modules): **${r.enforcedViolations.length}** · legacy over-cap files (pending stages 2–3): **${r.legacyViolations.length}**\n`);
   console.log('| path | lines | bytes | fan-in | status | scope |');console.log('|---|---:|---:|---:|---|---|');

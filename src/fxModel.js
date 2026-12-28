@@ -134,7 +134,8 @@ export function combustionFxState(input={}){
 
  // White/grey steam from the hot head and engine bay while the cooling fault is active.
  const steamAmount=overheat>0&&hotness>.08?clamp01(overheat*(.2+1.1*hotness)):0;
- const steam={amount:steamAmount,rate:clamp(steamAmount*30,0,34),color:0xd9dee4,opacity:clamp(.14+steamAmount*.3,0,.5),size0:.22,size1:1.5+.5*steamAmount};
+ // v3.13.0: the steam plume was technically emitted but visually lost over the bright head — larger, denser, brighter billows.
+ const steam={amount:steamAmount,rate:clamp(steamAmount*36,0,42),color:0xe9eff6,opacity:clamp(.18+steamAmount*.45,0,.72),size0:.30,size1:2.0+.6*steamAmount};
  // Intermittent dark unburned puffs while a cylinder misfires.
  const unburned={amount:misfire>.15&&spinning?clamp01(misfire):0,color:0x474e59};
 

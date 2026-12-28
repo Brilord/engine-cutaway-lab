@@ -1,8 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Gauge,SpeedGauge,rpmScale} from './AnalogCluster.jsx';
 import {useUi} from './UiContext.jsx';
-import {vehicleSpec,speedKmh} from './core/drivetrain/vehicle.js';
-import {CLUSTER_STYLE_IDS,arcPath,boostGauge,clamp01,formatRpm,formatSpeed,gearTexts,nextClusterStyle,normalizeClusterStyle,oilGauge,pedalLoad,polarPoint,ringProgress,rpmRatio,segmentedRpmBar,shiftLightState,temperatureGauge} from './clusterStyles.js';
+import {vehicleSpec} from './core/drivetrain/vehicle.js';
+import {CLUSTER_STYLE_IDS,arcPath,boostGauge,clamp01,displaySpeed,formatRpm,formatSpeed,gearTexts,nextClusterStyle,normalizeClusterStyle,oilGauge,pedalLoad,polarPoint,progressArc,ringProgress,rpmRatio,segmentedRpmBar,shiftLightState,temperatureGauge} from './clusterStyles.js';
 
 const START=-135,SWEEP=270;
 const fmt0=n=>Number(n||0).toFixed(0);
@@ -14,7 +14,7 @@ function makeTelemetry(lab){
  const {engine={},spec={},power={},turbo={},bench={},vehicle={},output={},meter={},throttle=0,brake=0,selector='D',paused=false}=lab||{};
  const maxRPM=Number(spec.maxRPM)||8000;
  const rpm=Math.max(0,Number(power.rpm)||0);
- const kmh=Math.max(0,speedKmh(vehicle)||0);
+ const kmh=displaySpeed(vehicle);
  const hybrid=!!engine.hybrid||!!spec.vehicleProfile?.powerSplit;
  const stationary=!!vehicleSpec(spec,!!engine.hybrid).transmission.bench;
  const air=spec.coolingType==='air';
@@ -50,7 +50,7 @@ function ClassicCluster({lab}){
   <div className="clusterCenter" onPointerDown={e=>swipe.current=e.clientX} onPointerUp={e=>{if(swipe.current!=null&&Math.abs(e.clientX-swipe.current)>24)setMeterPage(p=>1-p);swipe.current=null;}} onPointerCancel={()=>swipe.current=null}>
    <div className="clusterPower"><strong>{fmt0(output.hp)}</strong><span>hp</span><small>{fmt0(output.torque)} Nm</small></div>
    <div className="clusterGear" data-testid="cluster-gear">{stationary?'N':selector==='D'?(spec.vehicleProfile?.powerSplit||engine.hybrid?'D':'D'+vehicle.gear):selector}<span>{vehicle.shiftTime>0?t('stage.shifting'):stationary?t('stage.bench'):t('stage.gear')}</span></div>
-   {simple&&<div className="simpleReadout"><div><b>{fmt0(speedKmh(vehicle))}</b><small>km/h</small></div><div><b>{fmt0(lab.rpm)}</b><small>RPM</small></div><div><b>{fmt0(output.hp)}</b><small>hp</small></div></div>}
+   {simple&&<div className="simpleReadout"><div><b>{fmt0(displaySpeed(vehicle))}</b><small>km/h</small></div><div><b>{fmt0(lab.rpm)}</b><small>RPM</small></div><div><b>{fmt0(output.hp)}</b><small>hp</small></div></div>}
    <div className="miniMeters">{meterPage===0?<><div><span>{t('stage.meter.boost')}</span><b>{fmt1(turbo.boost)} <small>bar</small></b><i><em style={{width:Math.min(100,turbo.boost/Math.max(.1,lab.boostLimit||1)*100)+'%'}}/></i></div><div><span>{t('stage.meter.oil')}</span><b>{fmt1(bench.oilPressure)} <small>bar</small></b><i><em style={{width:Math.min(100,bench.oilPressure/7*100)+'%'}}/></i></div><div><span>{t(spec.coolingType==='air'?'stage.meter.metal':'stage.meter.coolant')}</span><b>{fmt0(temp)}<small>°C</small></b><i><em style={{width:Math.min(100,temp/(spec.coolingType==='air'?245:150)*100)+'%',background:temp>=(spec.coolingType==='air'?180:110)?'#f07768':undefined}}/></i></div></>:<><div><span>{t('stage.meter.trip')}</span><b>{(vehicle.distance/1000).toFixed(2)} <small>km</small></b></div><div><span>0–100</span><b>{vehicle.zeroTo100==null?'—':vehicle.zeroTo100.toFixed(1)} <small>s</small></b></div><div><span>{t('stage.meter.fuel')}</span><b>{fmt1(lab.meter.fuelL)} <small>L</small></b></div></>}</div>
    <button className="meterPage" aria-label={t('stage.meter.page')} onClick={()=>setMeterPage(p=>1-p)}><span className={meterPage===0?'active':''}/><span className={meterPage===1?'active':''}/></button>
   </div>
@@ -202,7 +202,7 @@ function SportGTCompact({m,t}){
   <div className="sgtCmp">
    <div className="sgtCmpLeft"><b data-testid="vehicle-speed">{m.speedText}</b><small>km/h</small><span data-testid="vehicle-gear">{m.gear.vehicle}</span></div>
    <div className="sgtCmpTach">
-    <svg viewBox="0 0 120 46" aria-hidden="true"><path d={arcPath(60,44,38,-125,125)} className="sgtArc"/><path d={arcPath(60,44,38,-125,125*clamp01(m.rpmPct*2-1))} className="sgtCmpProg"/><g style={{transform:`rotate(${deg}deg)`,transformOrigin:'60px 44px'}}><line x1="60" y1="44" x2="60" y2="14" className="sgtCmpNeedle"/></g><circle cx="60" cy="44" r="3" className="sgtHub"/></svg>
+    <svg viewBox="0 0 120 46" aria-hidden="true"><path d={arcPath(60,44,38,-125,125)} className="sgtArc"/><path d={progressArc(60,44,38,-125,250,m.rpmPct)} className="sgtCmpProg"/><g style={{transform:`rotate(${deg}deg)`,transformOrigin:'60px 44px'}}><line x1="60" y1="44" x2="60" y2="14" className="sgtCmpNeedle"/></g><circle cx="60" cy="44" r="3" className="sgtHub"/></svg>
     <div className="sgtCmpRpm"><b data-testid="analog-rpm">{m.rpmText}</b><small>RPM</small></div>
    </div>
    <div className="sgtCmpRight"><b data-testid="cluster-gear">{m.gear.cluster}</b><span className={m.temp.hot?'hot':''}>{fmt0(m.temp.temp)}°</span></div>
@@ -266,7 +266,7 @@ function JdmAmberCompact({m,t}){
 
 // ---------- style 6: Cyber Neon Arc ----------
 function NeonArc({kind,pct,label,value,unit,testId}){
- const r=72,start=-140,span=280,d=arcPath(100,100,r,start,start+span*clamp01(pct)),track=arcPath(100,100,r,start,start+span);
+ const r=72,start=-140,span=280,d=progressArc(100,100,r,start,span,pct),track=arcPath(100,100,r,start,start+span);
  return <div className={'neonArc '+kind}>
   <svg viewBox="0 0 200 200" aria-hidden="true"><path d={track} className="neonTrack"/><path d={d} className="neonGlow"/><path d={d} className="neonStroke"/>{Array.from({length:11},(_,i)=>{const deg=start+span*i/10,[x1,y1]=polarPoint(100,100,r+9,deg),[x2,y2]=polarPoint(100,100,r+14,deg);return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className="neonTick"/>;})}</svg>
   <div className="neonArcCenter"><small>{label}</small><b data-testid={testId}>{value}</b><em>{unit}</em></div>
@@ -293,7 +293,7 @@ function CyberNeonCluster({m,t}){
  </div>;
 }
 function NeonMiniArc({kind,pct}){
- const d=arcPath(24,26,18,-130,260*clamp01(pct));
+ const d=progressArc(24,26,18,-130,260,pct);
  return <svg viewBox="0 0 48 34" className={'neonMini '+kind} aria-hidden="true"><path d={arcPath(24,26,18,-130,130)} className="neonTrack"/><path d={d} className="neonStroke"/></svg>;
 }
 function CyberNeonCompact({m,t}){

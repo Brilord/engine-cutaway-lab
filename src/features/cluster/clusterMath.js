@@ -43,6 +43,16 @@ export function arcPath(cx,cy,r,startDeg,endDeg){
  const large=Math.abs(endDeg-startDeg)>180?1:0,sweep=endDeg>=startDeg?1:0;
  return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${large} ${sweep} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }
+// v3.13.0: fraction arc from a fixed start with 0..1 progress (0 → zero-length path, 1 → full arc).
+export function progressArc(cx,cy,r,startDeg,spanDeg,pct){
+ return arcPath(cx,cy,r,startDeg,startDeg+spanDeg*clamp01(pct));
+}
+// v3.13.0 fix: speedometers show the magnitude of speed — reverse (negative m/s) must read +km/h,
+// with direction carried by the gear indicator (R), not a negative or clamped-to-zero readout.
+export function displaySpeed(vehicle){
+ const v=Number(vehicle?.speed);
+ return Math.abs(Number.isFinite(v)?v:0)*3.6;
+}
 
 export function temperatureGauge(temp,warningTemperature=110){
  const w=Number(warningTemperature)||110,t=Number(temp),v=Number.isFinite(t)?t:0;

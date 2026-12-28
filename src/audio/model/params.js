@@ -1,5 +1,6 @@
 // 모듈: audio/model/params — 책임: 라이브 상태→오디오 활성/합성 파라미터 매핑(순수). 의존: core, audio/model/{firing,character,mix,events}.
 import {clamp} from '../../core/math/physicsMath.js';
+import {TURBO_TYPES} from '../../core/engine/turbo.js';
 import {finite,REFERENCE_RPM,toneProfile,firingFrequency,cycleFrequency} from './firing.js';
 import {exhaustTuning,exhaustCharacter,exhaustSpace} from './character.js';
 import {formantBands,AUDIO_MIX} from './mix.js';
@@ -128,4 +129,19 @@ export function audioParams(input={}){
   // Master level suggestion (before the user volume slider).
   intensity:+clamp(.45+.55*Math.sqrt(load),0,1)*(running?1:.55).toFixed(3),
  };
+}
+// v3.13.0 fix: map one solver snapshot + live config into EngineAudio.update()'s input.
+// Pure so the power-split (Prius) telemetry path is unit-tested: series hybrids expose
+// the motor on power.motorKW / power.motorRPM, while the power-split vehicle carries it
+// on vehicle.motorAssistKW / vehicle.shaftRPM. The hook must pass the CURRENT spec
+// (getSpec(c.engine)) — a mount-time spec silently muted the Prius inverter whine.
+export function audioTelemetryInput(s,c,spec){
+ const cur=spec||{},p=s?.power||{},v=s?.vehicle||{},t=s?.turbo||{},b=s?.bench||{},r=s?.rates||{};
+ const psAudio=!!cur.vehicleProfile?.powerSplit;
+ const motorKW=psAudio?(finite(v.motorAssistKW,0)+finite(v.regenKW,0)):finite(p.motorKW,0);
+ const motorRPM=psAudio?Math.max(0,finite(v.shaftRPM,0)||finite(v.wheelRPM,0)*8):Math.max(0,finite(p.motorRPM,0));
+ const throttle=clamp(finite(c?.throttle,0),0,1),idle=finite(cur.idleRPM,800);
+ const load=(finite(p.rpm,0)>idle+400&&throttle<.02&&!p.combustion)?0:p.combustion?Math.max(throttle,Math.min(1,(finite(r.manifoldBar,1)-.35)*.55)):throttle;
+ const turboOn=!!(TURBO_TYPES[c?.turboType]?.max>0);
+ return {rpm:Math.max(1,finite(p.rpm,0)),throttle,load,manifoldBar:r.manifoldBar,combustion:!!p.combustion,fuelCut:!!p.fuelCut,knock:finite(b.knock,0),boost:finite(t.boost,0),turboShaftRPM:finite(t.shaftRPM,0),motorKW,motorRPM,regenKW:finite(v.regenKW,0),exhaustPreset:c?.exhaustPreset,popIntensity:c?.popIntensity,balance:c?.balance,room:c?.exhaustRoom,volumeBoost:c?.exhaustBoost,vehicleId:c?.vehicleId||'',misfire:finite(c?.faults?.misfire,0)/100,boostLeak:turboOn?finite(c?.faults?.boostLeak,0)/100:0};
 }

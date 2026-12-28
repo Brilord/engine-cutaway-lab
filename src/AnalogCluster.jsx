@@ -2,6 +2,7 @@ import React,{memo} from 'react';
 import face from './assets/analog-gauge-face.webp';
 import {vehicleSpec} from './core/drivetrain/vehicle.js';
 import {speedAtRPM,gearCount} from './core/drivetrain/transmission.js';
+import {displaySpeed} from './clusterStyles.js';
 const C=100,START=-135,SWEEP=270;
 const angle=(v,max)=>START+Math.max(0,Math.min(1,v/max))*SWEEP;
 const point=(degrees,r)=>{const a=degrees*Math.PI/180;return [C+Math.sin(a)*r,C-Math.cos(a)*r];};
@@ -48,7 +49,7 @@ export function Gauge({rpm,maxRPM=9000,coolant=25,temperatureLabel="COOLANT",war
  return <Dial label={`Tachometer: ${n} RPM, ${temperatureLabel.toLowerCase()} ${Math.round(coolant)} degrees Celsius`} max={s.max} step={s.interval} divisions={s.interval===200?4:5} redFrom={maxRPM*.9} redLimit={maxRPM} format={rpmLabel} value={rpm} unit="RPM × 1000" readout={n.toLocaleString('en-US')} readoutTestId="analog-rpm" secondary={Math.round(coolant)+'°C '+temperatureLabel} warning={coolant>=warningTemperature}/>;
 }
 export function SpeedGauge({vehicle,selector,hybrid,spec,aeroMode="top"}){
- const kmh=Math.max(0,vehicle.speed*3.6),profile=spec.vehicleProfile;
+ const kmh=displaySpeed(vehicle),profile=spec.vehicleProfile;
  const v=vehicleSpec(spec,!!spec.hybridProfile,0,aeroMode);
  const theoretical=v.transmission.bench?160:speedAtRPM(v.hybrid?v.motorMaxRPM:spec.maxRPM,gearCount(v),v);
  const limit=Math.max(kmh,v.topKmh??theoretical,80);

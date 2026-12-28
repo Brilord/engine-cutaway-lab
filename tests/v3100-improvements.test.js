@@ -100,7 +100,7 @@ test('v3.10 scene wires maximum graphics: PMREM environment, soft shadows, cappe
  const scene=src('scene.js');
  for(const token of [
   "import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'",
-  'new THREE.PMREMGenerator(this.renderer)','fromScene(new RoomEnvironment()','this.scene.environment=',
+  'new THREE.PMREMGenerator(this.renderer)','new RoomEnvironment()','pmrem.fromScene(room,.04)','this.scene.environment=',
   'this.scene.environmentIntensity=','shadowMap.enabled=true','shadowMap.type=THREE.PCFSoftShadowMap',
   'light.castShadow=true','light.shadow.mapSize.set(1024,1024)','floor.receiveShadow=true',
   'updateMeshShadows()','o.castShadow=!glass;o.receiveShadow=!glass','applyQuality(quality)','computePixelRatio(',
@@ -169,13 +169,13 @@ test('v3.10 UI strings describe the maximum default in Korean and English',()=>{
  assert.ok(STRINGS.ko['settings.quality.high'].includes('최고 화질'));assert.ok(STRINGS.ko['settings.quality.high'].includes('기본'));
  assert.ok(STRINGS.en['settings.quality.note'].includes('shadows'));assert.ok(STRINGS.ko['settings.quality.note'].includes('그림자'));
  assert.equal(translate('ko','settings.reset'),'기본값으로 초기화');
- assert.ok(translate('en','app.subtitle').includes('V3.12'));assert.ok(translate('ko','app.subtitle').includes('V3.12'));
+ assert.ok(translate('en','app.subtitle').includes('V3.13'));assert.ok(translate('ko','app.subtitle').includes('V3.13'));
  assert.ok(translate('ko','app.subtitle').includes('최고 화질'));assert.ok(translate('en','app.subtitle').includes('Maximum graphics'));
 });
 
 test('v3.10 package version is bumped to 3.10.0 in package.json and lockfile',()=>{
  const pkg=JSON.parse(src('../package.json'));
- assert.equal(pkg.version,'3.12.0');
+ assert.equal(pkg.version,'3.13.0');
  const lock=JSON.parse(src('../package-lock.json'));
- assert.equal(lock.version,'3.12.0');assert.equal(lock.packages[''].version,'3.12.0');
+ assert.equal(lock.version,'3.13.0');assert.equal(lock.packages[''].version,'3.13.0');
 });

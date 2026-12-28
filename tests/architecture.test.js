@@ -51,6 +51,7 @@ const layers=[
  ['ui',/^ui\//],
  ['platform',/^platform\//],
  ['features-cluster',/^features\/cluster\//],
+ ['render',/^render\//],
  ['app',/^app\//],
 ];
 const layerOf=p=>{const hit=layers.find(([,re])=>re.test(p));return hit?hit[0]:null;};
@@ -61,9 +62,10 @@ const ALLOWED={
  ui:['core','platform','ui'],
  platform:['platform'],
  'features-cluster':['core','ui','platform','features-cluster'],
- app:['core','audio-model','audio-prefs','ui','platform','features-cluster','app'],
+ render:['core','render'],
+ app:['core','audio-model','audio-prefs','ui','platform','features-cluster','render','app'],
 };
-const EXTERNAL={core:[],'audio-model':[],'audio-prefs':[],ui:['react'],platform:['react'],'features-cluster':['react'],app:['react']};
+const EXTERNAL={core:[],'audio-model':[],'audio-prefs':[],ui:['react'],platform:['react'],'features-cluster':['react'],render:['three'],app:['react']};
 // Documented exception: the recovery boundary in platform/AppRecovery.jsx renders translated error text.
 const PLATFORM_UI_EXCEPTION='platform/AppRecovery.jsx';
 const newModuleFiles=walk('').filter(p=>layerOf(p)&&extname(p)!=='.css'&&!p.startsWith('core/'));
@@ -141,7 +143,7 @@ test('v3.12 storage: only platform/storage.js touches localStorage directly; new
 
 test('v3.12 i18n: en.js and ko.js have identical key sets and translate falls back to English',()=>{
  const enKeys=Object.keys(EN),koKeys=Object.keys(KO);
- assert.equal(enKeys.length,620);assert.equal(koKeys.length,620);
+ assert.equal(enKeys.length,621);assert.equal(koKeys.length,621);
  assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
  assert.deepEqual(Object.keys(uiI18n.STRINGS),['en','ko']);
  assert.equal(uiI18n.translate('fr','cluster.title'),EN['cluster.title']);
@@ -151,12 +153,12 @@ test('v3.12 i18n: en.js and ko.js have identical key sets and translate falls ba
 });
 
 test('v3.12 barrels and shims: audio/model/index.js exposes the 33 public names and old paths re-export the same API',()=>{
- assert.equal(Object.keys(audioModel).length,33);
+ assert.equal(Object.keys(audioModel).length,34);
  assert.deepEqual(Object.keys(audioModelShim).sort(),Object.keys(audioModel).sort());
  for(const name of ['audioParams','audioActive','exhaustCharacter','richExhaustHarmonics','shiftCutEvent','exhaustSpace','formantBands','masterGain'])assert.equal(typeof audioModel[name],'function',name);
  const shimKeys=Object.keys(uiPrefsShim).sort(),union=[...new Set([...Object.keys(uiPrefs),...Object.keys(uiI18n),...Object.keys(uiTerms),...Object.keys(uiTips),...Object.keys(uiStatus),...Object.keys(audioPrefs),...Object.keys(clusterRegistry)])].sort();
  assert.deepEqual(shimKeys,union);
- assert.equal(Object.keys(clusterShim).length,23);
+ assert.equal(Object.keys(clusterShim).length,25);
  assert.ok(clusterShim.arcPath===clusterMath.arcPath&&clusterShim.CLUSTER_STYLES===clusterRegistry.CLUSTER_STYLES&&clusterShim.readClusterStyle===uiPrefs.readClusterStyle);
  // the shims stay thin (re-export only — no logic copied back)
  for(const [p,marker] of [['uiPrefs.js',"from './ui/prefs.js'"],['audioModel.js',"from './audio/model/index.js'"],['clusterStyles.js',"from './features/cluster/clusterMath.js'"],['runtime.js',"from './platform/clock.js'"],['InstallControl.jsx',"from './app/dialogs/InstallDialog.jsx'"]])assert.ok(readSrc(p).includes(marker)&&readSrc(p).split('\n').filter(Boolean).length<12,p+' is a thin shim');

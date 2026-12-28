@@ -3,7 +3,8 @@
 // Pure visual detail built on the existing cutaway parts; timing math lives in mechanicalModel.js.
 import * as THREE from 'three';
 import {R} from './core/engine/engine.js';
-import {RING_GEAR_TEETH,mainCapPositions,mechanicalSystems,camAngle,camLobePhaseOffset,valveSpringScale,butterflyAngle,beltOffset,jacketColor} from './mechanicalModel.js';
+import {RING_GEAR_TEETH,mechanicalSystems,camAngle,camLobePhaseOffset,valveSpringScale,butterflyAngle,beltOffset,jacketColor} from './mechanicalModel.js';
+import {journalPositions} from './render/mechanics/model.js';
 
 const TAU=Math.PI*2;
 function mesh(parent,geo,mat,x=0,y=0,z=0){const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);parent.add(o);return o;}
@@ -103,7 +104,7 @@ export function buildMechanicalDetail(root,parts,engine,span,fly,mats,fuel){
 
  // ---------- main bearing caps, oil pan, oil pickup ----------
  if(!engine.rotary&&!engine.radial){
-  for(const x of mainCapPositions(parts.map(p=>p.c.x))){
+  for(const x of journalPositions(parts.map(p=>p.c.x))){
    mesh(md.group,g.cap,mats.dark,x,-.215,0);
    mesh(md.group,g.capBolt,mats.steel,x,-.30,.19);mesh(md.group,g.capBolt,mats.steel,x,-.30,-.19);
   }

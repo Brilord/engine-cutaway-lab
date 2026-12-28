@@ -1,6 +1,6 @@
 // Pure UI preferences, simple/plain-language translations and status badges (v3.4.0–v3.5.0).
 // No DOM and no React: every function is importable in Node unit tests.
-import {EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning} from './audioModel.js';
+import {EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning,EXHAUST_ROOMS,EXHAUST_SPACE_DEFAULTS,exhaustSpace} from './audioModel.js';
 import {CLUSTER_STORAGE_KEY,normalizeClusterStyle,nextClusterStyle,readClusterStyle,writeClusterStyle} from './clusterStyles.js';
 export {CLUSTER_STYLE_IDS,CLUSTER_STYLES,CLUSTER_STYLE_META,nextClusterStyle,normalizeClusterStyle,readClusterStyle,writeClusterStyle,CLUSTER_STORAGE_KEY,DEFAULT_CLUSTER_STYLE} from './clusterStyles.js';
 
@@ -18,6 +18,17 @@ export function readExhaustTuning(storage){
 }
 export function writeExhaustTuning(storage,value){
  try{const t=exhaustTuning(value||{});storage?.setItem(EXHAUST_STORAGE_KEY,JSON.stringify({preset:t.preset,popIntensity:t.popIntensity,balance:t.balance}));}catch{}
+}
+// v3.11.0: exhaust room ambience (off/street/tunnel/dyno) + volume boost (1.0–2.0). Kept in its own
+// key so the v3.5 tuning record stays byte-compatible.
+export const EXHAUST_SPACE_STORAGE_KEY='engine-lab-exhaust-space';
+export function readExhaustSpace(storage){
+ let raw=null;try{raw=JSON.parse(storage?.getItem(EXHAUST_SPACE_STORAGE_KEY)||'null');}catch{}
+ const s=exhaustSpace({room:raw&&EXHAUST_ROOMS[raw.room]?raw.room:EXHAUST_SPACE_DEFAULTS.room,boost:Number.isFinite(raw?.boost)?raw.boost:EXHAUST_SPACE_DEFAULTS.boost});
+ return {room:s.room,boost:s.boost};
+}
+export function writeExhaustSpace(storage,value){
+ try{const s=exhaustSpace(value||{});storage?.setItem(EXHAUST_SPACE_STORAGE_KEY,JSON.stringify({room:s.room,boost:s.boost}));}catch{}
 }
 
 export const normalizeMode=value=>value==='pro'?'pro':'simple';
@@ -66,7 +77,7 @@ export function termInfo(lang,key){
 
 export const STRINGS={
  en:{
-  'app.subtitle':'V3.10 · Maximum graphics · mobile ready',
+  'app.subtitle':'V3.11 · Rich exhaust sound · Maximum graphics · mobile ready',
   'cluster.button':'Cluster','cluster.title':'Instrument cluster style','cluster.sub':'Pick a look for the live gauges','cluster.close':'Close cluster style picker','cluster.listAria':'Instrument cluster styles','cluster.switchAria':'Instrument cluster style — current: {name}. Tap to change.','cluster.next':'Next cluster style','cluster.nextAria':'Switch to the next instrument cluster style','cluster.note':'The style only changes how the gauges look — every value comes from the same live simulation.',
   'cluster.speed':'SPEED','cluster.rpm':'RPM','cluster.power':'POWER','cluster.delta':'Δ 0–100','cluster.throttle':'THROTTLE','cluster.brake':'BRAKE','cluster.gearLabel':'GEAR','cluster.limit':'limit','cluster.redline':'REDLINE','cluster.tempShort':'TEMP','cluster.boostShort':'BOOST','cluster.oilShort':'OIL','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'Classic Analog','cluster.style.classic.short':'Classic','cluster.style.classic.desc':'Twin analog dials with red needles and a classic centre gear',
@@ -182,6 +193,10 @@ export const STRINGS={
   'sound.title':'Exhaust sound','sound.preset.stock':'Stock','sound.preset.sport':'Sport','sound.preset.track':'Track',
   'sound.pop':'Pop & bang intensity','sound.balance':'Exhaust ↔ mechanical balance','sound.balanceLeft':'Induction & motor','sound.balanceRight':'Exhaust',
   'sound.tuningNote':'Presets reshape the synthesised exhaust note (brightness, loudness and pop/bang map). No recordings are used.',
+  'sound.room':'Exhaust space','sound.room.off':'Off','sound.room.street':'Street','sound.room.tunnel':'Tunnel','sound.room.dyno':'Dyno hall',
+  'sound.boost':'Volume boost','sound.characterNote':'Current exhaust character: {name}. Rich pulse layer, low-body thump, howl, overrun rumble and pops are synthesised live — no recordings.',
+  'sound.character.elantra-n':'I4 turbo · crackle & bang','sound.character.m340i':'I6 turbo · smooth metallic howl','sound.character.mustang-gt':'V8 crossplane · deep rumble & burble','sound.character.chiron':'W16 quad-turbo · colossal low + wastegate','sound.character.gt3-992':'Flat-6 NA · 9,000 rpm scream','sound.character.g70-33t':'V6 twin-turbo · mid-heavy growl','sound.character.prius-le':'Hybrid · quiet stock',
+  'sound.character.i4':'I4 · even-fire growl','sound.character.i6':'I6 · smooth howl','sound.character.v8c':'V8 crossplane · rumble','sound.character.v8f':'V8 flat-plane · sharp howl','sound.character.v6':'V6 · broad growl','sound.character.boxer6':'Flat-6 · high-rev scream','sound.character.boxer4':'Flat-4 · burble','sound.character.w16':'W16 · colossal low','sound.character.diesel':'Diesel · heavy clatter','sound.character.rotary':'Rotary · buzzing rasp','sound.character.twoStroke':'Two-stroke · tinny ring','sound.character.hybrid':'Hybrid · quiet stock','sound.character.generic':'Balanced',
   'fault.button':'Diagnose','fault.buttonAria':'Open fault and diagnostics panel','fault.title':'Fault & diagnostics','fault.sub':'Inject faults and watch the engine react','fault.close':'Close fault panel','fault.resetAll':'Reset all to healthy',
   'fault.status.ok':'Healthy','fault.status.active':'Fault active','fault.status.limp':'Limp mode','fault.badge.aria':'Diagnostics: {status} {value}',
   'fault.intensity':'Intensity','fault.toggleOn':'On','fault.toggleOff':'Off','fault.active.title':'Active faults','fault.active.none':'No active faults — everything is healthy.',
@@ -209,7 +224,7 @@ export const STRINGS={
   'common.resetTotals':'Reset totals',
  },
  ko:{
-  'app.subtitle':'V3.10 · 최고 화질 · 모바일 최적화',
+  'app.subtitle':'V3.11 · 풍부한 배기음 · 최고 화질 · 모바일 최적화',
   'cluster.button':'계기판','cluster.title':'계기판 스타일','cluster.sub':'실시간 계기를 마음에 드는 모습으로 골라요','cluster.close':'계기판 스타일 닫기','cluster.listAria':'계기판 스타일 목록','cluster.switchAria':'계기판 스타일 — 지금: {name}. 눌러서 바꿔요.','cluster.next':'다음 계기판 스타일','cluster.nextAria':'다음 계기판 스타일로 바꾸기','cluster.note':'스타일은 계기 모습만 바꾸고, 모든 값은 같은 실시간 시뮬레이션에서 나와요.',
   'cluster.speed':'속도','cluster.rpm':'RPM','cluster.power':'출력','cluster.delta':'Δ 0–100','cluster.throttle':'가속','cluster.brake':'브레이크','cluster.gearLabel':'기어','cluster.limit':'한계','cluster.redline':'레드라인','cluster.tempShort':'온도','cluster.boostShort':'부스트','cluster.oilShort':'오일','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'클래식 아날로그','cluster.style.classic.short':'클래식','cluster.style.classic.desc':'빨간 바늘의 클래식 아날로그 2-다이얼과 가운데 기어 표시',
@@ -325,6 +340,10 @@ export const STRINGS={
   'sound.title':'배기음','sound.preset.stock':'순정','sound.preset.sport':'스포츠','sound.preset.track':'트랙',
   'sound.pop':'팝앤뱅 강도','sound.balance':'배기음 ↔ 기계음 균형','sound.balanceLeft':'흡기·모터','sound.balanceRight':'배기',
   'sound.tuningNote':'프리셋이 합성 배기음의 밝기·음량·팝앤뱅 정도를 바꿔요. 녹음 파일은 쓰지 않아요.',
+  'sound.room':'배기 공간감','sound.room.off':'꺼짐','sound.room.street':'거리','sound.room.tunnel':'터널','sound.room.dyno':'다이노 실내',
+  'sound.boost':'음량 부스트','sound.characterNote':'지금 배기 성격: {name}. 두꺼운 펄스층·저역 바디·하울·오버런 럼블·팝을 실시간 합성해요 — 녹음 파일은 쓰지 않아요.',
+  'sound.character.elantra-n':'I4 터보 · 크래클 팝앤뱅','sound.character.m340i':'I6 터보 · 매끄러운 메탈릭 하울','sound.character.mustang-gt':'V8 크로스플레인 · 묵직한 럼블·버블링','sound.character.chiron':'W16 쿼드터보 · 거대한 저음·웨스트게이트','sound.character.gt3-992':'플랫6 NA · 9,000 rpm 스크림','sound.character.g70-33t':'V6 트윈터보 · 중역 그로울','sound.character.prius-le':'하이브리드 · 조용한 순정',
+  'sound.character.i4':'I4 · 균등 점화 그로울','sound.character.i6':'I6 · 부드러운 하울','sound.character.v8c':'V8 크로스플레인 · 럼블','sound.character.v8f':'V8 플랫플레인 · 날카로운 하울','sound.character.v6':'V6 · 넓은 그로울','sound.character.boxer6':'플랫6 · 고회전 스크림','sound.character.boxer4':'플랫4 · 버블','sound.character.w16':'W16 · 거대한 저음','sound.character.diesel':'디젤 · 묵직한 클랫터','sound.character.rotary':'로터리 · 링잉 라스프','sound.character.twoStroke':'2행정 · 얇은 링','sound.character.hybrid':'하이브리드 · 조용한 순정','sound.character.generic':'밸런스',
   'fault.button':'진단','fault.buttonAria':'고장·진단 창 열기','fault.title':'고장·진단','fault.sub':'고장을 일으켜 엔진 반응을 확인해요','fault.close':'고장 창 닫기','fault.resetAll':'모두 정상으로',
   'fault.status.ok':'정상','fault.status.active':'고장 있음','fault.status.limp':'출력 제한(림프)','fault.badge.aria':'진단: {status} {value}',
   'fault.intensity':'강도','fault.toggleOn':'켜기','fault.toggleOff':'끄기','fault.active.title':'현재 활성 고장','fault.active.none':'활성 고장이 없어요 — 모두 정상이에요.',

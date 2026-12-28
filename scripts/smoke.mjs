@@ -204,13 +204,17 @@ try{
  await sd.getByRole('button',{name:'Close workspace settings'}).click();await sd.waitFor({state:'detached'});
  const divider=p.getByRole('separator',{name:'Resize inspector'});const old=Number(await divider.getAttribute('aria-valuenow'));await divider.focus();await p.keyboard.press('ArrowLeft');assert.equal(Number(await divider.getAttribute('aria-valuenow')),old+10);
  await p.locator('.cockpitRun .pauseButton').click();assert.equal(await p.locator('.cockpitRun .pauseButton').getAttribute('aria-pressed'),'true','desktop pause button');await p.locator('.cockpitRun .pauseButton').click();
- await p.getByRole('button',{name:'Start engine',exact:true}).click();await p.waitForTimeout(600);await hold(p,'.cockpitBar .acceleratorPedal',1500);assert.ok(Number((await p.getByTestId('analog-rpm').textContent()).replaceAll(',',''))>0);
- // v3.11: releasing the throttle (overrun fuel cut) keeps the audio engine alive instead of cutting out.
- await p.waitForTimeout(400);assert.equal(await p.locator('.soundToggle:visible').getAttribute('aria-pressed'),'true','sound stays on after lift-off');
+ await p.getByRole('button',{name:'Start engine',exact:true}).click();await p.waitForTimeout(600);
+ // v3.11: sound was muted earlier in this run; enable it, then hold and release the pedal (overrun fuel cut)
+ // and confirm the audio engine stays on without errors.
+ const liftSound=p.locator('.soundToggle:visible').first();
+ if((await liftSound.getAttribute('aria-pressed'))!=='true'){await liftSound.click();await p.waitForFunction(()=>document.querySelector('.soundToggle')?.getAttribute('aria-pressed')==='true',null,{timeout:4000});}
+ await hold(p,'.cockpitBar .acceleratorPedal',1500);assert.ok(Number((await p.getByTestId('analog-rpm').textContent()).replaceAll(',',''))>0);
  // while boosting, the active boost badge surfaces in the quiet strip
  await p.waitForFunction(()=>document.querySelectorAll('.statusBadge').length>=1,null,{timeout:4000});
  await p.locator('.statusBadge').first().click();await p.locator('.badgePop').waitFor();assert.ok((await p.locator('.badgePop').textContent()).length>12);await p.locator('.badgePop button').click();await p.locator('.badgePop').waitFor({state:'detached'});
- await hold(p,'.cockpitBar .brakePedal',1200);await p.waitForFunction(()=>Number(document.querySelector('.workspacePanel [data-testid="vehicle-speed"]')?.textContent||0)<1,{timeout:4000});await p.getByRole('button',{name:'Stop engine',exact:true}).click();
+ await hold(p,'.cockpitBar .brakePedal',1200);await p.waitForFunction(()=>Number(document.querySelector('.workspacePanel [data-testid="vehicle-speed"]')?.textContent||0)<1,{timeout:4000});
+ assert.equal(await liftSound.getAttribute('aria-pressed'),'true','sound stays on after lift-off');await p.getByRole('button',{name:'Stop engine',exact:true}).click();
  await p.locator('.desktopGear .gearSelector').getByRole('button',{name:'M',exact:true}).click();assert.equal(await p.locator('.workspacePanel').getByTestId('vehicle-gear').textContent(),'M1');await p.locator('.desktopGear .shiftPaddles').getByRole('button',{name:'Shift up',exact:true}).click();await p.waitForTimeout(900);assert.equal(await p.locator('.workspacePanel').getByTestId('vehicle-gear').textContent(),'M2');await p.locator('.desktopGear .gearSelector').getByRole('button',{name:'R',exact:true}).click();assert.equal(await p.locator('.workspacePanel').getByTestId('vehicle-gear').textContent(),'R');await p.locator('.desktopGear .gearSelector').getByRole('button',{name:'D',exact:true}).click();
  await p.getByRole('button',{name:'Switch instrument data page'}).click();assert.ok((await p.locator('.miniMeters').textContent()).includes('TRIP'));await p.getByRole('button',{name:'Switch instrument data page'}).click();
  await mode(p,'Engineering').click();await panel(p).getByRole('button',{name:'Connecting rod',exact:true}).click();assert.ok((await p.locator('.partTag').textContent()).includes('Connecting rod'));await panel(p).getByLabel('Inspect cylinder').selectOption('2');

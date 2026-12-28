@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {ENGINES} from '../src/engine.js';import {getSpec,consumption} from '../src/consumption.js';import {initialTurbo,advanceTurbo,densityMultiplier,engineOutput} from '../src/turbo.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {ENGINES} from '../src/core/engine/engine.js';import {getSpec,consumption} from '../src/core/sim/consumption.js';import {initialTurbo,advanceTurbo,densityMultiplier,engineOutput} from '../src/core/engine/turbo.js';
 const e=ENGINES.find(e=>e.id==='i4'),spec=getSpec(e),p={rpm:5000,combustion:true};
 test('turbo spools progressively and respects wastegate limit',()=>{let t=advanceTurbo(initialTurbo(),p,1,spec,'single',1,.05);assert.ok(t.boost>0&&t.boost<1);for(let i=0;i<100;i++)t=advanceTurbo(t,p,1,spec,'single',1,.05);assert.ok(t.boost>.99&&t.boost<=1);});
 test('boost decays off throttle and turbo off is zero',()=>{let t={boost:1,shaftRPM:120000};for(let i=0;i<40;i++)t=advanceTurbo(t,p,0,spec,'single',1,.05);assert.ok(t.boost<.001);assert.deepEqual(advanceTurbo(t,p,1,spec,'none',1,.1),initialTurbo());});

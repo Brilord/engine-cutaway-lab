@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ENGINES} from '../src/engine.js';
-import {getSpec,consumption,integrateMeter,emptyMeter,FUELS} from '../src/consumption.js';
-import {advancePower,initialPower,acceleratorTarget} from '../src/power.js';
+import {ENGINES} from '../src/core/engine/engine.js';
+import {getSpec,consumption,integrateMeter,emptyMeter,FUELS} from '../src/core/sim/consumption.js';
+import {advancePower,initialPower,acceleratorTarget} from '../src/core/drivetrain/power.js';
 const find=id=>ENGINES.find(e=>e.id===id),p={rpm:3000,combustion:true};
 test('all presets derive displacement from bore and stroke',()=>{for(const e of ENGINES){const s=getSpec(e);assert.ok(s.cc>0&&s.maxRPM>800);assert.equal(s.cylinders,e.order.length);}assert.ok(Math.abs(getSpec(find('i4')).cc-1998)<2);});
 test('oxygen consumed follows fuel stoichiometry and never exceeds oxygen intake',()=>{for(const e of ENGINES){const s=getSpec(e),r=consumption(e,p,.7);assert.ok(r.oxygenKgph<=r.oxygenInKgph+1e-8);assert.ok(Math.abs(r.oxygenKgph/r.fuelKgph-FUELS[s.fuel].oxygen)<1e-9);}});

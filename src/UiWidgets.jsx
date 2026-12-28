@@ -1,7 +1,8 @@
 import React,{useState} from 'react';
 import {Icon} from './EngineControls.jsx';
 import {useUi} from './UiContext.jsx';
-import {statusBadges,statusSummary,termInfo} from './uiPrefs.js';
+import {statusBadges,statusSummary} from './ui/status.js';
+import {termInfo} from './ui/i18n/terms.js';
 
 const BADGE_ICON={temp:'thermo',knock:'alert',fuelCut:'fuel',brakeFade:'brake',boost:'gauge'};
 

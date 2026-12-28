@@ -1,7 +1,7 @@
 import React,{memo} from 'react';
 import face from './assets/analog-gauge-face.webp';
-import {vehicleSpec} from './vehicle.js';
-import {speedAtRPM,gearCount} from './transmission.js';
+import {vehicleSpec} from './core/drivetrain/vehicle.js';
+import {speedAtRPM,gearCount} from './core/drivetrain/transmission.js';
 const C=100,START=-135,SWEEP=270;
 const angle=(v,max)=>START+Math.max(0,Math.min(1,v/max))*SWEEP;
 const point=(degrees,r)=>{const a=degrees*Math.PI/180;return [C+Math.sin(a)*r,C-Math.cos(a)*r];};

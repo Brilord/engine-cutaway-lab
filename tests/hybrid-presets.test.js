@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HYBRID_PRESETS} from '../src/hybridPresets.js';
-import {ENGINES} from '../src/engine.js';
-import {getSpec} from '../src/consumption.js';
-import {initialSimulation,stepSimulation} from '../src/simulation.js';
-import {defaultTune} from '../src/bench.js';
-import {vehicleSpec} from '../src/vehicle.js';
+import {HYBRID_PRESETS} from '../src/core/drivetrain/hybridPresets.js';
+import {ENGINES} from '../src/core/engine/engine.js';
+import {getSpec} from '../src/core/sim/consumption.js';
+import {initialSimulation,stepSimulation} from '../src/core/sim/simulation.js';
+import {defaultTune} from '../src/core/sim/bench.js';
+import {vehicleSpec} from '../src/core/drivetrain/vehicle.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
 const config=(engine,overrides={})=>({engine,ignition:true,selector:'D',targetRPM:getSpec(engine).maxRPM,throttle:1,brake:0,mode:'auto',load:.2,turboType:'single',boostLimit:1,tune:defaultTune(),...overrides});
 test('seven unique hybrid presets share catalog and drivetrain ratings',()=>{

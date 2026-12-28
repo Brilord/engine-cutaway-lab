@@ -1,6 +1,6 @@
 import React from 'react';
-import {STROKES} from './engine.js';
-import {cylinderPressure} from './combustion.js';
+import {STROKES} from './core/engine/engine.js';
+import {cylinderPressure} from './core/engine/combustion.js';
 import {useUi,Term} from './UiContext.jsx';
 const PARTS={
  piston:{en:['Piston','Converts expanding combustion gas pressure into linear motion. The connecting rod transmits its force to the crank.'],ko:['피스톤','연소가스의 압력을 위아래 직선 운동으로 바꿔요. 커넥팅 로드가 그 힘을 크랭크로 전달해요.']},

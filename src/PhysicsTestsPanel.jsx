@@ -1,5 +1,5 @@
 import React,{useState,useRef,useEffect} from 'react';
-import {TEST_MODELS,runModelReport} from './powertrainChecks.js';
+import {TEST_MODELS,runModelReport} from './core/analysis/powertrainChecks.js';
 import {useUi,Term} from './UiContext.jsx';
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
 export function PhysicsTestsPanel({engine}){

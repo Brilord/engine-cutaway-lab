@@ -1,0 +1,160 @@
+/* 컨트롤: Simple/Pro 모드 토글·빠른 토글·상태 배지·빠른 안내·터치 인체공학(v3.4) — workbench.css 137–295행에서 분할(v3.12.0). 규칙 순서는 원본 그대로다. */
+/* ===== V3.4: Simple / Pro modes, quick toggles, status badges, quick guide and touch ergonomics ===== */
+.quickToggles{display:flex;gap:6px;align-items:center;min-width:0}
+.workbench .quickToggle{display:flex;align-items:center;justify-content:center;gap:6px;height:40px;min-height:40px;padding:0 11px;font-size:12px;font-weight:700;white-space:nowrap}
+.workbench .quickToggle svg{width:18px;height:18px;flex-shrink:0}
+.workbench .quickToggle.selected{background:#1d4538;border-color:#5aa687;color:#b6f1d8}
+.workbench .langToggle{min-width:42px;padding:0 8px}
+.workbench .modeToggle{background:#1f2f3c;border-color:#4c6b84;color:#cfe8f8}
+.workbench .modeToggle:hover{background:#2a4357;border-color:#7aa6c6}
+.workbench .modeLabelShort{display:none}
+.workbench .helpButton{width:40px;padding:0;display:grid;place-items:center}
+.workbench .helpButton svg{width:18px;height:18px}
+.workArea.simpleArea{grid-template-columns:minmax(0,1fr)!important}
+.workStage{position:relative}
+.simpleReadout{display:none}
+.settingsGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.settingsGrid .label{margin:6px 0 4px;flex-direction:column;align-items:stretch;gap:4px}
+.statusWrap{position:relative;display:flex;align-items:center;flex:1 1 auto;min-width:0}
+.statusBadges{display:flex;gap:4px;align-items:center;min-width:0;overflow-x:auto;scrollbar-width:none;padding:1px 0}
+.statusBadges::-webkit-scrollbar{display:none}
+.workbench .statusBadge{position:relative;display:flex;align-items:center;gap:4px;height:23px;min-height:23px;padding:0 7px 2px 6px;border-radius:6px;border:1px solid #31434a;background:#121b1f;color:#c2d3d6;font-size:9px;font-weight:650;white-space:nowrap;flex-shrink:0;overflow:hidden}
+.workbench .statusBadge:hover{background:#19272c}
+.workbench .statusBadge svg{width:12px;height:12px;flex-shrink:0}
+.statusBadge .badgeName{color:#9db1b7;font-weight:600}
+.statusBadge b{color:#dcebe6;font-weight:750}
+.statusBadge small{font-size:9px;color:#a9bdc1;font-weight:500}
+.statusBadge .badgeBar{position:absolute;left:0;right:0;bottom:0;height:2px;background:#22323a;font-style:normal}
+.statusBadge .badgeBar i{display:block;height:100%;background:#7fd3b4}
+.statusBadge.sev-ok{border-color:#2d5647;background:#0f231e}
+.statusBadge.sev-ok svg,.statusBadge.sev-ok b{color:#8be0bf}
+.statusBadge.sev-warn{border-color:#7d5d2b;background:#2a2012}
+.statusBadge.sev-warn svg,.statusBadge.sev-warn b{color:#ffd08a}
+.statusBadge.sev-warn .badgeBar i{background:#f0b75d}
+.statusBadge.sev-danger{border-color:#a84a41;background:#351a18}
+.statusBadge.sev-danger svg,.statusBadge.sev-danger b{color:#ff9f92}
+.statusBadge.sev-danger .badgeBar i{background:#f07668}
+.statusBadge.sev-active{border-color:#3d7260;background:#112a24}
+.statusBadge.sev-active svg,.statusBadge.sev-active b{color:#9be6c9}
+.statusBadge.sev-idle,.statusBadge.sev-na{opacity:.7}
+.statusBadge.open{outline:2px solid #8ee0c1;outline-offset:1px}
+.badgePop{position:absolute;bottom:calc(100% + 8px);left:0;z-index:40;display:flex;flex-direction:column;gap:3px;width:min(320px,80vw);padding:9px 30px 9px 10px;border:1px solid #5b8077;border-radius:9px;background:#0c1918f5;box-shadow:0 10px 28px #000c;white-space:normal;text-align:left}
+.badgePop b{font-size:11px;color:#b8ecd8}
+.badgePop span{font-size:10px;line-height:1.45;color:#cddcde}
+.badgePop button{position:absolute;top:3px;right:3px;width:26px;height:26px;min-height:26px;padding:0;border:0;background:transparent;color:#a3babb;font-size:15px}
+.clusterFoot{position:relative;overflow:visible;gap:8px}
+.clusterFoot .fuelMetric{flex-shrink:0}
+.quickGuide{position:absolute;top:10px;left:10px;z-index:30;width:min(320px,calc(100% - 76px));padding:8px 9px 9px;border:1px solid #4f8271;border-radius:10px;background:#0b1919f2;box-shadow:0 10px 30px #000b;color:#d7e8e7}
+.quickGuide header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.quickGuide header b{font-size:11px;letter-spacing:.03em;color:#a9ecd2}
+.quickGuide header button{width:26px;height:26px;min-height:26px;padding:0;border:0;background:transparent;color:#a7bfc0;font-size:16px}
+.quickGuide ul{counter-reset:tip;list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px}
+.quickGuide li{counter-increment:tip;display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.35;color:#c9dadb}
+.quickGuide li::before{content:counter(tip);flex-shrink:0;display:inline-grid;place-items:center;width:15px;height:15px;margin-top:1px;border-radius:50%;background:#1d3b34;color:#a9ecd2;font-size:9px;font-weight:800}
+.term{border-bottom:1px dotted #7fc7b0;cursor:help;position:relative}
+.term:focus{outline:1px solid #9cf3cb;outline-offset:2px;border-radius:2px}
+.glossary{margin:10px 0;border:1px solid #35434a;border-radius:8px;background:#11181c;padding:0 10px}
+.glossary>summary{padding:11px 0;cursor:pointer;font-size:12px;font-weight:650;color:#e2ebea}
+.glossary dl{margin:0 0 8px;display:grid;gap:7px}
+.glossary dl>div{border-top:1px solid #253239;padding-top:6px}
+.glossary dt{font-size:11px;font-weight:700;color:#b8ecd8}
+.glossary dd{margin:2px 0 0;font-size:11px;line-height:1.45;color:#b9c9cc}
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .workbench .quickToggle{height:34px;min-height:34px;padding:0 7px;font-size:10px;gap:4px}
+ .workbench .quickToggle svg{width:16px;height:16px}
+ .workbench .helpButton{width:34px;height:36px!important;min-height:36px;padding:0}
+ .workbench .helpButton svg{width:17px;height:17px}
+ .workbench .langToggle{min-width:32px;padding:0 5px}
+ .workbench .switchEngineButton{min-width:0!important;padding:4px 8px!important;font-size:10px!important;height:36px;gap:4px}
+ .workbench .switchEngineButton svg{width:14px;height:14px}
+ .workHeaderActions{gap:3px}
+ .workbench .modeLabelLong{display:none}
+ .workbench .modeLabelShort{display:inline}
+ .workbench[data-mode=simple] .headerToggles{display:none}
+ .workbench[data-mode=pro] .helpButton{display:none}
+ .workbench[data-mode=pro] .headerToggles{gap:2px}
+ .workbench[data-mode=pro] .headerToggles .soundToggle{width:32px;padding:0}
+ .workbench[data-mode=pro] .headerToggles .soundToggle span{display:none}
+ .workbench[data-mode=pro] .headerToggles .langToggle{min-width:28px;padding:0 4px}
+ .workbench[data-mode=pro] .headerToggles .modeToggle{padding:0 7px}
+ .workbench[data-mode=pro] .settingsButton{width:32px}
+ .workbench[data-mode=pro] .installButton{width:32px;padding:0!important}
+ .workbench[data-mode=pro] .cockpitPedals .compactDrive{grid-template-columns:1.45fr 1fr 1.2fr}
+ .workbench[data-mode=pro] .cockpitPedals .compactDrive.manual{grid-template-columns:1.35fr auto 1fr 1fr}
+ .workbench[data-mode=simple] .stageHeader{padding:5px 8px 4px;align-items:center;min-height:0}
+ .workbench[data-mode=simple] .stageVehicle p{display:none}
+ .workbench[data-mode=simple] .stageModelButton{font-size:clamp(15px,4.3vw,19px);min-height:26px!important}
+ .workbench[data-mode=simple] .stageState{padding:4px 6px;font-size:8px}
+ .workbench[data-mode=simple] .sceneLegend{display:none}
+ .workbench[data-mode=simple] .stageTools{top:5px;right:5px}
+ .workbench[data-mode=simple] .instrumentCluster{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 10px;min-height:46px}
+ .workbench[data-mode=simple] .instrumentCluster .clusterDial{display:none}
+ .workbench[data-mode=simple] .clusterCenter{flex-direction:row;justify-content:center;align-items:center;gap:12px;width:100%}
+ .workbench[data-mode=simple] .clusterPower{display:none}
+ .workbench[data-mode=simple] .miniMeters{display:none}
+ .workbench[data-mode=simple] .meterPage{display:none}
+ .workbench[data-mode=simple] .clusterGear{font-size:20px;gap:4px}
+ .workbench[data-mode=simple] .simpleReadout{display:flex;gap:12px;align-items:baseline}
+ .simpleReadout>div{display:flex;align-items:baseline;gap:3px}
+ .simpleReadout b{font-size:19px;color:#f2f5f4;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+ .simpleReadout small{font-size:9px;color:#9fb2b7;letter-spacing:.04em}
+ .workbench[data-mode=simple] .clusterFoot{min-height:22px;padding:2px 7px 3px}
+ .workbench[data-mode=simple] .cockpitBar{gap:5px;padding:5px}
+ .workbench[data-mode=simple] .cockpitPedals .compactDrive{grid-template-columns:1fr 1.15fr;gap:6px}
+ .workbench[data-mode=simple] .cockpitPedals .compactDrive.manual{grid-template-columns:auto 1fr 1.15fr}
+ .workbench[data-mode=simple] .cockpitPedals .gearSelector{grid-column:1/-1;gap:5px}
+ .workbench[data-mode=simple] .cockpitPedals .gearSelector button{min-height:40px;font-size:15px;padding:4px 0}
+ .workbench[data-mode=simple] .cockpitPedals .shiftPaddles button{min-width:40px;min-height:50px;font-size:18px}
+ .workbench[data-mode=simple] .cockpitPedals :is(.acceleratorPedal,.brakePedal){min-height:52px;padding:5px 6px;gap:6px}
+ .workbench[data-mode=simple] .cockpitPedals :is(.acceleratorPedal,.brakePedal) span{font-size:11px}
+ .workbench[data-mode=simple] .cockpitPedals :is(.acceleratorPedal,.brakePedal) b{font-size:14px}
+ .workbench[data-mode=simple] .cockpitPedals :is(.acceleratorPedal,.brakePedal) svg{width:18px;height:18px}
+ .workbench[data-mode=simple] .mobileModeButtons.simple{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ .workbench[data-mode=simple] .mobileModeButtons.simple>button{min-height:44px;padding:3px 1px}
+ .workbench[data-mode=simple] .mobileModeButtons.simple .quickToggle{font-size:clamp(8px,2.5vw,10px);flex-direction:column;gap:2px;height:auto}
+ .workbench[data-mode=simple] .mobileModeButtons.simple .modeLabelShort{display:none}
+ .workbench[data-mode=simple] .mobileModeButtons.simple .modeLabelLong{display:inline}
+ .quickGuide{top:6px;left:6px;width:min(300px,calc(100% - 52px));padding:6px 8px}
+ .quickGuide li{font-size:10px}
+}
+@media(max-width:900px) and (max-height:600px) and (orientation:portrait){
+ .workbench[data-mode=simple] .cockpitPedals .gearSelector button{min-height:38px;font-size:14px}
+ .workbench[data-mode=simple] .cockpitPedals :is(.acceleratorPedal,.brakePedal){min-height:47px}
+ .workbench[data-mode=simple] .mobileModeButtons.simple>button{min-height:40px}
+ .workbench[data-mode=simple] .instrumentCluster{min-height:42px;padding:3px 8px}
+ .simpleReadout b{font-size:17px}
+ .workbench[data-mode=simple] .clusterGear{font-size:18px}
+ .quickGuide li{font-size:9px;line-height:1.3}
+ .quickGuide li::before{width:13px;height:13px;font-size:8px}
+ .quickGuide ul{grid-template-columns:1fr 1fr;gap:2px 8px}
+ .quickGuide{width:calc(100% - 44px)}
+}
+@media(orientation:landscape) and (max-height:600px)&(max-width:900px),(pointer:coarse) and (orientation:landscape) and (max-height:600px){
+ .workbench[data-mode=simple] .cockpitPedals .gearSelector button{min-height:38px}
+ .workbench[data-mode=simple] .cockpitPedals :is(.acceleratorPedal,.brakePedal){min-height:44px}
+ .workbench[data-mode=simple] .mobileModeButtons.simple>button{min-height:38px}
+ .workbench[data-mode=simple] .mobileModeButtons.simple .quickToggle{flex-direction:row;gap:3px}
+ .workbench[data-mode=simple] .quickGuide{width:min(260px,38%)}
+}
+@media(max-width:420px){
+ .workbench[data-mode=simple] .brand h1{font-size:14px}
+ .workbench[data-mode=pro] .brand{display:none}
+ .statusBadge small{display:none}
+ .workbench[data-mode=simple] .switchEngineButton span{font-size:9px}
+ .clusterFoot .fuelMetric{display:none}
+ .workbench[data-mode=simple] .clusterCenter{gap:8px}
+ .workbench[data-mode=simple] .simpleReadout{gap:8px}
+ .simpleReadout b{font-size:17px}
+ .workbench[data-mode=simple] .clusterGear{font-size:18px}
+}
+/* V3.4 layout containment: a single constrained grid column so badge strips scroll instead of widening the stage */
+.workbench.engineApp{grid-template-columns:minmax(0,1fr)}
+.workbench .workArea{min-width:0}
+.workbench .workStage{min-width:0}
+.workbench .workStage .workStagePanel{grid-template-columns:minmax(0,1fr);min-width:0}
+.workbench .clusterCenter{min-width:0}
+.quickGuide ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+.quickGuide li{min-width:0;overflow-wrap:anywhere}
+@media(min-width:901px){
+ .quickGuide ul{grid-template-columns:1fr}
+}

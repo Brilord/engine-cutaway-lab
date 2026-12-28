@@ -1,5 +1,5 @@
 import React from 'react';
-import {roadConditions} from './traction.js';
+import {roadConditions} from './core/drivetrain/traction.js';
 import {useUi,Term} from './UiContext.jsx';
 function Metric({label,value}){return <div><small>{label}</small><b>{value}</b></div>;}
 export function RealismDrivePanel({lab,v}){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ENGINES,cylinders,cylinderState,pistonHeight,pulsesPerSecond,R,L,TAU,CYCLE} from '../src/engine.js';
+import {ENGINES,cylinders,cylinderState,pistonHeight,pulsesPerSecond,R,L,TAU,CYCLE} from '../src/core/engine/engine.js';
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
 test('single at 3000 rpm matches 25 combustion pulses per second',()=>close(pulsesPerSecond(3000,1),25));
 test('all layouts contain each cylinder once and fire uniformly over 720 degrees',()=>{for(const e of ENGINES){const cs=cylinders(e);assert.equal(new Set(e.order).size,cs.length);const phases=cs.map(c=>c.firing).sort((a,b)=>a-b);phases.forEach((phase,i)=>close(phase,CYCLE*i/cs.length));for(const c of cs){const st=cylinderState(c.firing,c);assert.equal(st.stroke,0);close(st.y,L+R);}}});

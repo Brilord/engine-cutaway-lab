@@ -1,9 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {ENGINES} from '../src/engine.js';
-import {getSpec} from '../src/consumption.js';
-import {defaultTune} from '../src/bench.js';
-import {initialVehicle,vehicleSpec,advanceVehicle,selectGear,shaftRPM,coupledRPM} from '../src/vehicle.js';
-import {initialSimulation,stepSimulation} from '../src/simulation.js';
+import {ENGINES} from '../src/core/engine/engine.js';
+import {getSpec} from '../src/core/sim/consumption.js';
+import {defaultTune} from '../src/core/sim/bench.js';
+import {initialVehicle,vehicleSpec,advanceVehicle,selectGear,shaftRPM,coupledRPM} from '../src/core/drivetrain/vehicle.js';
+import {initialSimulation,stepSimulation} from '../src/core/sim/simulation.js';
 const engine=ENGINES.find(e=>e.id==='i4'),spec=getSpec(engine),v=vehicleSpec(spec),base={spec,power:{combustion:true},output:{kw:120,torque:200},selector:'D',ignition:true,throttle:1,brake:0};
 test('drive accelerates and automatically upshifts as road speed rises',()=>{let s=initialVehicle();for(let i=0;i<1000;i++)s=advanceVehicle(s,base,.05);assert.ok(s.speed>15);assert.ok(s.gear>1);assert.ok(s.distance>0);});
 test('brake overrides accelerator, stops without reverse, and heats brakes',()=>{let s={...initialVehicle(),speed:25,gear:4};for(let i=0;i<160;i++)s=advanceVehicle(s,{...base,brake:1},.05);assert.equal(s.speed,0);assert.ok(s.brakeTemp>25);assert.equal(s.driveForce,0);assert.equal(s.gear,1);});

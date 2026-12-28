@@ -1,5 +1,5 @@
 import React from 'react';
-import {thermalDerate,initialCooling} from './cooling.js';
+import {thermalDerate,initialCooling} from './core/engine/cooling.js';
 import {useUi} from './UiContext.jsx';
 const num=(x,d=0)=>Number(x||0).toFixed(d);
 const pct=x=>num(x*100)+'%';

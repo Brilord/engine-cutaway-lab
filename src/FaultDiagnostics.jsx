@@ -1,7 +1,7 @@
 import React from 'react';
 import {Icon} from './EngineControls.jsx';
 import {useUi} from './UiContext.jsx';
-import {FAULT_KEYS,diagnoseFaults} from './faults.js';
+import {FAULT_KEYS,diagnoseFaults} from './core/engine/faults.js';
 
 const faultState=lab=>diagnoseFaults({faults:lab.faults,spec:lab.spec,bench:lab.bench,turbo:lab.turbo,power:lab.power,boostLimit:lab.boostLimit,turboType:lab.turboType});
 

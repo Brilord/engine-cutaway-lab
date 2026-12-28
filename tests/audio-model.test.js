@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ENGINES} from '../src/engine.js';
+import {ENGINES} from '../src/core/engine/engine.js';
 import {firingFrequency,cycleFrequency,eventsPerRevolution,firingSchedule,bankPattern,toneProfile,exhaustSamples,exhaustHarmonics,harmonicSpectrum,audioParams,blowOffEvent,masterGain,MAX_HARMONICS,cycleDegrees,EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning} from '../src/audioModel.js';
 const E=id=>ENGINES.find(e=>e.id===id);
 const finiteTree=o=>Object.values(o).every(v=>typeof v==='number'?Number.isFinite(v):v===null||typeof v!=='object'||finiteTree(v));

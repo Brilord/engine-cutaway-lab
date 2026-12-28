@@ -6,7 +6,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {sweepExhaustScenario,renderExhaustOffline,buildBankTables,signalStats,windowRms,bandShares} from '../src/audioOffline.js';
-import {findVehicle,vehicleEngine} from '../src/vehicleProfiles.js';
+import {findVehicle,vehicleEngine} from '../src/core/data/vehicleProfiles.js';
 import {exhaustCharacter} from '../src/audioModel.js';
 
 const out=resolve(process.argv[2]||'exhaust-samples');mkdirSync(out,{recursive:true});
@@ -40,4 +40,4 @@ for(const id of STOCK){
  const rec={id,character:exhaustCharacter(eng,id).id,file,bytes:Buffer.byteLength(wav(wavData,SR)),stats:signalStats(wavData),wotRms:+Math.max(...wot.map(w=>w.rms)).toFixed(4),liftMinRms:+Math.min(...lift.map(w=>w.rms)).toFixed(4),liftRatio:+(Math.min(...lift.map(w=>w.rms))/Math.max(...wot.map(w=>w.rms))).toFixed(2),bands};
  summary.push(rec);console.log(JSON.stringify(rec));
 }
-writeFileSync(join(out,'summary.json'),JSON.stringify({version:'3.11.0',sampleRate:SR,timeline:TIMELINE,vehicles:summary},null,2));
+writeFileSync(join(out,'summary.json'),JSON.stringify({version:'3.12.0',sampleRate:SR,timeline:TIMELINE,vehicles:summary},null,2));

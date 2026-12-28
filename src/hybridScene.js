@@ -1,4 +1,4 @@
-import {hybridProfile} from './hybridPresets.js';
+import {hybridProfile} from './core/drivetrain/hybridPresets.js';
 import * as THREE from 'three';
 const Y=new THREE.Vector3(0,1,0),X=new THREE.Vector3(1,0,0),TAU=Math.PI*2;
 const material=(color,metalness=.25,roughness=.4)=>new THREE.MeshStandardMaterial({color,metalness,roughness});

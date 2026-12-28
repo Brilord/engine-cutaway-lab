@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {VEHICLE_PROFILES,findVehicle,vehicleEngine} from '../src/vehicleProfiles.js';
-import {runVehicleBenchmark,runBrakeBenchmark,runCruiseBenchmark,runDynoBenchmark,runVehicleSuite} from '../src/vehicleBenchmark.js';
-import {stockFuelLph} from '../src/stockFuel.js';
-import {getSpec,consumption} from '../src/consumption.js';
-import {advanceBench,initialBench,defaultTune,tunedOutput} from '../src/bench.js';
+import {VEHICLE_PROFILES,findVehicle,vehicleEngine} from '../src/core/data/vehicleProfiles.js';
+import {runVehicleBenchmark,runBrakeBenchmark,runCruiseBenchmark,runDynoBenchmark,runVehicleSuite} from '../src/core/analysis/vehicleBenchmark.js';
+import {stockFuelLph} from '../src/core/data/stockFuel.js';
+import {getSpec,consumption} from '../src/core/sim/consumption.js';
+import {advanceBench,initialBench,defaultTune,tunedOutput} from '../src/core/sim/bench.js';
 const near=(a,b,tol)=>assert.ok(Math.abs(a-b)<=tol,`${a} vs ${b}`);
 test('primary acceleration fit targets and other checkpoints are solver results, not copied times',()=>{
  for(const p of VEHICLE_PROFILES){

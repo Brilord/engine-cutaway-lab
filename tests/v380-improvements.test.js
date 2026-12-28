@@ -9,6 +9,7 @@ import {
 } from '../src/clusterStyles.js';
 
 const src=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
+const styles=()=>['base.css','layout.css','picker.css','controls.css','panels.css','cockpit.css','clusters.css','clusters-styles.css','responsive.css'].map(n=>src('styles/'+n)).join('\n');
 const memory=(initial={})=>{const data={...initial};return {data,getItem:k=>Object.prototype.hasOwnProperty.call(data,k)?data[k]:null,setItem:(k,v)=>{data[k]=String(v);}};};
 
 test('v3.8 catalogue has eight distinct instrument cluster styles',()=>{
@@ -31,8 +32,8 @@ test('v3.8 catalogue has eight distinct instrument cluster styles',()=>{
  assert.equal(translate('en','cluster.style.track'),'Track Telemetry');
  assert.ok(translate('en','cluster.style.sport-gt.desc').toLowerCase().includes('porsche'));
  assert.ok(translate('ko','cluster.style.jdm-amber.desc').includes('JDM'));
- assert.ok(translate('en','app.subtitle').includes('V3.11'));
- assert.ok(translate('ko','app.subtitle').includes('V3.11'));
+ assert.ok(translate('en','app.subtitle').includes('V3.12'));
+ assert.ok(translate('ko','app.subtitle').includes('V3.12'));
 });
 
 test('v3.8 cluster style selection validates, persists and cycles both ways',()=>{
@@ -100,7 +101,7 @@ test('v3.8 gauge math helpers drive the live bars, rings and arches',()=>{
 });
 
 test('v3.8 every cluster style renders the shared live test IDs and the picker lists all eight',()=>{
- const cluster=src('InstrumentCluster.jsx'),controls=src('ClusterControls.jsx'),stage=src('EngineStage.jsx'),ctx=src('UiContext.jsx'),css=src('workbench.css');
+ const cluster=src('InstrumentCluster.jsx'),controls=src('ClusterControls.jsx'),stage=src('EngineStage.jsx'),ctx=src('UiContext.jsx'),css=styles();
  // classic keeps the original analog dials and shared test IDs
  for(const token of ['Gauge','SpeedGauge','data-testid="cluster-gear"','simpleReadout','miniMeters','data-cluster-style="classic"'])assert.ok(cluster.includes(token),'classic cluster keeps '+token);
  // every non-classic full/compact view renders the four shared data-testids
@@ -123,5 +124,5 @@ test('v3.8 every cluster style renders the shared live test IDs and the picker l
 
 test('v3.8 package version is bumped to 3.10.0',()=>{
  const pkg=JSON.parse(src('../package.json'));
- assert.equal(pkg.version,'3.11.0');
+ assert.equal(pkg.version,'3.12.0');
 });

@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ENGINES,STROKES,CYCLE,pulsesPerSecond} from './engine.js';
-import {engineTitle,consumption,getSpec} from './consumption.js';
+import {ENGINES,STROKES,CYCLE,pulsesPerSecond} from './core/engine/engine.js';
+import {engineTitle,consumption,getSpec} from './core/sim/consumption.js';
 import {Icon,SpecPanel,TurboControls,CustomBuilder,HybridPanel,Accelerator} from './EngineControls.jsx';
 import {DrivePanel,BrakePedal,ShiftPaddles,GearSelector} from './DriveControls.jsx';
 import {Monitor} from './Monitor.jsx';
@@ -8,7 +8,7 @@ import {BenchPanel} from './BenchPanel.jsx';
 import {VehicleProfilePanel} from './VehicleProfilePanel.jsx';
 import {PhysicsTestsPanel} from './PhysicsTestsPanel.jsx';
 import {CombustionPanel} from './CombustionPanel.jsx';
-import {cylinderPressure} from './combustion.js';
+import {cylinderPressure} from './core/engine/combustion.js';
 import {EngineStage} from './EngineStage.jsx';
 import {Showroom} from './Showroom.jsx';
 import {ComponentInspector} from './ComponentInspector.jsx';
@@ -18,8 +18,8 @@ import {LabDialog,LAB_TABS} from './LabDialog.jsx';
 import {PartSheet} from './PartSheet.jsx';
 import {MoreDialog} from './MoreDialog.jsx';
 import {InstallDialog} from './InstallControl.jsx';
-import {nextStockVehicleId,vehicleChipName,engineChipName} from './powertrainCatalog.js';
-import {diagnoseFaults} from './faults.js';
+import {nextStockVehicleId,vehicleChipName,engineChipName} from './core/data/powertrainCatalog.js';
+import {diagnoseFaults} from './core/engine/faults.js';
 import {closeOnBackdropClick} from './dialogUtils.js';
 
 export const WORKSPACES=[['drive','ws.drive','car'],['engine','ws.engine','wrench'],['dyno','ws.dyno','gauge'],['tests','ws.tests','check'],['systems','ws.systems','thermo']];

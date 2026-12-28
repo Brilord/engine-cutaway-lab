@@ -1,6 +1,6 @@
 // v3.9.0: combustion, intake/exhaust gas, smoke and afterfire visual model.
 // Pure functions only (no DOM, no THREE): every mapping is unit-tested in Node.
-import {burnActivity} from './combustion.js';
+import {burnActivity} from './core/engine/combustion.js';
 
 export const FX_MODES=['enhanced','basic'];
 export const DEFAULT_FX_MODE='enhanced';

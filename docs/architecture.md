@@ -1,3 +1,5 @@
+> **v3.12.0**: 모듈 경계·레이어 규칙·저장 키·경로 이력은 루트 [`ARCHITECTURE.md`](../ARCHITECTURE.md)로 이관했다. 이 문서는 v3.11까지의 경로 기준으로 쓰인 물리 모델 불변식 참고 자료로 남겨 둔다(파일 경로는 `src/core/…`로 이동되었고 `audioModel.js`·`uiPrefs.js`는 분할됨).
+
 # Engine Lab architecture
 
 ## Dependency direction

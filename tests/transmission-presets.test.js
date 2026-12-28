@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ENGINES} from '../src/engine.js';
-import {getSpec,customSpec} from '../src/consumption.js';
-import {vehicleSpec,initialVehicle} from '../src/vehicle.js';
-import {gearCount,gearRatio,speedAtRPM,shaftRPM,selectGear,planTransmission,shiftThresholds} from '../src/transmission.js';
-import {initialSimulation,stepSimulation} from '../src/simulation.js';
-import {defaultTune} from '../src/bench.js';
+import {ENGINES} from '../src/core/engine/engine.js';
+import {getSpec,customSpec} from '../src/core/sim/consumption.js';
+import {vehicleSpec,initialVehicle} from '../src/core/drivetrain/vehicle.js';
+import {gearCount,gearRatio,speedAtRPM,shaftRPM,selectGear,planTransmission,shiftThresholds} from '../src/core/drivetrain/transmission.js';
+import {initialSimulation,stepSimulation} from '../src/core/sim/simulation.js';
+import {defaultTune} from '../src/core/sim/bench.js';
 
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
 const engine=id=>ENGINES.find(e=>e.id===id);

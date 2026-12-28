@@ -2,7 +2,7 @@
 // fuel injection / ignition hardware, water jacket, oil pan, intake plenum & throttle body.
 // Pure visual detail built on the existing cutaway parts; timing math lives in mechanicalModel.js.
 import * as THREE from 'three';
-import {R} from './engine.js';
+import {R} from './core/engine/engine.js';
 import {RING_GEAR_TEETH,mainCapPositions,mechanicalSystems,camAngle,camLobePhaseOffset,valveSpringScale,butterflyAngle,beltOffset,jacketColor} from './mechanicalModel.js';
 
 const TAU=Math.PI*2;

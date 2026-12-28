@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {statusBadges,statusSummary,shouldStartAudioOnIgnition,quickTips,STRINGS,translate} from '../src/uiPrefs.js';
-import {CATALOG,STOCK_VEHICLE_IDS,nextStockVehicleId,compactPowertrainName,vehicleChipName,engineChipName} from '../src/powertrainCatalog.js';
+import {CATALOG,STOCK_VEHICLE_IDS,nextStockVehicleId,compactPowertrainName,vehicleChipName,engineChipName} from '../src/core/data/powertrainCatalog.js';
 
 const calmState={spec:{coolingType:'liquid',fuel:'Gasoline'},bench:{coolant:90,thermal:{blockTemp:95},knock:.1},power:{combustion:true,fuelCut:false},turbo:{boost:0},vehicle:{brakeFade:0},boostLimit:1.5};
 const src=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
@@ -70,7 +70,7 @@ test('v3.7 UI strings are complete in Korean and English',()=>{
   'lab.button','lab.aria','lab.title','lab.sub','lab.close','lab.tabsAria','lab.tab.cutaway','lab.tab.compare','lab.tab.drag','lab.tab.fault','lab.faultDot',
   'cutaway.note','part.title','part.sub','part.close','stage.hint.tap'];
  for(const k of keys){assert.ok(STRINGS.en[k]&&STRINGS.en[k].length>0,'en '+k);assert.ok(STRINGS.ko[k]&&STRINGS.ko[k].length>0,'ko '+k);}
- assert.ok(translate('en','app.subtitle').includes('V3.11'));assert.ok(translate('ko','app.subtitle').includes('V3.11'));
+ assert.ok(translate('en','app.subtitle').includes('V3.12'));assert.ok(translate('ko','app.subtitle').includes('V3.12'));
  assert.equal(translate('ko','lab.tab.fault'),'고장');
  assert.equal(translate('ko','lab.tab.cutaway'),'단면');
  assert.equal(translate('ko','status.quiet'),'정상');
@@ -126,7 +126,7 @@ test('v3.7 Simple mode folds badges, fault chip, cutaway tools and fuel metric a
 test('v3.7 Showroom opens on stock vehicles and the Lab sits as a mobile bottom sheet',()=>{
  const showroom=src('Showroom.jsx');
  assert.ok(showroom.includes("setCategory('vehicles');if(results.current)results.current.scrollTop=0;},[session])"),'picker opens on vehicles');
- const css=src('workbench.css');
+ const css=['base.css','layout.css','picker.css','controls.css','panels.css','cockpit.css','clusters.css','clusters-styles.css','responsive.css'].map(n=>src('styles/'+n)).join('\n');
  assert.ok(css.includes('.statusQuiet'),'quiet status styles');
  assert.ok(css.includes('border-radius:16px 16px 0 0'),'bottom-sheet dialogs on phones');
  assert.ok(css.includes('.engineChipNext{flex:0 0 42px}'),'44px quick-switch target');

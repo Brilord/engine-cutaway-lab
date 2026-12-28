@@ -124,7 +124,7 @@ test('v3.10 hook, settings UI and every sheet are wired for max defaults and one
  assert.ok(sel.indexOf('value="high"')>0&&sel.indexOf('value="high"')<sel.indexOf('value="adaptive"'),'high is the first option');
  assert.ok(sel.includes('value="eco"'),'manual lowering to eco remains');
  assert.ok(wb.includes("showTips();"));
- for(const [name,markup] of [['Workbench.jsx',wb],['LabDialog.jsx',src('LabDialog.jsx')],['PartSheet.jsx',src('PartSheet.jsx')],['MoreDialog.jsx',src('MoreDialog.jsx')],['Showroom.jsx',src('Showroom.jsx')],['InstallControl.jsx',src('InstallControl.jsx')],['ClusterControls.jsx',src('ClusterControls.jsx')]]){
+ for(const [name,markup] of [['Workbench.jsx',wb],['LabDialog.jsx',src('LabDialog.jsx')],['PartSheet.jsx',src('PartSheet.jsx')],['MoreDialog.jsx',src('MoreDialog.jsx')],['Showroom.jsx',src('Showroom.jsx')],['InstallDialog.jsx',src('app/dialogs/InstallDialog.jsx')],['ClusterControls.jsx',src('ClusterControls.jsx')]]){
   assert.ok(markup.includes('closeOnBackdropClick'),name+' closes on backdrop tap');
  }
  assert.ok(stage.includes('data-fx={lab.fxMode')&&stage.includes('<InstrumentCluster lab={lab} style={clusterStyle}/>')&&stage.includes('<ClusterStyleChip'));
@@ -142,7 +142,7 @@ test('v3.10 backdrop dismiss helper only closes clicks outside the dialog box',(
 });
 
 test('v3.10 mobile CSS: 44 px footer targets, bottom-sheet handle, no-wrap pedals and landscape side cluster',()=>{
- const css=src('workbench.css');
+ const css=['base.css','layout.css','picker.css','controls.css','panels.css','cockpit.css','clusters.css','clusters-styles.css','responsive.css'].map(n=>src('styles/'+n)).join('\n');
  for(const token of [
   '-webkit-tap-highlight-color:transparent',
   '.workbench.engineApp{grid-template-rows:44px minmax(0,1fr) auto}',
@@ -169,13 +169,13 @@ test('v3.10 UI strings describe the maximum default in Korean and English',()=>{
  assert.ok(STRINGS.ko['settings.quality.high'].includes('최고 화질'));assert.ok(STRINGS.ko['settings.quality.high'].includes('기본'));
  assert.ok(STRINGS.en['settings.quality.note'].includes('shadows'));assert.ok(STRINGS.ko['settings.quality.note'].includes('그림자'));
  assert.equal(translate('ko','settings.reset'),'기본값으로 초기화');
- assert.ok(translate('en','app.subtitle').includes('V3.11'));assert.ok(translate('ko','app.subtitle').includes('V3.11'));
+ assert.ok(translate('en','app.subtitle').includes('V3.12'));assert.ok(translate('ko','app.subtitle').includes('V3.12'));
  assert.ok(translate('ko','app.subtitle').includes('최고 화질'));assert.ok(translate('en','app.subtitle').includes('Maximum graphics'));
 });
 
 test('v3.10 package version is bumped to 3.10.0 in package.json and lockfile',()=>{
  const pkg=JSON.parse(src('../package.json'));
- assert.equal(pkg.version,'3.11.0');
+ assert.equal(pkg.version,'3.12.0');
  const lock=JSON.parse(src('../package-lock.json'));
- assert.equal(lock.version,'3.11.0');assert.equal(lock.packages[''].version,'3.11.0');
+ assert.equal(lock.version,'3.12.0');assert.equal(lock.packages[''].version,'3.12.0');
 });

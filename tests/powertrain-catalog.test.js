@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CATALOG,CATALOG_BY_KEY,searchCatalog,recentPowertrainKeys} from '../src/powertrainCatalog.js';
+import {CATALOG,CATALOG_BY_KEY,searchCatalog,recentPowertrainKeys} from '../src/core/data/powertrainCatalog.js';
 test('picker includes every stock vehicle and all 31 generic engines exactly once',()=>{
  assert.equal(CATALOG.length,38);assert.equal(CATALOG_BY_KEY.size,38);
  assert.equal(searchCatalog('','engines').length,31);assert.equal(searchCatalog('','vehicles').length,7);

@@ -1,0 +1,276 @@
+/* 반응형: 계기판 모바일/소형/가로 재배치·최고 화질/모바일 터치 보정·하이브리드 HUD(v3.8~v3.10) — workbench.css 1019–1293행에서 분할(v3.12.0). 규칙 순서는 원본 그대로다. */
+/* v3.8.0 responsive: phones / tablets */
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .workbench .clusterStyleMain,.workbench .clusterStyleNext{height:34px;min-height:34px}
+ .workbench .clusterStyleMain{font-size:10px;padding:0 7px}
+ .workbench .clusterStyleMain svg,.workbench .clusterStyleNext svg{width:15px;height:15px}
+ .workbench .clusterStyleNext{width:34px}
+ .workbench .clusterDialog{width:100vw;max-width:100vw;padding:13px 12px max(14px,env(safe-area-inset-bottom,0px))}
+ .clusterGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .clusterOptionText b{font-size:12px}.clusterOptionText small{font-size:9.5px}
+ .clusterDialog .dialogHead h2{font-size:20px}
+ .workbench .instrumentCluster[data-cluster-view]{padding:5px 8px}
+ .workbench .instrumentCluster[data-cluster-view="compact"]{padding:4px 8px;min-height:46px}
+ .cbGrid{grid-template-columns:minmax(62px,1fr) minmax(0,2fr) minmax(56px,.85fr);gap:0 8px}
+ .cbArc svg{max-height:88px}
+ .cbSpeed b{font-size:27px}.cbSpeed em{font-size:9px}
+ .cbSpeed small,.cbGear small{font-size:7.5px}
+ .cbGear b{font-size:27px}.cbGear span{font-size:8px}
+ .cbArcCenter b{font-size:19px}.cbArcCenter span{font-size:7.5px}.cbArcCenter small{font-size:7.5px}
+ .cbStats{gap:4px 12px;padding-top:4px}.cbStats small{font-size:7px}.cbStats b{font-size:9px}
+ .f1Cluster{gap:3px}
+ .f1Leds{gap:4px;padding:3px 8px}.f1Leds i{width:10px;height:10px}
+ .f1Zone{font-size:8px;min-width:48px}
+ .f1Main{gap:8px;padding:0 4px}
+ .f1Side b{font-size:20px}.f1Side small{font-size:7.5px}.f1Side span{font-size:8px}.f1Side em{font-size:8px}
+ .f1Gear b{font-size:40px}.f1Gear span{font-size:8px}
+ .f1Bottom{gap:8px;padding:4px 6px 0}.clBar small{font-size:7px}.clBar b{font-size:8.5px}
+ .f1Compact .f1Leds i{width:7px;height:7px}
+ .sgtGrid{gap:6px}
+ .sgtTach{width:clamp(108px,15vw,132px)}
+ .sgtSpeedWrap{width:clamp(66px,10vw,86px)}
+ .sgtSpeedCenter b{font-size:14px}.sgtSpeedCenter small{font-size:7px}
+ .sgtGearRow b{font-size:20px}.sgtGearRow span{font-size:8px}
+ .sgtRight{max-width:168px;gap:4px}.sgtMini{max-width:46px}.sgtMini b{font-size:8.5px}.sgtMini small{font-size:6.5px}
+ .sgtPower b{font-size:11px}.sgtPower span{font-size:9px}.sgtPower small{font-size:7px}
+ .jdmGrid{grid-template-columns:minmax(0,1fr) minmax(92px,.85fr) minmax(0,1fr);gap:6px}
+ .jdmDial{width:min(100%,104px)}
+ .jdmPower b{font-size:17px}.jdmPower small{font-size:8px}
+ .jdmGear b{font-size:25px}.jdmVehGear{font-size:8px}
+ .jdmMinis{gap:2px;margin-top:4px;padding-top:4px}.jdmMini small{font-size:7px}.jdmMini b{font-size:8px}
+ .neonGrid{gap:6px}
+ .neonArc{width:min(100%,108px)}
+ .neonGear{font-size:31px}.neonVeh{font-size:8px}
+ .neonCenter{min-width:74px}.neonCenter>small{font-size:7px}
+ .neonStats{grid-template-columns:auto;gap:1px;font-size:8px;margin-top:4px;padding-top:4px}.neonStats small{font-size:6.5px}
+ .neonArcCenter b{font-size:18px}.neonArcCenter em,.neonArcCenter small{font-size:7px}
+ .minGrid{gap:16px}.minRing{width:clamp(102px,14vw,128px)}
+ .minRingCenter b{font-size:25px}.minRingCenter span{font-size:11px;margin-top:5px}
+ .minBig small{width:42px;font-size:8px}.minBig b{font-size:21px}.minBig b em{font-size:9px}
+ .minSmall{font-size:8px;gap:2px 9px}
+ .trkGrid{grid-template-columns:auto minmax(0,1fr);gap:8px}
+ .trkRingWrap{width:clamp(96px,13vw,116px)}
+ .trkTiles{gap:4px}.trkTiles>div{padding:5px 6px}.trkTiles small{font-size:6.5px}.trkTiles b{font-size:11px}.trkTiles span{font-size:7.5px}
+ .trkBars{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}
+ .trkPedals{grid-column:1/-1}
+ .trkSecondary{grid-column:1/-1}
+ .trkRingCenter b{font-size:15px}.trkRingCenter em{font-size:8px}
+}
+/* v3.8.0 small portrait (320x480) */
+@media(max-width:900px) and (max-height:600px) and (orientation:portrait){
+ .workbench .clusterStyleMain,.workbench .clusterStyleNext{height:28px;min-height:28px}
+ .workbench .clusterStyleNext{width:28px}
+ .workbench .clusterStyleMain{font-size:9px;padding:0 5px}
+ .workbench .clusterStyleMain svg,.workbench .clusterStyleNext svg{width:13px;height:13px}
+ .workbench .instrumentCluster[data-cluster-view]{padding:3px 6px}
+ .workbench .instrumentCluster[data-cluster-view="compact"]{min-height:42px;padding:3px 6px}
+ .cbArc svg{max-height:68px}
+ .cbSpeed b,.cbGear b{font-size:22px}
+ .cbArcCenter b{font-size:15px}.cbArcCenter span{display:none}
+ .cbStats{padding-top:3px}.cbStats span:nth-child(n+4){display:none}
+ .f1Compact .f1Leds i{width:6px;height:6px}.f1Compact .f1Leds{gap:2px;padding:2px 4px}
+ .f1CmpMain>div:first-child b,.f1CmpMain>div:last-child b{font-size:13px}
+ .f1CmpGear b{font-size:22px}
+ .f1Compact{gap:2px}
+ .sgtCmp{gap:6px}
+ .sgtCmpLeft b{font-size:17px}.sgtCmpRight b{font-size:17px}
+ .sgtCmpTach svg{height:32px;max-width:104px}.sgtCmpRpm{margin-top:-10px}
+ .jdmCmp{gap:6px}.jdmCmpTach{flex-basis:86px;min-width:64px}
+ .jdmCmpSpeed b,.jdmCmpGear b{font-size:17px}.jdmCmpTach b{font-size:10px}
+ .neonCmp{gap:5px}.neonMini{width:26px;height:20px}
+ .neonCmpMid b,.neonCmpGear{font-size:17px}.neonCmpArc b{font-size:9.5px}
+ .minCmp{gap:6px}.minCmpRing{width:32px;height:32px}.minCmpNums b{font-size:11px}.minCmpGear{font-size:16px}
+ .trkCmp{gap:5px}.trkCmpRing{width:32px;height:32px}.trkCmpNums b{font-size:10.5px}.trkCmpGear{font-size:14px}
+ /* full clusters in Pro at 320px */
+ .cbGrid{gap:0 5px}.cbSpeed b,.cbGear b{font-size:19px}.cbStats{display:none}
+ .f1Leds i{width:8px;height:8px}.f1Leds{gap:3px;padding:2px 6px}.f1Zone{display:none}
+ .f1Side b{font-size:16px}.f1Gear b{font-size:32px}.f1Bottom{display:none}
+ .f1Side span{display:none}
+ .sgtTach{width:96px}.sgtSpeedWrap{width:56px}.sgtRight{max-width:112px;gap:2px}.sgtMini{max-width:34px}.sgtMini small{font-size:5.5px}.sgtMini b{font-size:7px}.sgtPower{display:none}
+ .sgtSpeedCenter b{font-size:11px}.sgtGearRow b{font-size:17px}.sgtGearRow span{font-size:7px}
+ .jdmDial{width:78px}.jdmCenter{min-width:0}.jdmPower b{font-size:13px}.jdmPower small{font-size:6.5px}.jdmGear b{font-size:20px}.jdmMinis .jdmMini:nth-child(2){display:none}.jdmVehGear{font-size:7px}
+ .jdmNum{font-size:11px}.jdmUnit{display:none}
+ .neonArc{width:84px}.neonGear{font-size:24px}.neonStats{display:none}.neonCenter{min-width:52px}.neonVeh{font-size:7px}
+ .neonArcCenter b{font-size:14px}.neonArcCenter em{display:none}
+ .minRing{width:88px}.minNumbers{gap:2px}.minBig b{font-size:17px}.minBig small{width:34px;font-size:6.5px}.minSmall span:nth-child(2),.minSmall span:nth-child(3){display:none}
+ .trkRingWrap{width:82px}.trkTiles{gap:3px}.trkTiles>div{padding:4px}.trkTiles b{font-size:9.5px}.trkTiles small{font-size:6px}.trkTiles span{display:none}
+ .trkBars{display:none}
+}
+/* v3.8.0 short landscape (e.g. 915x412) */
+@media (orientation:landscape) and (max-height:600px) and (max-width:900px),(pointer:coarse) and (orientation:landscape) and (max-height:600px){
+ .workbench .instrumentCluster[data-cluster-view]{padding:3px 8px}
+ .workbench .instrumentCluster[data-cluster-view="compact"]{min-height:40px;padding:2px 8px}
+ .workbench .clusterStyleMain,.workbench .clusterStyleNext{height:28px;min-height:28px}
+ .workbench .clusterStyleNext{width:30px}
+ .cbArc svg{max-height:74px}
+ .cbArcCenter b{font-size:17px}.cbSpeed b,.cbGear b{font-size:24px}
+ .f1Leds i{width:9px;height:9px}.f1Gear b{font-size:38px}.f1Side b{font-size:19px}.f1Bottom{padding-top:3px}
+ .sgtTach{width:86px}.sgtSpeedWrap{width:54px}.sgtRight{max-width:140px}.sgtMini{max-width:36px}.sgtPower{display:none}
+ .jdmDial{width:76px}.jdmMinis{display:none}.jdmPower small{display:none}.sgtGearRow b,.jdmGear b,.neonGear{font-size:22px}
+ .neonArc{width:86px}.neonStats{display:none}.neonCenter{min-width:64px}
+ .minRing{width:86px}.minBig b{font-size:18px}.minBig small{width:34px;font-size:7px}.minRingCenter b{font-size:21px}.minSmall{font-size:7.5px;gap:2px 8px}
+ .trkGrid{grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr);gap:6px}
+ .trkRingWrap{width:76px}.trkRingCenter b{font-size:12px}.trkRingCenter em{font-size:7px}.trkRingCenter small{font-size:6px}.trkGear{height:20px;min-width:22px;font-size:11px}
+ .trkTiles{gap:3px}.trkTiles>div{padding:3px 4px}.trkTiles small{font-size:6px}.trkTiles b{font-size:9.5px}.trkTiles span{display:none}
+ .trkBars{grid-column:auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px}
+ .trkBars .clBar>span{flex-direction:column;gap:0;align-items:flex-start}
+ .trkPedals{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:3px 8px}
+ .trkSecondary{display:none}
+ .f1Compact{gap:2px}.f1Compact .f1Leds i{width:6px;height:6px}
+ .clusterGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .clusterDialog{max-height:calc(100dvh - 14px)}
+}
+
+/* ===== v3.10.0: maximum graphics first-load + mobile-first touch/layout polish ===== */
+.workbench{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.workbench button,.workbench .clusterStyleChip,.workbench .engineChip,.workbench .gearChip{-webkit-user-select:none;user-select:none}
+.workbench .workspaceContent,.workbench .workDialog{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ /* 44 px header row so the menu button is a full thumb target */
+ .workbench.engineApp{grid-template-rows:44px minmax(0,1fr) auto}
+ .workbench .workHeader{height:44px}
+ .workbench .moreButton{width:44px;height:44px;min-height:44px}
+ .workbench .brandMark{width:34px;height:34px;border-radius:10px}
+ .workbench .brandMark svg{width:20px;height:20px}
+ /* thumb-sized cluster footer controls (status popover + cluster style picker) */
+ .workbench .statusQuiet,.workbench .statusBadge,.workbench .faultBadge{height:44px;min-height:44px;padding:0 12px;font-size:10px}
+ .workbench .statusAll{width:44px;height:44px;min-height:44px}
+ .workbench .clusterStyleChip{border-radius:9px}
+ .workbench .clusterStyleMain,.workbench .clusterStyleNext{height:44px;min-height:44px}
+ .workbench .clusterStyleMain{font-size:11px;padding:0 10px}
+ .workbench .clusterStyleMain svg,.workbench .clusterStyleNext svg{width:16px;height:16px}
+ .workbench .clusterStyleMain .clusterStyleName{max-width:92px}
+ .workbench .clusterStyleNext{width:44px}
+ .workbench .clusterFoot,.workbench[data-mode=simple] .clusterFoot{min-height:52px;padding:3px 8px 4px;gap:5px}
+ /* one-line pedal labels on 360 px phones */
+ .cockpitDrive :is(.acceleratorPedal,.brakePedal){gap:5px;padding:5px 6px}
+ .cockpitDrive :is(.acceleratorPedal,.brakePedal) span{white-space:nowrap;font-size:10px}
+ .cockpitDrive :is(.acceleratorPedal,.brakePedal) b{font-size:12px}
+ /* quick-guide dismiss is a full target */
+ .quickGuide header button{width:44px;height:44px;min-width:44px;font-size:20px;margin:-6px -6px -6px 0}
+ /* bottom sheets: grab handle, 44 px close, one-line settings labels */
+ .workDialog{padding-top:8px}
+ .workDialog::before{content:'';display:block;width:44px;height:4px;border-radius:2px;background:#4a6069;margin:0 auto 8px;flex:0 0 auto}
+ .workDialog .dialogHead button{width:44px;height:44px;min-width:44px;font-size:22px}
+ .settingsDialog .label{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:10px;line-height:1.25}
+ .settingsDialog .label select{min-height:44px;min-width:0}
+ .desktopWidthRow{display:none!important}
+}
+@media(max-width:900px) and (max-height:600px) and (orientation:portrait){
+ /* very small portrait (e.g. 320×480): stay compact so the 3D view survives */
+ .workbench .statusQuiet,.workbench .statusBadge,.workbench .faultBadge{height:32px;min-height:32px;padding:0 8px;font-size:9px}
+ .workbench .statusAll{width:36px;height:32px;min-height:32px}
+ .workbench .clusterStyleMain,.workbench .clusterStyleNext{height:32px;min-height:32px}
+ .workbench .clusterStyleNext{width:32px}
+ .workbench .clusterStyleMain{font-size:9.5px;padding:0 6px}
+ .workbench .clusterFoot,.workbench[data-mode=simple] .clusterFoot{min-height:38px}
+ .cockpitDrive :is(.acceleratorPedal,.brakePedal) span{font-size:9px}
+ .cockpitDrive :is(.acceleratorPedal,.brakePedal) b{font-size:11px}
+}
+/* short landscape phones: the 3D cutaway owns the full stage height, cluster sits beside it */
+@media (orientation:landscape) and (max-height:600px) and (max-width:900px),(pointer:coarse) and (orientation:landscape) and (max-height:600px){
+ .workbench .workStage .workStagePanel{grid-template-columns:minmax(0,1fr) clamp(220px,34%,300px);grid-template-rows:auto minmax(0,1fr) auto}
+ .workbench .workStagePanel .stageHeader{grid-column:1/-1;grid-row:1}
+ .workbench .workStagePanel .cutawayView{grid-column:1;grid-row:2/4;border-right:1px solid #2b363c}
+ .workbench .workStagePanel .instrumentCluster{grid-column:2;grid-row:2;border-top:0;border-left:1px solid #2b363c;align-self:stretch}
+ .workbench .workStagePanel .clusterFoot{grid-column:2;grid-row:3;min-height:52px;padding:3px 6px 4px;flex-wrap:wrap;gap:4px;border-left:1px solid #2b363c}
+ .workbench .workStagePanel .clusterFoot .clusterStyleChip{margin-left:auto}
+ .workbench .workStagePanel .statusQuiet{height:44px;min-height:44px;padding:0 11px}
+ .workbench .workStagePanel .clusterStyleMain,.workbench .workStagePanel .clusterStyleNext{height:44px;min-height:44px}
+ .workbench .workStagePanel .clusterStyleNext{width:44px}
+ /* classic cluster in the side column: dials on top, gear + live readout below */
+ .workStagePanel .instrumentCluster[data-cluster-style="classic"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;gap:3px 4px;padding:5px 5px}
+ .workStagePanel .instrumentCluster[data-cluster-style="classic"]>.clusterDial{grid-column:1;grid-row:1}
+ .workStagePanel .instrumentCluster[data-cluster-style="classic"]>.stageSpeedDial{grid-column:2;grid-row:1}
+ .workStagePanel .instrumentCluster[data-cluster-style="classic"]>.clusterCenter{grid-column:1/-1;grid-row:2;gap:2px}
+ /* phone Simple normally hides the dials; the side column has room, so bring them back */
+ .workbench[data-mode=simple] .workStagePanel .instrumentCluster[data-cluster-style="classic"] .clusterDial{display:flex}
+ .workbench[data-mode=simple] .workStagePanel .instrumentCluster[data-cluster-style="classic"] .stageSpeedDial{display:block}
+ .workbench[data-mode=simple] .workStagePanel .instrumentCluster[data-cluster-style="classic"] .clusterCenter{flex-direction:column;width:auto;gap:2px}
+ .workStagePanel .instrumentCluster[data-cluster-style="classic"] .miniMeters,.workStagePanel .instrumentCluster[data-cluster-style="classic"] .meterPage{display:none}
+ .workStagePanel .instrumentCluster .analogDial.gauge{width:min(100%,80px)}
+ .workStagePanel .clusterPower strong{font-size:15px}
+ .workStagePanel .clusterPower small{display:none}
+ .workStagePanel .clusterGear{font-size:16px}
+ .workStagePanel .simpleReadout{flex-direction:row;gap:8px}
+ .workStagePanel .simpleReadout b{font-size:14px}
+ .workStagePanel .simpleReadout small{font-size:8px}
+ /* full clusters in the side column keep every style inside 220-300 px */
+ .workStagePanel .jdmGrid{grid-template-columns:minmax(0,1fr) minmax(56px,.8fr) minmax(0,1fr);gap:4px}
+ .workStagePanel .jdmDial{width:min(100%,72px)}
+ .workStagePanel .neonGrid{gap:4px}
+ .workStagePanel .neonArc{width:min(100%,82px)}
+ .workStagePanel .minGrid{gap:6px}
+ .workStagePanel .minRing{width:clamp(64px,10vw,90px)}
+ .workStagePanel .trkGrid{grid-template-columns:auto minmax(0,1fr);gap:5px}
+ .workStagePanel .trkRingWrap{width:72px}
+ .workStagePanel .trkGrid .trkBars,.workStagePanel .trkGrid .trkSecondary{grid-column:1/-1}
+ .workStagePanel .sgtGrid{gap:4px}
+ .workStagePanel .sgtTach{width:78px}
+ .workStagePanel .sgtSpeedWrap{width:48px}
+ .workStagePanel .sgtRight{max-width:92px;gap:3px}
+ .workStagePanel .sgtMini{max-width:36px}
+ .workStagePanel .cbGrid{gap:0 4px;grid-template-columns:minmax(48px,1fr) minmax(0,2fr) minmax(42px,.85fr)}
+ .workStagePanel .cbSpeed b,.workStagePanel .cbGear b{font-size:20px}
+ .workStagePanel .cbArcCenter b{font-size:15px}
+ .workStagePanel .cbStats{gap:2px 8px}
+ .workStagePanel .f1Gear b{font-size:30px}
+ .workStagePanel .f1Gear{padding:0 4px}
+ .workStagePanel .f1Side b{font-size:15px}
+ .workStagePanel .f1Side span,.workStagePanel .f1Zone{display:none}
+ .workStagePanel .f1Main{gap:4px;padding:0 2px}
+ .workStagePanel .f1Bottom{gap:5px;padding:3px 4px 0}
+ .workStagePanel .trkRingWrap{width:66px}
+ .workStagePanel .trkGrid .trkPedals{display:none}
+ /* Pro short landscape: core + drive on row 1, the six workspace tabs on row 2 so nothing clips */
+ .workbench[data-mode=pro] .cockpitBar{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"core drive" "modes modes";grid-template-rows:auto auto}
+ .workbench[data-mode=pro] .mobileModeButtons{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+ .workbench[data-mode=pro] .mobileModeButtons>button{min-height:40px;font-size:clamp(8px,2.2vw,10px)}
+}
+
+/* ===== v3.10.0 hybrid glance HUD (EV · HYBRID · CHG · REGEN) + charge-sustaining panel ===== */
+.hybridHud{position:absolute;top:8px;left:8px;z-index:8;pointer-events:none;min-width:132px;max-width:210px;padding:6px 9px 7px;border-radius:10px;border:1px solid #3a5a58;background:#0a1618e6;box-shadow:0 6px 18px #0008;color:#dceceb;font-variant-numeric:tabular-nums;backdrop-filter:blur(6px)}
+.hybridHud .hudTop{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.hybridHud .hudState{font-size:11px;font-weight:800;letter-spacing:.06em;line-height:1.1}
+.hybridHud .hudSoc{font-size:15px;font-weight:800;color:#eaf8f4;line-height:1}
+.hybridHud .hudBar{position:relative;display:block;height:6px;border-radius:3px;background:#1b2a2e;margin:5px 0 4px;overflow:visible}
+.hybridHud .hudBar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#3f8a75,#6fe0b5);transition:width .15s linear}
+.hybridHud .hudBar em{position:absolute;top:-2px;width:2px;height:10px;border-radius:1px;background:#d7b86a}
+.hybridHud .hudBar em.hudCeil{background:#ff8a6c}
+.hybridHud .hudFlow{display:flex;align-items:center;gap:4px;font-size:10px;color:#a9c4c1;white-space:nowrap}
+.hybridHud .hudArrow{font-size:9px;color:#7fd8bb}
+.hybridHud.state-ev .hudState{color:#7bd8ff}
+.hybridHud.state-hybrid .hudState{color:#ffd27c}
+.hybridHud.state-charge .hudState{color:#7fe3a4}
+.hybridHud.state-charge .hudArrow,.hybridHud.state-charge .hudFlow{color:#8ff0b5}
+.hybridHud.state-regen .hudState{color:#8ff0b5}
+.hybridHud.state-regen{border-color:#4f8f6c}
+.hybridHud.state-regen .hudBar i{background:linear-gradient(90deg,#4fae7c,#a4f5c9)}
+.hybridHud.low .hudSoc{color:#ffc06e}
+.hybridHud.full .hudSoc{color:#ff9c82}
+/* keep the other 3D overlays clear of the HUD */
+.cutawayView:has(.quickGuide) .hybridHud{top:auto;bottom:24px}
+.cutawayView:has(.sceneLegend) .sceneLegend{left:auto;right:52px;max-width:58%;justify-content:flex-end}
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .cutawayView:has(.hybridHud) .sceneLegend{top:78px;left:8px;right:auto;max-width:72%;justify-content:flex-start}
+ .hybridHud{top:6px;left:6px;min-width:118px;padding:5px 8px 6px}
+ .hybridHud .hudSoc{font-size:14px}
+ .hybridHud .hudFlow{font-size:9.5px}
+ .cutawayView:has(.quickGuide) .hybridHud{bottom:20px}
+}
+@media (orientation:landscape) and (max-height:600px) and (max-width:900px),(pointer:coarse) and (orientation:landscape) and (max-height:600px){
+ .cutawayView:has(.hybridHud) .sceneLegend{top:70px}
+}
+/* HybridPanel v3.10 */
+.hybridStateRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px}
+.hybridStateBadge{display:inline-flex;align-items:center;padding:4px 9px;border-radius:6px;border:1px solid #3a5a58;background:#0e1c1e;font-size:11px;font-weight:800;letter-spacing:.06em;color:#b7f0d9}
+.hybridStateBadge.state-ev{color:#7bd8ff;border-color:#35627a}
+.hybridStateBadge.state-hybrid{color:#ffd27c;border-color:#7a6234}
+.hybridStateBadge.state-charge{color:#8ff0b5;border-color:#3f7a5c}
+.hybridStateBadge.state-regen{color:#a4f5c9;border-color:#4f8f6c}
+.hybridFlow{font-size:11px;color:#a9c4c1;font-variant-numeric:tabular-nums}
+.hybridFlow.charging{color:#8ff0b5}.hybridFlow.discharging{color:#ffbe91}
+.batteryBar.banded{position:relative;overflow:visible;margin-top:4px}
+.batteryBar .bandMark{position:absolute;top:-2px;width:2px;height:16px;border-radius:1px;background:#d7b86a;pointer-events:none}
+.batteryBar .bandMark.ceiling{background:#ff8a6c}
+.batteryBands{display:flex;justify-content:space-between;font-size:9px;color:#9db6ba;margin:4px 0 0}

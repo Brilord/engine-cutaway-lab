@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {TEST_MODELS,checkId,runPowertrainChecks} from '../src/powertrainChecks.js';
-import {VEHICLE_PROFILES,findVehicle,vehicleEngine} from '../src/vehicleProfiles.js';
-import {runTopSpeedBenchmark,runVehicleSuite} from '../src/vehicleBenchmark.js';
-import {getSpec} from '../src/consumption.js';
-import {vehicleSpec,governorFactor} from '../src/vehicle.js';
-import {resistance} from '../src/longitudinal.js';
+import {TEST_MODELS,checkId,runPowertrainChecks} from '../src/core/analysis/powertrainChecks.js';
+import {VEHICLE_PROFILES,findVehicle,vehicleEngine} from '../src/core/data/vehicleProfiles.js';
+import {runTopSpeedBenchmark,runVehicleSuite} from '../src/core/analysis/vehicleBenchmark.js';
+import {getSpec} from '../src/core/sim/consumption.js';
+import {vehicleSpec,governorFactor} from '../src/core/drivetrain/vehicle.js';
+import {resistance} from '../src/core/drivetrain/longitudinal.js';
 
 for(const engine of TEST_MODELS)test('full solver scenario: '+checkId(engine),()=>{
  const r=runPowertrainChecks(engine);

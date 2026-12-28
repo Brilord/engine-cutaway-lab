@@ -1,10 +1,10 @@
 import React,{useState} from 'react';
 import {useUi,Term} from './UiContext.jsx';
-import {getSpec,customSpec} from './consumption.js';
-import {vehicleSpec} from './vehicle.js';
-import {DEFAULT_HYBRID} from './hybridPresets.js';
-import {hybridBands,hybridHudModel,hybridStateKey} from './hybrid.js';
-import {TURBO_TYPES} from './turbo.js';
+import {getSpec,customSpec} from './core/sim/consumption.js';
+import {vehicleSpec} from './core/drivetrain/vehicle.js';
+import {DEFAULT_HYBRID} from './core/drivetrain/hybridPresets.js';
+import {hybridBands,hybridHudModel,hybridStateKey} from './core/drivetrain/hybrid.js';
+import {TURBO_TYPES} from './core/engine/turbo.js';
 import {useMomentaryPedal} from './useMomentaryPedal.js';
 export const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
 export {Gauge} from './AnalogCluster.jsx';

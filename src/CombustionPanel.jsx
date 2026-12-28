@@ -1,5 +1,5 @@
 import React from 'react';
-import {cycleTrace} from './combustion.js';
+import {cycleTrace} from './core/engine/combustion.js';
 import {useUi,Term} from './UiContext.jsx';
 const fmt=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
 function CyclePlot({points,kind}){const {t}=useUi();

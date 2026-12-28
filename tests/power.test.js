@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialPower,advancePower,acceleratorTarget} from '../src/power.js';
+import {initialPower,advancePower,acceleratorTarget} from '../src/core/drivetrain/power.js';
 const base={ignition:true,hybrid:false,targetRPM:3000,load:.2,mode:'auto'};
 const run=(s,c,t)=>{for(let i=0;i<Math.round(t*20);i++)s=advancePower(s,c,.05);return s;};
 test('ignition cranks then reaches requested RPM; stop coasts to zero',()=>{let s=advancePower(initialPower(),base,.05);assert.equal(s.phase,'cranking');assert.equal(s.combustion,false);s=run(s,base,3);assert.equal(s.rpm,3000);assert.equal(s.phase,'running');s=run(s,{...base,ignition:false},3);assert.equal(s.rpm,0);assert.equal(s.phase,'off');});

@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {useUi} from './UiContext.jsx';
-import {dragVehicles,runDragBattle,defaultDragKeys,sampleAt,DRAG_DISTANCE} from './drag.js';
+import {dragVehicles,runDragBattle,defaultDragKeys,sampleAt,DRAG_DISTANCE} from './core/analysis/drag.js';
 
 const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'—';
 const sign=(v,d=2)=>Number.isFinite(v)?(v>=0?'+':'')+v.toFixed(d):'—';

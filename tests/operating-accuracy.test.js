@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ENGINES} from '../src/engine.js';
-import {getSpec,consumption} from '../src/consumption.js';
-import {baselineInduction,ENGINE_OPERATING_PROFILES,DYNO_ENVELOPES} from '../src/engineOperatingProfiles.js';
-import {runEngineDynoAudit} from '../src/powertrainChecks.js';
-import {VEHICLE_PROFILES,findVehicle,vehicleEngine} from '../src/vehicleProfiles.js';
-import {vehicleSpec} from '../src/vehicle.js';
-import {runVehicleSuite,runVehicleBenchmark} from '../src/vehicleBenchmark.js';
-import {resistance} from '../src/longitudinal.js';
-import {stepCooling,initialCooling} from '../src/cooling.js';
-import {initialSimulation,stepSimulation} from '../src/simulation.js';
-import {defaultTune} from '../src/bench.js';
+import {ENGINES} from '../src/core/engine/engine.js';
+import {getSpec,consumption} from '../src/core/sim/consumption.js';
+import {baselineInduction,ENGINE_OPERATING_PROFILES,DYNO_ENVELOPES} from '../src/core/data/engineOperatingProfiles.js';
+import {runEngineDynoAudit} from '../src/core/analysis/powertrainChecks.js';
+import {VEHICLE_PROFILES,findVehicle,vehicleEngine} from '../src/core/data/vehicleProfiles.js';
+import {vehicleSpec} from '../src/core/drivetrain/vehicle.js';
+import {runVehicleSuite,runVehicleBenchmark} from '../src/core/analysis/vehicleBenchmark.js';
+import {resistance} from '../src/core/drivetrain/longitudinal.js';
+import {stepCooling,initialCooling} from '../src/core/engine/cooling.js';
+import {initialSimulation,stepSimulation} from '../src/core/sim/simulation.js';
+import {defaultTune} from '../src/core/sim/bench.js';
 
 for(const engine of ENGINES)test('representative warm dyno and operating profile: '+engine.id,()=>{
  assert.ok(ENGINE_OPERATING_PROFILES[engine.id]&&DYNO_ENVELOPES[engine.id]);

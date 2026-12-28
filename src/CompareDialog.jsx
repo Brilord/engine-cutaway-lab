@@ -1,8 +1,8 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {CATALOG} from './powertrainCatalog.js';
-import {catalogEntry,currentEntry,buildComparison,defaultCompareKey,chartScale} from './compare.js';
+import {CATALOG} from './core/data/powertrainCatalog.js';
+import {catalogEntry,currentEntry,buildComparison,defaultCompareKey,chartScale} from './core/analysis/compare.js';
 import {useUi} from './UiContext.jsx';
-import {HP_KW} from './vehicleProfiles.js';
+import {HP_KW} from './core/data/vehicleProfiles.js';
 
 const fmt=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'—';
 const sign=(v,d=1)=>Number.isFinite(v)?(v>=0?'+':'')+v.toFixed(d):'—';

@@ -72,7 +72,7 @@ D is the default. P/N/D selector and two momentary pedals are visible in the mob
 
 Transmission planning occurs once per physics step; shift hysteresis and cooldown prevent gear hunting. Drive rev ceiling is respected, throttle is applied once at the engine, converter RPM uses a bounded response, and longitudinal integration stops exactly within a step. Wheel work is constrained by available shaft energy, and brake heat comes from mechanical work. Coast fuel cut, improved neutral inertia/governor behavior, and a corrected 2-stroke oil ratio. Hybrid generator power is limited by estimated engine output and battery charge headroom; electrical accounting uses actual delivered motor work in Drive, with the bench load retained in Neutral. Shared momentary pedal input supports partial braking, touch/keyboard and cancellation. Separate transmission, longitudinal, hybrid, engine dynamics, runtime and pure simulation modules. Fixed 10 ms integration with a 250 ms catch-up cap; background simulation suspended. Models remain educational: approximate converter, engine maps, vehicle mass, tire grip and brake thermal properties; no calibrated road tests or drivetrain CAD.
 
-See [architecture and model assumptions](docs/architecture.md) for module boundaries, units and invariants. Automated architecture checks prevent physics/UI dependencies and circular domain imports.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the module map, layer rules, storage keys, change-type file table and migration history, and [docs/architecture.md](docs/architecture.md) for model invariants. Automated architecture checks (`npm test`, `npm run modules`) prevent physics/UI dependencies and circular domain imports.
 
 ## v2.2.1 mobile layout fix
 
@@ -213,6 +213,18 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Hybrid auto-charge** (`src/hybrid.js`, `src/power.js`, `src/vehicle.js`, `src/simulation.js`): low-SOC auto start below 35 % (even parked), charge to the 60 % target, 85 % top guard (90 % manual CHG), 1.5 s/0.6 s start-stop hysteresis, surplus cruise charging, lift-off + brake regen with low-speed cutoff; Prius power-split auto-charge latch (63↔68 %) and 80 % guard. New hybrid HUD (`src/HybridHud.jsx`): EV / HYBRID / CHG / REGEN, SOC % with target/ceiling marks and charge/discharge kW — works in Simple on phones.
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
+
+## V3.12 — Modular foundation (stage 1, zero behaviour change)
+
+- **Split the "junk-drawer" modules** (pure moves + re-export shims kept for one release):
+  - `src/uiPrefs.js` (440 lines / 69.6 KB) → `src/ui/i18n/{en,ko,index,terms,tips}.js`, `src/ui/prefs.js`, `src/ui/status.js`, `src/audio/prefs.js`
+  - `src/audioModel.js` (493 lines / 33.6 KB) → `src/audio/model/{firing,waveform,character,events,mix,params}.js` + `index.js` barrel (33 public names)
+  - `src/clusterStyles.js` → `src/features/cluster/{registry,clusterMath}.js` (storage stays in `src/ui/prefs.js`)
+- **Core moved under `src/core/`**: 28 pure modules in `math/`, `engine/`, `drivetrain/`, `data/`, `sim/`, `analysis/` — file contents unchanged, only import paths updated.
+- **Styles split**: `style.css` → `styles/base.css`; `workbench.css` (1,293 lines / 126 KB) → 8 ordered parts (`layout`, `picker`, `controls`, `panels`, `cockpit`, `clusters`, `clusters-styles`, `responsive`) imported through `styles/index.css`; built CSS hash is byte-identical to v3.11.0. Unused `src/cockpit.css` and `src/assets/showroom/engine.webp` removed.
+- **Platform layer**: `platform/storage.js` (the only guarded `localStorage` access: `safeGet`/`safeSet`/`readJSON`/`writeJSON`), `platform/clock.js` + `keyboard.js` (from `runtime.js`), `platform/viewport.js`, `platform/install.js`, `platform/AppRecovery.jsx`, `app/dialogs/InstallDialog.jsx`.
+- **Docs & guard**: `ARCHITECTURE.md` (layer table, module map, storage keys, change-type file table, migration history) and `AGENTS.md` added; `docs/architecture.md` absorbed as the invariants reference; `scripts/module-report.mjs` + `npm run modules` (warn mode for legacy, enforced for new module folders); `tests/architecture.test.js` extended with layer/cycle/size/storage/i18n/barrel/core-purity guards; new `tests/v3120-modules.test.js`.
+- **Verified**: 297 Node tests pass (292 in the suite at cut, +5 module tests), `npm run build` succeeds, Playwright smoke passes on desktop, Pixel 7, 320×480, landscape and offline standalone, characterization snapshot identical, `exhaust-samples.mjs` WAVs byte-identical to v3.11.0 (summary stats identical). Version 3.12.0 / subtitle V3.12; details in `ARCHITECTURE.md`.
 
 ## V3.11 — Rich exhaust sound, lift-off cut-off fix & bug audit
 

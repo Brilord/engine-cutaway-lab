@@ -1,6 +1,6 @@
 import React from 'react';
 import {useUi} from './UiContext.jsx';
-import {hybridHudModel,hybridHudInput,hybridStateKey} from './hybrid.js';
+import {hybridHudModel,hybridHudInput,hybridStateKey} from './core/drivetrain/hybrid.js';
 
 // v3.10: compact always-on hybrid glance HUD over the 3D view. Shows the current
 // operating state (EV · HYBRID · CHG · REGEN · READY · OFF), battery SOC with the

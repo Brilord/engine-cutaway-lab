@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FAULT_KEYS,FAULT_DEFAULTS,sanitizeFaults,faultActive,hasBoost,misfirePulse,misfireEffect,MISFIRE,boostLeakFactor,BOOST_LEAK,coolingFaultScale,limpScale,faultTorqueScale,diagnoseFaults,OVERHEAT,LIMP} from '../src/faults.js';
+import {FAULT_KEYS,FAULT_DEFAULTS,sanitizeFaults,faultActive,hasBoost,misfirePulse,misfireEffect,MISFIRE,boostLeakFactor,BOOST_LEAK,coolingFaultScale,limpScale,faultTorqueScale,diagnoseFaults,OVERHEAT,LIMP} from '../src/core/engine/faults.js';
 import {audioParams} from '../src/audioModel.js';
-import {ENGINES} from '../src/engine.js';
-import {VEHICLE_PROFILES,findVehicle,vehicleEngine} from '../src/vehicleProfiles.js';
-import {initialSimulation,stepSimulation} from '../src/simulation.js';
-import {defaultTune,initialBench} from '../src/bench.js';
-import {initialCooling,stepCooling} from '../src/cooling.js';
-import {getSpec} from '../src/consumption.js';
-import {knockRisk} from '../src/combustion.js';
-import {runVehicleBenchmark} from '../src/vehicleBenchmark.js';
-import {dragVehicles,dragEntry,defaultDragKeys,runDrag,runDragBattle,sampleAt,DRAG_DISTANCE,DRAG_TRAP_SPAN,KMH_60MPH} from '../src/drag.js';
+import {ENGINES} from '../src/core/engine/engine.js';
+import {VEHICLE_PROFILES,findVehicle,vehicleEngine} from '../src/core/data/vehicleProfiles.js';
+import {initialSimulation,stepSimulation} from '../src/core/sim/simulation.js';
+import {defaultTune,initialBench} from '../src/core/sim/bench.js';
+import {initialCooling,stepCooling} from '../src/core/engine/cooling.js';
+import {getSpec} from '../src/core/sim/consumption.js';
+import {knockRisk} from '../src/core/engine/combustion.js';
+import {runVehicleBenchmark} from '../src/core/analysis/vehicleBenchmark.js';
+import {dragVehicles,dragEntry,defaultDragKeys,runDrag,runDragBattle,sampleAt,DRAG_DISTANCE,DRAG_TRAP_SPAN,KMH_60MPH} from '../src/core/analysis/drag.js';
 import {STRINGS,translate} from '../src/uiPrefs.js';
 
 const vehicleSetup=profile=>{
@@ -188,7 +188,7 @@ test('drag battle picks the winner, reports Δs and Δkm/h and duration',()=>{
 test('v3.6 fault and drag UI strings are complete in Korean and English',()=>{
  const keys=['app.subtitle','fault.button','fault.title','fault.sub','fault.close','fault.resetAll','fault.status.ok','fault.status.active','fault.status.limp','fault.intensity','fault.toggleOn','fault.toggleOff','fault.active.title','fault.active.none','fault.loss','fault.summary','fault.limpNote','fault.tempNow','fault.section','fault.sectionNote','fault.simpleNote','fault.symptom','fault.cause','fault.misfire','fault.boostLeak','fault.overheat','fault.misfire.symptom','fault.misfire.cause','fault.boostLeak.symptom','fault.boostLeak.cause','fault.boostLeak.na','fault.overheat.symptom','fault.overheat.cause','fault.proNote','compare.tab.compare','compare.tab.drag','drag.title','drag.sub','drag.a','drag.b','drag.notice','drag.start','drag.restart','drag.readyTitle','drag.speed','drag.progress','drag.metric.0to100','drag.metric.0to60','drag.metric.quarter','drag.metric.trap','drag.winner','drag.tie','drag.deltaTime','drag.deltaTimeValue','drag.deltaTrap','drag.deltaTrapValue','drag.finished','drag.note'];
  for(const k of keys){assert.ok(STRINGS.en[k]&&STRINGS.en[k].length>0,'en '+k);assert.ok(STRINGS.ko[k]&&STRINGS.ko[k].length>0,'ko '+k);}
- assert.ok(translate('ko','app.subtitle').includes('V3.11'));assert.ok(translate('en','app.subtitle').includes('V3.11'));
+ assert.ok(translate('ko','app.subtitle').includes('V3.12'));assert.ok(translate('en','app.subtitle').includes('V3.12'));
  assert.equal(translate('ko','drag.winner',{name:'911 GT3'}),'911 GT3 승리!');
  assert.ok(translate('ko','fault.summary',{n:2,loss:35}).includes('2개'));
  assert.ok(STRINGS.ko['fault.misfire'].includes('실화')&&STRINGS.en['drag.title'].includes('Drag'));

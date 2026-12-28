@@ -1,9 +1,10 @@
 import React,{createContext,useCallback,useContext,useEffect,useMemo,useState} from 'react';
-import {TERMS,normalizeMode,readUiPrefs,termInfo,translate,writeUiPref} from './uiPrefs.js';
-import {nextClusterStyle,normalizeClusterStyle,readClusterStyle,writeClusterStyle} from './clusterStyles.js';
+import {normalizeMode,readUiPrefs,writeUiPref,nextClusterStyle,normalizeClusterStyle,readClusterStyle,writeClusterStyle} from './ui/prefs.js';
+import {TERMS,termInfo} from './ui/i18n/terms.js';
+import {translate} from './ui/i18n/index.js';
+import {getStorage} from './platform/storage.js';
 
 export const UiContext=createContext(null);
-const getStorage=()=>{try{return typeof localStorage!=='undefined'?localStorage:null;}catch{return null;}};
 
 export function UiProvider({children}){
  const [prefs,setPrefs]=useState(()=>readUiPrefs(getStorage(),typeof navigator!=='undefined'?navigator.language:'en'));

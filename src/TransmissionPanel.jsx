@@ -1,5 +1,5 @@
 import React from 'react';
-import {gearCount,gearRatio,speedAtRPM,shiftThresholds} from './transmission.js';
+import {gearCount,gearRatio,speedAtRPM,shiftThresholds} from './core/drivetrain/transmission.js';
 import {useUi} from './UiContext.jsx';
 export function TransmissionPanel({vehicle,v,spec,selector,throttle,targetRPM}){
  const {t}=useUi();

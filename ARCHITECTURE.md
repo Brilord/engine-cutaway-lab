@@ -1,0 +1,168 @@
+# Engine Cutaway Lab — Architecture (v3.12.0)
+
+AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
+v3.12.0(1단계)은 **동작 무변경** 리팩터링이다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
+전체 설계 배경과 2~4단계 로드맵은 `docs/` 밖의 설계 문서(v3.12 착수 기준)와 `CHANGELOG.md`를 참고한다.
+
+## 1. 레이어 (한 장)
+
+```
+platform → core → {audio/model, audio/prefs} → features → ui → app
+                        render(Three.js)        styles
+```
+
+아래에서 위로만 import 한다(역방향 금지). v3.12.0부터 **새 모듈 폴더는 `tests/architecture.test.js`가 강제**하고, 레거시 루트 파일은 `npm run modules`가 경고로 집계한다(2~3단계에서 이동).
+
+| 레이어 | 경로 | import 가능 | 금지 |
+|---|---|---|---|
+| **core** | `src/core/` | core 내부만 | react, three, DOM(`document`/`window`/`localStorage`), WebAudio |
+| **audio/model** | `src/audio/model/` | core, 같은 모듈 | DOM, WebAudio, react, three |
+| **audio/prefs** | `src/audio/prefs.js` | core, audio/model, platform | DOM 직접 접근 |
+| **platform** | `src/platform/` | platform, `react`(viewport/AppRecovery만) | core, audio, render, features, three |
+| **ui** | `src/ui/` | core, platform, ui, `react` | three, audio, render, features |
+| **features** | `src/features/<name>/` | core, ui, platform, 같은 폴더 | three, audio/player, render, `localStorage` 직접 |
+| **app** | `src/app/` | 모든 레이어(조립·수명주기만) | core 로직 구현 |
+| **styles** | `src/styles/` | CSS 변수·클래스만 | — |
+
+> 예외 1개: `platform/AppRecovery.jsx`는 오류 화면 문구 때문에 `ui/i18n`을 읽는다(테스트에 명시).
+> 저장소 접근은 `src/platform/storage.js` 한 곳을 통해서만 한다. 도메인 prefs 모듈이 자기 키를 소유한다.
+
+## 2. 모듈 맵 (v3.12.0)
+
+| 모듈 | 책임 | 공개 API | 의존 | 테스트 |
+|---|---|---|---|---|
+| `core/math/physicsMath.js` | 클램프·각속도 등 수치 유틸 | `clamp`·`rpmToOmega`… | core | `tests/physics-audit.test.js` |
+| `core/engine/*` | 엔진 기하·연소·냉각·터보·고장 | `ENGINES`·`cylinders`·`stepCooling`… | core | `tests/engine.test.js` 등 |
+| `core/drivetrain/*` | 변속기·구동·차량·하이브리드·동력 | `initialVehicle`·`advanceVehicle`·`hybridPower`… | core | `tests/vehicle.test.js` 등 |
+| `core/data/*` | 실차 7종·엔진 31종 카탈로그·연료 | `VEHICLE_PROFILES`·`findVehicle`·`CATALOG`… | core | `tests/vehicle-profiles.test.js` 등 |
+| `core/sim/*` | 100Hz 결정론 스텝·다이노·소비·모니터 | `initialSimulation`·`stepSimulation`·`defaultTune`… | core | `tests/all-powertrains.test.js` 등 |
+| `core/analysis/*` | 비교·드래그·벤치마크·물리 검증 | `runVehicleSuite`·`runPowertrainChecks`… | core | `tests/v360-improvements.test.js` 등 |
+| `audio/model` | 엔진 지오메트리+상태 → 배기 파형·고조파·합성 파라미터(순수) | `audioParams`·`audioActive`·`exhaustCharacter`·`richExhaustHarmonics`·`exhaustSpace`… (33개, `index.js`) | core | `tests/audio-model.test.js`, `tests/v3110-exhaust-bugs.test.js` |
+| `audio/prefs` | 배기 튜닝·공간/부스트 설정 저장 | `readExhaustTuning`/`writeExhaustTuning`/`readExhaustSpace`/`writeExhaustSpace`·`EXHAUST_*_STORAGE_KEY` | audio/model, platform | `tests/v350-improvements.test.js`, `tests/v3110-exhaust-bugs.test.js` |
+| `ui/i18n` | 언어 감지·문자열 조회(KO/EN 620키) | `STRINGS`·`translate`·`LANGS`·`normalizeLang`·`detectLanguage` | 없음 | `tests/ui-ux.test.js` |
+| `ui/i18n/terms.js` | 용어집 | `TERMS`·`termInfo` | ui/i18n | `tests/ui-ux.test.js` |
+| `ui/i18n/tips.js` | 첫 화면 팁 4개 | `quickTips` | ui/i18n | `tests/v370-improvements.test.js` |
+| `ui/prefs` | UI 모드·언어·팁·계기판 스타일 키와 읽기/쓰기 | `readUiPrefs`·`writeUiPref`·`readClusterStyle`·`writeClusterStyle`·`STORAGE_KEYS`·`CLUSTER_STYLE_IDS` | ui/i18n, platform | `tests/v380-improvements.test.js`, `tests/v3120-modules.test.js` |
+| `ui/status` | 상태 배지 5종·요약·점화 시 오디오 시작 정책 | `statusBadges`·`statusSummary`·`shouldStartAudioOnIgnition` | 없음 | `tests/v370-improvements.test.js` |
+| `features/cluster/registry.js` | 계기판 스타일 메타(이름·설명 키) | `CLUSTER_STYLES`·`CLUSTER_STYLE_META`(+`ui/prefs` 재수출) | ui/prefs | `tests/v380-improvements.test.js` |
+| `features/cluster/clusterMath.js` | 게이지 수학(RPM 비율·쉬프트 라이트·링/아크·포맷) | `rpmRatio`·`shiftLightState`·`segmentedRpmBar`·`ringProgress`·`arcPath`·`gearTexts`… | 없음 | `tests/v380-improvements.test.js` |
+| `platform/storage.js` | try/catch로 감싼 유일한 브라우저 저장소 관문 | `getStorage`·`safeGet`·`safeSet`·`removeKey`·`readJSON`·`writeJSON` | 없음 | `tests/architecture.test.js`, `tests/v3120-modules.test.js` |
+| `platform/clock.js` | 고정 스텝 시계 | `FIXED_STEP`·`advanceClock`·`startSimulationClock` | DOM 타이머 | `tests/physics-audit.test.js` |
+| `platform/keyboard.js` | 주행 키보드 바인딩 | `bindDrivingKeys` | DOM | smoke |
+| `platform/viewport.js` | `--visible-viewport-height` 발행 | `useCockpitViewport` | react | smoke |
+| `platform/install.js` | 네이티브 판별·오프라인 SW 등록 | `isNativeApp`·`registerOffline` | DOM | smoke |
+| `app/dialogs/InstallDialog.jsx` | 설치/다운로드 대화상자 | `InstallDialog` | ui, platform, dialogUtils | `tests/v3100-improvements.test.js` |
+| `styles/*` | `index.css`가 base → layout → picker → controls → panels → cockpit → clusters → clusters-styles → responsive 순서로 import | — | — | smoke, `tests/v3120-modules.test.js` |
+
+### v3.12.0 호환 shim (한 릴리즈만 유지, 4단계에서 제거)
+
+| 옛 경로 | 새 위치 | 비고 |
+|---|---|---|
+| `src/audioModel.js` | `src/audio/model/index.js` + 6파일 | `export *` 재수출, 공개 이름 33개 동일 |
+| `src/uiPrefs.js` | `src/ui/i18n/*`, `src/ui/prefs.js`, `src/ui/status.js`, `src/audio/prefs.js` | 공개 이름 31개 동일 |
+| `src/clusterStyles.js` | `src/features/cluster/{registry,clusterMath}.js`, `src/ui/prefs.js` | 공개 이름 23개 동일 |
+| `src/runtime.js` | `src/platform/{clock,keyboard}.js` | |
+| `src/InstallControl.jsx` | `src/platform/install.js` + `src/app/dialogs/InstallDialog.jsx` | |
+| `src/useCockpitViewport.js` | `src/platform/viewport.js` | |
+
+### 단계별 이관 예정 (v3.12.0에서는 아직 루트에 있음 — 동작 변경 없음)
+
+- **2단계(v3.13.0)**: `audio.js`(351줄) → `audio/player/*`, `combustionFx.js`(475) → `render/fx/*`, `scene.js`·`mechanicalDetail.js`·`fxModel.js`·`graphicsModel.js` → `render/*`, `audioOffline.js` → `audio/offline/`.
+- **3단계(v3.14.0)**: `InstrumentCluster.jsx`(423) → `features/cluster/styles/*`, `EngineControls.jsx`·`DriveControls.jsx` → `features/{engine,drive}/*`, `Icon` → `features/shared/Icon.jsx`, `Workbench.jsx` → `app/{shell,workspaces,dialogs}/*`, `useEngineLab.js` → `app/controller/*`, `UiContext.jsx` → `ui/`, `dialogUtils.js` → `app/dialogs/`, `scripts/smoke.mjs` 분할, 죽은 코드(`DesktopPanels.jsx`·`MobileConsole.jsx`·`Navigation.jsx`) 삭제.
+- **4단계(v3.15.0)**: `core/state/types.js`·`selectors.js`, 테스트 재배치, 가드 실패 모드 전환 + shim 제거, `README.md`/`docs` 분할, `patch-zip.mjs`.
+
+## 3. 상태 스키마와 저장 키
+
+### SimulationState (`stepSimulation(s, c, dt)` 반환 스냅샷 — `core/sim/simulation.js`)
+
+| 필드 | 내용 |
+|---|---|
+| `power` | `rpm`·`phase`·`combustion`·`fuelCut`·`motorKW`·`motorRPM`·`batteryKW`·`soc`·`generatorKW`·`starterKW` |
+| `turbo` | `boost`·`shaftRPM`·`type` |
+| `bench` | `coolant`·`oilPressure`·`knock`·`bsfc`·`bmep`·`thermal{}`·`health` |
+| `output` | `kw`·`hp`·`torque`·`availableKW` |
+| `meter` | `seconds`·`fuelL`·`co2`·누적 계측 |
+| `rates` | `manifoldBar`·`hp`·`boost`·`fuelLph`·`heatKW` 등 UI 파생값 |
+| `vehicle` | `speed`[m/s]·`gear`·`wheelRPM`·`shaftRPM`·`wheelKW`·`regenKW`·`slip`·`shiftRequest` |
+
+`LabConfig`(두 번째 인자 `c`): `engine`·`ignition`·`selector`(P/R/N/D/M)·`targetRPM`·`throttle`·`brake`·`mode`·`load`·`turboType`·`boostLimit`·`tune`·`faults`·경사 등. 4단계에서 `core/state/types.js`에 `@typedef`로 고정한다.
+`audioParams(input)` 출력 필드·단위는 `src/audio/model/params.js`가 유일한 원본이다.
+
+### 저장 키 (도메인 모듈이 소유)
+
+| localStorage 키 | 기본값 | 소유 모듈 |
+|---|---|---|
+| `engine-lab-ui-mode` | `simple` | `ui/prefs.js` |
+| `engine-lab-ui-lang` | 브라우저 언어(`ko`면 ko) | `ui/prefs.js` |
+| `engine-lab-ui-tips` | 팁 표시 | `ui/prefs.js` |
+| `engine-lab-cluster-style` | `classic` | `ui/prefs.js` |
+| `engine-lab-exhaust-tuning` | `{preset:'stock',popIntensity:.35,balance:.5}` | `audio/prefs.js` |
+| `engine-lab-exhaust-space` | `{room:'street',boost:1}` | `audio/prefs.js` |
+| `engine-lab-graphics-choice` / `engine-lab-graphics` / `engine-lab-combustion-fx` | 최고 화질 / enhanced | `graphicsModel.js` (2단계에 `render/model/quality.js`로 이동 예정) |
+| `engine-lab-setups` / `engine-lab-recent-powertrains` | `[]` | `BenchPanel.jsx` / `Showroom.jsx` (3단계에 `platform/storage` 경유로 정리 예정) |
+
+## 4. 변경 유형별 열어볼 파일 (2~3개)
+
+| 작업 유형 | 열어볼 파일 | 함께 고칠 것 |
+|---|---|---|
+| **배기음 음색·기종 캐릭터** (예: M340i 더 묵직하게) | `audio/model/character.js` → `audio/model/waveform.js` (필요 시 `audio/model/params.js`) | `tests/audio-model.test.js`, `node scripts/exhaust-samples.mjs out/` 비교 |
+| **배기음 출력 레이어·공간감** | `audio.js`(2단계에 `audio/player/graph/exhaustBus.js`) → `audio/model/params.js` → `audio/prefs.js` | smoke 오디오 확인 |
+| **새 실차 추가** | `core/data/vehicleProfiles.js` → `core/data/vehicleCalibration.js` | `src/assets/showroom/*.webp`, `Showroom.jsx`(사진 1줄), `audio/model/character.js`(고유 음색일 때) |
+| **계기판 스타일 추가·수정** | `InstrumentCluster.jsx` + `features/cluster/registry.js` | `features/cluster/clusterMath.js`, `ui/i18n/en.js`·`ko.js`(라벨 3키), `styles/clusters*.css` |
+| **UI 버튼·문구 수정** | 해당 컴포넌트 1개 → `ui/i18n/en.js` → `ui/i18n/ko.js` | `tests/architecture.test.js`(키 패리티), smoke 셀렉터 |
+| **물리 버그 수정** | `core/sim/simulation.js` → 원인 모듈(`core/drivetrain/vehicle.js` 등) | `tests/core` 대신 현재 `tests/*.test.js`의 해당 주제 파일 |
+| **부스트·터보 로직** | `core/engine/turbo.js` → `core/sim/simulation.js` | `core/engine/faults.js`, `tests/turbo.test.js` |
+| **하이브리드 충전·HUD** | `core/drivetrain/hybrid.js` → `core/drivetrain/power.js` | `HybridHud.jsx`, `EngineControls.jsx`, `tests/v3100-hybrid-audio.test.js` |
+| **연소·연기 FX** | `combustionFx.js` → `fxModel.js` | smoke 스크린샷 |
+| **엔진 기구(밸브트레인·인젝터)** | `mechanicalDetail.js` → `mechanicalModel.js` | `scene.js`, smoke |
+| **설정/저장 키 추가** | `platform/storage.js`(API 확인) → 도메인 prefs 1개(`ui/prefs.js` 또는 `audio/prefs.js`) | `tests/v3120-modules.test.js` |
+| **새 설정 항목을 UI에 노출** | `Workbench.jsx`의 `Preferences` → `useEngineLab.js` 상태 1개 | `ui/i18n/en.js`·`ko.js` |
+| **레이아웃·모바일 반응형** | `EngineStage.jsx` + `styles/layout.css` / `styles/responsive.css` | smoke 320×480·가로 |
+| **스타일시트 위치 찾기** | `styles/index.css`(import 순서) → 해당 파트(`layout`·`picker`·`controls`·`panels`·`cockpit`·`clusters`·`clusters-styles`·`responsive`) | 빌드 CSS 순서 유지 |
+
+## 5. 불변식 (기존 `docs/architecture.md`에서 이관)
+
+- 단위: 내부 속도 m/s, 거리 m, 토크 Nm, 각속도 rad/s(RPM은 인터페이스), 출력 kW, 브레이크 에너지 J, 연료 L 또는 kg, 시간 s. 표시 속도 = m/s × 3.6.
+- 물리: 100Hz 고정 스텝, 바퀴 일 ≤ 축 출력 에너지 × 구동계 효율, 브레이크는 차를 밀지 않고 정지 상태에서 열을 내지 않는다. P는 UI가 막고 N은 바퀴와 엔진을 분리한다. 하이브리드 DC 버스: `battery kW = motor kW/0.90 + starter kW − generator kW (− regen kW)`. SOC 예비율 1%. 3D 배속은 시각만 바꾼다.
+- 모델 경계(상세: `docs/architecture.md`): `core/engine/combustion.js`는 폴리트로픽 압력 사이클(화학 반응 동역학 아님), `core/drivetrain/traction.js`는 마찰·하중 이동·브레이크 페이드, `core/engine/turbo.js`·`hybrid.js`는 준정적 모델이다. 엔진별 변속 프로파일은 `core/drivetrain/transmissionPresets.js`가 소유하고 `core/drivetrain/transmission.js`가 모든 기어 운동학에 쓴다.
+- 오디오: `audio/model`은 순수(결정론적, NaN 불가), `audio.js`는 플레이어다. `exhaust-samples.mjs`의 WAV가 리팩터링 전후 바이트 동일하면 모델 회귀 0이다.
+- UI: `localStorage` 키 문자열·기본값·`V3.12` 부제 외 사용자에게 보이는 문구·레이아웃·동작은 v3.11.0과 같다.
+
+## 6. 빌드·테스트·가드
+
+```sh
+npm test                          # Node 테스트 (v3.12.0: 297개)
+npm run build                     # Vite + Full HTML + offline manifest
+node scripts/smoke.mjs            # Playwright: 데스크톱·Pixel 7·320×480·가로·오프라인
+node scripts/exhaust-samples.mjs out/  # 배기 WAV 7종 + summary.json (오디오 회귀 비교)
+npm run modules                   # 모듈 보고서(줄·바이트·팬인·상한·고아) — 새 모듈 위반 시 exit 1
+node scripts/module-report.mjs --strict  # 4단계부터: 레거시 포함 전체 상한 검사
+```
+
+`npm run modules`는 v3.12.0에서 **경고 모드**다: 새 모듈 폴더(`core/`, `audio/model/`, `audio/prefs.js`, `ui/`, `platform/`, `features/cluster/`, `app/`, `styles/`)는 위반 시 실패하고, 레거시 루트 파일(`audio.js`·`combustionFx.js`·`InstrumentCluster.jsx`·`styles/base.css`의 바이트)은 2~3단계 이관 예정 목록으로만 표시한다.
+
+## 7. 마이그레이션 이력
+
+### v3.12.0 (1단계 — 기반 정리, 동작 무변경)
+
+| v3.11.0 경로 | v3.12.0 경로 |
+|---|---|
+| `src/physicsMath.js` | `src/core/math/physicsMath.js` |
+| `src/{engine,engineDynamics,combustion,cooling,turbo,faults}.js` | `src/core/engine/…` |
+| `src/{transmission,transmissionPresets,traction,longitudinal,vehicle,hybrid,hybridPresets,power}.js` | `src/core/drivetrain/…` |
+| `src/{engineOperatingProfiles,vehicleProfiles,vehicleCalibration,powertrainCatalog,stockFuel}.js` | `src/core/data/…` |
+| `src/{simulation,bench,consumption,monitor}.js` | `src/core/sim/…` |
+| `src/{compare,drag,vehicleBenchmark,powertrainChecks}.js` | `src/core/analysis/…` |
+| `src/audioModel.js` (493줄·33.6KB) | `src/audio/model/{firing,waveform,character,events,mix,params}.js` + `index.js` (shim 유지) |
+| `src/uiPrefs.js` (440줄·69.6KB) | `src/ui/i18n/{en,ko,index,terms,tips}.js` + `src/ui/prefs.js` + `src/ui/status.js` + `src/audio/prefs.js` (shim 유지) |
+| `src/clusterStyles.js` (102줄) | `src/features/cluster/{registry,clusterMath}.js` + 저장은 `src/ui/prefs.js` (shim 유지) |
+| `src/runtime.js` | `src/platform/{clock,keyboard}.js` (shim 유지) |
+| `src/useCockpitViewport.js` | `src/platform/viewport.js` (shim 유지) |
+| `src/InstallControl.jsx` | `src/platform/install.js` + `src/app/dialogs/InstallDialog.jsx` (shim 유지) |
+| `src/AppRecovery.jsx` | `src/platform/AppRecovery.jsx` |
+| `src/style.css` | `src/styles/base.css` |
+| `src/workbench.css` (1,293줄·126KB) | `src/styles/{layout,picker,controls,panels,cockpit,clusters,clusters-styles,responsive}.css` + `index.css` 진입점 |
+| `src/cockpit.css`(미사용), `src/assets/showroom/engine.webp`(미참조) | 삭제 |
+| (신규) | `src/platform/storage.js`, `ARCHITECTURE.md`, `AGENTS.md`, `scripts/module-report.mjs` |
+
+2~4단계의 옛 경로→새 경로 표는 각 단계 릴리즈에서 이 절 아래에 추가한다.

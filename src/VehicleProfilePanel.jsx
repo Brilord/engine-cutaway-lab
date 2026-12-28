@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
-import {VEHICLE_PROFILES,HP_KW} from './vehicleProfiles.js';
-import {runVehicleSuite} from './vehicleBenchmark.js';
-import {vehicleSpec} from './vehicle.js';
+import {VEHICLE_PROFILES,HP_KW} from './core/data/vehicleProfiles.js';
+import {runVehicleSuite} from './core/analysis/vehicleBenchmark.js';
+import {vehicleSpec} from './core/drivetrain/vehicle.js';
 import {useUi} from './UiContext.jsx';
 function Metric({label,value}){return <div><small>{label}</small><b>{value}</b></div>;}
 const kg=n=>Math.round(n).toLocaleString('en-US')+' kg';

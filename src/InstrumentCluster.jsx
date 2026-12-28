@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Gauge,SpeedGauge,rpmScale} from './AnalogCluster.jsx';
 import {useUi} from './UiContext.jsx';
-import {vehicleSpec,speedKmh} from './vehicle.js';
+import {vehicleSpec,speedKmh} from './core/drivetrain/vehicle.js';
 import {CLUSTER_STYLE_IDS,arcPath,boostGauge,clamp01,formatRpm,formatSpeed,gearTexts,nextClusterStyle,normalizeClusterStyle,oilGauge,pedalLoad,polarPoint,ringProgress,rpmRatio,segmentedRpmBar,shiftLightState,temperatureGauge} from './clusterStyles.js';
 
 const START=-135,SWEEP=270;

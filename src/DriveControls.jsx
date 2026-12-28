@@ -1,5 +1,5 @@
 import React from 'react';
-import {speedKmh,vehicleSpec} from './vehicle.js';
+import {speedKmh,vehicleSpec} from './core/drivetrain/vehicle.js';
 import {Accelerator} from './EngineControls.jsx';
 import {TransmissionPanel} from './TransmissionPanel.jsx';
 import {useMomentaryPedal} from './useMomentaryPedal.js';

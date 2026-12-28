@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ENGINES} from '../src/engine.js';
-import {getSpec} from '../src/consumption.js';
-import {defaultTune} from '../src/bench.js';
-import {initialSimulation,stepSimulation} from '../src/simulation.js';
-import {initialVehicle,advanceVehicle,vehicleSpec} from '../src/vehicle.js';
-import {shaftRPM,selectGear,planTransmission} from '../src/transmission.js';
-import {kineticEnergy,integrateLongitudinal,powerLimitedForce} from '../src/longitudinal.js';
+import {ENGINES} from '../src/core/engine/engine.js';
+import {getSpec} from '../src/core/sim/consumption.js';
+import {defaultTune} from '../src/core/sim/bench.js';
+import {initialSimulation,stepSimulation} from '../src/core/sim/simulation.js';
+import {initialVehicle,advanceVehicle,vehicleSpec} from '../src/core/drivetrain/vehicle.js';
+import {shaftRPM,selectGear,planTransmission} from '../src/core/drivetrain/transmission.js';
+import {kineticEnergy,integrateLongitudinal,powerLimitedForce} from '../src/core/drivetrain/longitudinal.js';
 import {advanceClock} from '../src/runtime.js';
-import {BATTERY_KWH} from '../src/power.js';
+import {BATTERY_KWH} from '../src/core/drivetrain/power.js';
 
 const i4=ENGINES.find(e=>e.id==='i4');
 const config=(engine=i4,overrides={})=>({engine,ignition:true,selector:'D',targetRPM:getSpec(engine).maxRPM,throttle:1,brake:0,mode:'auto',load:.2,turboType:'single',boostLimit:1,tune:defaultTune(),...overrides});

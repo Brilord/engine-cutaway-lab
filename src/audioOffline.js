@@ -5,10 +5,10 @@
 //   idle → full throttle → lift-off (overrun) → shift → re-accel → stop → vehicle switch.
 // No DOM, no Web Audio objects: importable in Node unit tests.
 import {audioParams,softClip,masterGain,exhaustCharacter,firingSchedule,richExhaustHarmonics} from './audioModel.js';
-import {initialSimulation,stepSimulation} from './simulation.js';
-import {defaultTune} from './bench.js';
-import {findVehicle,vehicleEngine} from './vehicleProfiles.js';
-import {getSpec} from './consumption.js';
+import {initialSimulation,stepSimulation} from './core/sim/simulation.js';
+import {defaultTune} from './core/sim/bench.js';
+import {findVehicle,vehicleEngine} from './core/data/vehicleProfiles.js';
+import {getSpec} from './core/sim/consumption.js';
 
 const TABLE=1024;
 // Precompute the per-bank periodic waveform tables (the same rich samples the live graph uses).

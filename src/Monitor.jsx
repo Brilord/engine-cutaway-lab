@@ -1,5 +1,5 @@
 import React from 'react';
-import {plotPoints} from './monitor.js';
+import {plotPoints} from './core/sim/monitor.js';
 import {useUi,Term} from './UiContext.jsx';
 function Sparkline({samples,field,max,label,color}){
  return <svg className="monitorChart" viewBox="0 0 300 42" preserveAspectRatio="none" role="img" aria-label={label+' trend, last 30 seconds'}><path d="M0 1H300 M0 21H300 M0 41H300" stroke="#304051" strokeWidth=".6" fill="none"/><polyline points={plotPoints(samples,field,max)} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round"/></svg>;

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {ENGINES} from '../src/engine.js';
-import {getSpec} from '../src/consumption.js';
-import {findVehicle,vehicleEngine} from '../src/vehicleProfiles.js';
+import {ENGINES} from '../src/core/engine/engine.js';
+import {getSpec} from '../src/core/sim/consumption.js';
+import {findVehicle,vehicleEngine} from '../src/core/data/vehicleProfiles.js';
 import {audioParams,exhaustCharacter,exhaustSpace,EXHAUST_ROOMS,EXHAUST_SPACE_DEFAULTS,richExhaustHarmonics,richExhaustSamples,shiftCutEvent,cycleFrequency,MAX_HARMONICS,softClip} from '../src/audioModel.js';
 import {readExhaustSpace,writeExhaustSpace,readExhaustTuning,writeExhaustTuning,EXHAUST_SPACE_STORAGE_KEY,EXHAUST_STORAGE_KEY,STRINGS,translate} from '../src/uiPrefs.js';
 import {sweepExhaustScenario,renderExhaustOffline,buildBankTables,signalStats,windowRms,bandShares} from '../src/audioOffline.js';
@@ -224,13 +224,13 @@ test('v3.11 bug fixes are wired: lift-off volume floor, fuel-cut input, audio re
  assert.ok(wb.includes("t('sound.boost')")&&wb.includes('lab.setExhaustBoost(+e.target.value)')&&wb.includes('lab.exhaustCharacterId'));
  // Translations complete in both languages.
  for(const lang of ['en','ko'])for(const k of ['sound.room','sound.room.off','sound.room.street','sound.room.tunnel','sound.room.dyno','sound.boost','sound.characterNote',...STOCK.map(id=>'sound.character.'+id)])assert.ok(STRINGS[lang][k]&&STRINGS[lang][k].length>1,lang+' '+k);
- assert.ok(translate('en','app.subtitle').includes('V3.11')&&translate('ko','app.subtitle').includes('V3.11'));
+ assert.ok(translate('en','app.subtitle').includes('V3.12')&&translate('ko','app.subtitle').includes('V3.12'));
 });
 
 test('v3.11 version metadata is bumped to 3.11.0 with matching subtitle',()=>{
  const pkg=JSON.parse(src('package.json'));
- assert.equal(pkg.version,'3.11.0');
+ assert.equal(pkg.version,'3.12.0');
  const lock=JSON.parse(src('package-lock.json'));
- assert.equal(lock.version,'3.11.0');assert.equal(lock.packages[''].version,'3.11.0');
- const prefs=src('src/uiPrefs.js');assert.ok(prefs.includes('V3.11'));
+ assert.equal(lock.version,'3.12.0');assert.equal(lock.packages[''].version,'3.12.0');
+ const en=src('src/ui/i18n/en.js'),ko=src('src/ui/i18n/ko.js');assert.ok(en.includes('V3.12')&&ko.includes('V3.12'));
 });

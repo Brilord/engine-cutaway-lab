@@ -1,0 +1,27 @@
+// 모듈: audio/prefs — 책임: 배기 튜닝·공간/부스트 설정 저장(키 소유). 의존: audio/model, platform/storage. 테스트: tests/v350-improvements.test.js, tests/v3110-exhaust-bugs.test.js
+import {EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning,EXHAUST_ROOMS,EXHAUST_SPACE_DEFAULTS,exhaustSpace} from '../audio/model/index.js';
+import {readJSON,writeJSON} from '../platform/storage.js';
+
+export const EXHAUST_STORAGE_KEY='engine-lab-exhaust-tuning';
+// Exhaust tuning preferences (v3.5.0): preset + pop & bang intensity + exhaust/mechanical balance.
+export function readExhaustTuning(storage){
+ const raw=readJSON(storage,EXHAUST_STORAGE_KEY,null);
+ const preset=raw&&EXHAUST_PRESETS[raw.preset]?raw.preset:EXHAUST_TUNING_DEFAULTS.preset;
+ const popIntensity=Number.isFinite(raw?.popIntensity)?Math.max(0,Math.min(1,raw.popIntensity)):EXHAUST_TUNING_DEFAULTS.popIntensity;
+ const balance=Number.isFinite(raw?.balance)?Math.max(0,Math.min(1,raw.balance)):EXHAUST_TUNING_DEFAULTS.balance;
+ return {preset,popIntensity,balance};
+}
+export function writeExhaustTuning(storage,value){
+ try{const t=exhaustTuning(value||{});writeJSON(storage,EXHAUST_STORAGE_KEY,{preset:t.preset,popIntensity:t.popIntensity,balance:t.balance});}catch{}
+}
+// v3.11.0: exhaust room ambience (off/street/tunnel/dyno) + volume boost (1.0–2.0). Kept in its own
+// key so the v3.5 tuning record stays byte-compatible.
+export const EXHAUST_SPACE_STORAGE_KEY='engine-lab-exhaust-space';
+export function readExhaustSpace(storage){
+ const raw=readJSON(storage,EXHAUST_SPACE_STORAGE_KEY,null);
+ const s=exhaustSpace({room:raw&&EXHAUST_ROOMS[raw.room]?raw.room:EXHAUST_SPACE_DEFAULTS.room,boost:Number.isFinite(raw?.boost)?raw.boost:EXHAUST_SPACE_DEFAULTS.boost});
+ return {room:s.room,boost:s.boost};
+}
+export function writeExhaustSpace(storage,value){
+ try{const s=exhaustSpace(value||{});writeJSON(storage,EXHAUST_SPACE_STORAGE_KEY,{room:s.room,boost:s.boost});}catch{}
+}

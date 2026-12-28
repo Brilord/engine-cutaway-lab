@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialCooling,stepCooling,thermalDerate,coolingCapacity} from '../src/cooling.js';
-import {defaultTune,initialBench} from '../src/bench.js';
-import {findVehicle,vehicleEngine,VEHICLE_PROFILES} from '../src/vehicleProfiles.js';
-import {getSpec} from '../src/consumption.js';
-import {initialSimulation,stepSimulation} from '../src/simulation.js';
+import {initialCooling,stepCooling,thermalDerate,coolingCapacity} from '../src/core/engine/cooling.js';
+import {defaultTune,initialBench} from '../src/core/sim/bench.js';
+import {findVehicle,vehicleEngine,VEHICLE_PROFILES} from '../src/core/data/vehicleProfiles.js';
+import {getSpec} from '../src/core/sim/consumption.js';
+import {initialSimulation,stepSimulation} from '../src/core/sim/simulation.js';
 const engine=vehicleEngine(findVehicle('elantra-n')),spec=getSpec(engine),p={rpm:3800,combustion:true},r={thermalKW:350},o={kw:105},dt=.1;
 const warm=()=>({...initialCooling(100),blockTemp:110,thermostat:1,fan:1});
 function run(s,t,steps=200){for(let i=0;i<steps;i++)s=stepCooling(s,s.coolant,p,r,o,spec,t,dt);return s;}

@@ -1,12 +1,12 @@
 import React from 'react';
-import {ENGINES,STROKES,pulsesPerSecond,CYCLE} from './engine.js';
-import {getSpec,engineTitle,consumption} from './consumption.js';
-import {acceleratorTarget} from './power.js';
+import {ENGINES,STROKES,pulsesPerSecond,CYCLE} from './core/engine/engine.js';
+import {getSpec,engineTitle,consumption} from './core/sim/consumption.js';
+import {acceleratorTarget} from './core/drivetrain/power.js';
 import {Gauge,Icon,fmt,PHASE,TABS,HybridPanel,Accelerator,SpecPanel,FuelPanel,TurboControls,CustomBuilder} from './EngineControls.jsx';
 import {Monitor} from './Monitor.jsx';
 import {BenchPanel} from './BenchPanel.jsx';
 import {VehicleProfilePanel} from './VehicleProfilePanel.jsx';
-import {cylinderPressure} from './combustion.js';
+import {cylinderPressure} from './core/engine/combustion.js';
 import {CombustionPanel} from './CombustionPanel.jsx';
 import {DriveReadout,DrivingPedals,DrivePanel} from './DriveControls.jsx';
 export function MobileConsole({lab}){

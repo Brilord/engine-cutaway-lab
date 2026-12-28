@@ -1,0 +1,131 @@
+// 모듈: audio/model/params — 책임: 라이브 상태→오디오 활성/합성 파라미터 매핑(순수). 의존: core, audio/model/{firing,character,mix,events}.
+import {clamp} from '../../core/math/physicsMath.js';
+import {finite,REFERENCE_RPM,toneProfile,firingFrequency,cycleFrequency} from './firing.js';
+import {exhaustTuning,exhaustCharacter,exhaustSpace} from './character.js';
+import {formantBands,AUDIO_MIX} from './mix.js';
+import {idleLope} from './events.js';
+
+// Engine-independent state mapping: live physics -> synthesis parameters.
+// Every output is finite and clamped so a NaN in telemetry can not reach the
+// audio graph.
+// Should the audio bus be audible at all? ICE combustion or fuel-cut pops for combustion
+// engines; for hybrids and the power-split vehicle the electric motor / regen whine keeps
+// the sound alive in EV mode while the combustion layers are silent.
+export function audioActive({power={},engine,ignition=true,vehicle}={}){
+ const p=power||{},v=vehicle||{};
+ if(!ignition&&!Math.abs(finite(p.motorKW,0))&&!Math.abs(finite(p.regenKW,0))&&!Math.abs(finite(v.regenKW,0)))return false;
+ if(p.combustion||p.fuelCut)return true;
+ if(Math.abs(finite(p.motorKW,0))>.05||Math.abs(finite(p.regenKW,0))>.05||Math.abs(finite(v.regenKW,0))>.05||Math.abs(finite(v.motorAssistKW,0))>.05||Math.abs(finite(v.engineChargeKW,0))>.05)return true;
+ return p.phase==='running'||p.phase==='cranking';
+}
+export function audioParams(input={}){
+ const tuning=exhaustTuning({preset:input.exhaustPreset??input.preset,popIntensity:input.popIntensity,balance:input.balance});
+ const engine=input.engine||{id:'single',order:[1]};
+ const rpm=clamp(finite(input.rpm,0),0,20000);
+ const throttle=clamp(finite(input.throttle,0),0,1);
+ const load=clamp(finite(input.load,throttle),0,1);
+ const manifoldBar=clamp(finite(input.manifoldBar,1),.1,5);
+ // v3.11 fix: power.combustion is false while fuel is cut (overrun / rev limiter), yet the engine
+ // is still spinning. Treat a fuel-cut request at rpm>0 as a turning engine so the overrun rumble,
+ // burbles and pops are actually produced instead of silencing the exhaust on lift-off.
+ const fuelCutRequested=!!input.fuelCut&&rpm>0;
+ const combustion=rpm>0&&(input.combustion!==false||fuelCutRequested);
+ const fuelCut=fuelCutRequested&&combustion;
+ const knock=clamp(finite(input.knock,0),0,1);
+ const boost=clamp(finite(input.boost,0),0,6);
+ const turboRPM=Math.max(0,finite(input.turboShaftRPM,0));
+ const motorKW=finite(input.motorKW,0),regenKW=finite(input.regenKW,0),motorRPM=Math.max(0,finite(input.motorRPM,0));
+ // v3.6 fault layers (0 = off): misfire irregular pops and boost-leak hiss.
+ const misfire=clamp(finite(input.misfire,0),0,1),boostLeak=clamp(finite(input.boostLeak,0),0,1);
+ const profile=toneProfile(engine);
+ const firingHz=firingFrequency(rpm,engine),cycleHz=cycleFrequency(rpm,engine);
+ const diesel=profile.diesel,twoStroke=profile.twoStroke,rotary=profile.rotary;
+ const n=engine?.order?.length||1;
+ const running=combustion&&!fuelCut;
+ // v3.11: vehicle/architecture exhaust personality + procedural room space + loudness boost.
+ const character=exhaustCharacter(engine,input.vehicleId||'');
+ const space=exhaustSpace({room:input.room,boost:input.volumeBoost});
+ // Exhaust: muted during fuel cut (overrun/rev limiter) except for pop events.
+ const exhaustGain=clamp((combustion?(fuelCut?.05:clamp(.32+.68*load,0,1)):0)*tuning.exhaustScale,0,1.6);
+ const cutoffHz=clamp((260+rpm*.34+load*2500+(diesel?120:0)+(twoStroke?300:0))*tuning.cutoffScale*character.brightness,220,Math.min(11000,9000*Math.max(1,tuning.cutoffScale)));
+ const knockGain=knock>.55?clamp((knock-.55)*.55,0,.24):0;
+ const motorPower=Math.abs(motorKW)+Math.abs(regenKW)*.7;
+ const motorWhineHz=clamp(motorRPM/60*6,0,5200);
+ const turboWhistleHz=clamp(300+turboRPM*.018,220,6200);
+ const fireRumble=profile.rumble>0?clamp(profile.rumble*(.4+.6*load)*tuning.exhaustScale*(character.rumble??1),0,.55):0;
+ // v3.10 tone layers: formant centres, load-driven punch/growl/intake, idle lope, valve tick.
+ const bands=formantBands(engine,{rpm,load});
+ const lope=idleLope(engine,{rpm,load,time:0});
+ const loadCurve=clamp(.18+.82*Math.sqrt(load),0,1);
+ // v3.11 rich layers: 60–220 Hz backpressure/low body, 800–3500 Hz metallic howl/rasp,
+ // overrun rumble (keeps the exhaust alive when the throttle is released and fuel is cut)
+ // and lower-rpm deceleration burbles.
+ const lowBodyHz=clamp(58+firingHz*.22+rpm*.006+load*22+(diesel?14:0),60,220);
+ const lowBodyGain=running?clamp((.12+.32*loadCurve)*tuning.exhaustScale*(character.lowBody??1),0,.85):0;
+ const howlHz=clamp(720+rpm*.20+load*850+(diesel?-180:0),800,2400);
+ const howlGain=running?clamp((.06+.62*loadCurve*(.45+.55*clamp(rpm/6500,0,1)))*tuning.exhaustScale*(character.howl??1),0,1.0):0;
+ const overrunActive=fuelCut&&combustion&&rpm>1150;
+ const overrunFactor=clamp((rpm-1150)/1800,0,1);
+ const overrunGain=overrunActive?clamp((.30+.50*overrunFactor)*tuning.exhaustScale*(character.overrun??1),0,.9):0;
+ const overrunHz=clamp(170+rpm*.022+(diesel?30:0),150,420);
+ const burbleOn=overrunActive&&tuning.popScale>0&&rpm>1300;
+ const burbleRateHz=burbleOn?clamp(clamp((rpm-1300)/650,0,5.5)*(.45+.55*Math.min(1.5,tuning.popScale))*(character.burble??1),0,7):0;
+ const burbleGain=burbleOn?clamp((.10+.14*clamp((rpm-1300)/4000,0,1))*tuning.popScale*(character.burble??1),0,.45):0;
+ const reverbWet=+(space.wet*(combustion?1:0)*(running?1:.55)*(.6+.4*loadCurve)).toFixed(3);
+ const sourceGain=Math.max(exhaustGain,overrunGain);
+ return {
+  engineId:engine.id||'engine',vehicleId:input.vehicleId||'',characterId:character.id,characterLabel:character.label,
+  rpm,throttle,load,manifoldBar,combustion,fuelCut,running,
+  firingHz:+firingHz.toFixed(3),cycleHz:+cycleHz.toFixed(3),
+  cycleEnergy:+clamp((rpm/REFERENCE_RPM),0,8).toFixed(3),
+  exhaustGain:+exhaustGain.toFixed(4),sourceGain:+sourceGain.toFixed(4),
+  cutoffHz:+cutoffHz.toFixed(1),filterQ:+(diesel?1.5:twoStroke?1.2:.9).toFixed(2),
+  drive:+((diesel?2.4:twoStroke?1.8:rotary?1.5:1.3)*tuning.drive).toFixed(2),
+  rumbleGain:+fireRumble.toFixed(4),
+  // v3.10 exhaust formants & load dynamics (mobile mid-bass / mid-growl balance)
+  midBassHz:bands.midBassHz,midBassQ:bands.midBassQ,growlHz:bands.growlHz,growlQ:bands.growlQ,intakeHz:bands.intakeHz,
+  punchGain:+(running?clamp((.10+.54*loadCurve)*tuning.exhaustScale*(character.midBass??1),0,.95):0).toFixed(4),
+  growlGain:+(running?clamp((.06+.30*loadCurve+Math.min(.10,rpm/90000))*tuning.exhaustScale*(character.growl??1),0,.7):0).toFixed(4),
+  // v3.11 rich bands: backpressure/low body, metallic howl/rasp, overrun rumble and burbles.
+  lowBodyHz:+lowBodyHz.toFixed(1),lowBodyQ:1.7,lowBodyGain:+lowBodyGain.toFixed(4),
+  howlHz:+howlHz.toFixed(1),howlQ:+(diesel?1.5:1.35).toFixed(2),howlGain:+howlGain.toFixed(4),
+  overrunGain:+overrunGain.toFixed(4),overrunHz:+overrunHz.toFixed(1),
+  burbleRateHz:+burbleRateHz.toFixed(2),burbleGain:+burbleGain.toFixed(3),
+  reverbWet,roomId:space.room,volumeBoost:space.boost,
+  intakeGain:+(running?clamp(load*(.04+.38*loadCurve*clamp((rpm-700)/5200,0,1)),0,.5)*tuning.mechScale:0).toFixed(4),
+  lopeDepth:+(running?lope.depth:0).toFixed(4),lopeRateHz:lope.rateHz,
+  mechTickHz:+clamp(900+rpm*.22,700,3400).toFixed(1),
+  mechTickGain:+(running?clamp((.012+.03*load+Math.min(.02,rpm/200000))*tuning.mechScale,0,.08):0).toFixed(4),
+  subCutHz:AUDIO_MIX.subCutHz,softClipDrive:+(1.2+.3*tuning.drive).toFixed(2),
+  engineFade:combustion&&!fuelCut?1:0,
+  // Diesel combustion rattle: low-mid band noise gated by load.
+  dieselClatterGain:+(diesel&&combustion?clamp((.1+.3*load)*tuning.mechScale,0,.6):0).toFixed(4),
+  dieselClatterHz:+(86+n*6).toFixed(1),
+  // Two-stroke expansion-chamber ring: a narrow resonant peak at 2× firing.
+  twoStrokeGain:+(twoStroke&&combustion?clamp((.16+.24*load)*tuning.mechScale,0,.6):0).toFixed(4),
+  twoStrokeHz:+clamp(firingHz*2,0,6000).toFixed(1),
+  rotaryGain:+(rotary&&combustion?clamp((.14+.22*load)*tuning.mechScale,0,.55):0).toFixed(4),
+  rotaryHz:+clamp(firingHz*3,0,7000).toFixed(1),
+  // Knock: high-frequency ping band above a risk threshold.
+  knockGain:+knockGain.toFixed(4),knockHz:+clamp(2600+firingHz*1.5,2200,6400).toFixed(1),
+  // Rev-limiter / overrun fuel-cut pops.
+  popRateHz:+(fuelCut&&rpm>2200?clamp((rpm-2000)/900,0,9)*tuning.popRateScale*(character.popBoost??1):0).toFixed(2),
+  popGain:+(fuelCut&&combustion?clamp((.12+.3*load)*tuning.popScale*Math.min(1.3,character.popBoost??1),0,.8):0).toFixed(3),
+  // Misfire: irregular low-frequency pops; zero when healthy.
+  misfirePopHz:+(running&&misfire>0?clamp(1.6+4.4*misfire,0,7):0).toFixed(2),
+  misfirePopGain:+(running&&misfire>0?clamp((.12+.26*load)*misfire,0,.55):0).toFixed(3),
+  // Boost leak: band-limited pressure hiss that follows load and boost.
+  boostLeakHissHz:+clamp(2400+boost*900,1800,5200).toFixed(1),
+  boostLeakHissGain:+(running&&boostLeak>0?clamp((.045+.12*load)*boostLeak*Math.min(1,.35+.65*boost),0,.16):0).toFixed(4),
+  // Turbo whistle follows turbine speed; boost sets its level.
+  turboWhistleHz:+turboWhistleHz.toFixed(1),
+  turboWhistleGain:+(running?clamp(boost*.05*(.35+.65*load)*tuning.mechScale,0,.11*Math.max(1,tuning.mechScale)):0).toFixed(4),
+  // Hybrid inverter whine: motor electrical frequency × pole pairs.
+  motorWhineHz:+motorWhineHz.toFixed(1),
+  motorWhineGain:+(clamp(motorPower/70,0,1)*.085*tuning.mechScale).toFixed(4),
+  // v3.5 exhaust tuning state exported for the player and UI.
+  exhaustPreset:tuning.preset,popIntensity:tuning.popIntensity,balance:tuning.balance,exhaustScale:tuning.exhaustScale,mechScale:tuning.mechScale,popScale:tuning.popScale,tuningDrive:tuning.drive,noiseGain:+(running?clamp((.02+.11*load+Math.min(.06,rpm/150000))*tuning.mechScale,0,.5):0).toFixed(4),
+  // Master level suggestion (before the user volume slider).
+  intensity:+clamp(.45+.55*Math.sqrt(load),0,1)*(running?1:.55).toFixed(3),
+ };
+}

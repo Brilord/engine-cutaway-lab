@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {VEHICLE_PROFILES,vehicleEngine,interpolateTorque,findVehicle,LB_KG} from '../src/vehicleProfiles.js';
-import {ENGINES} from '../src/engine.js';
-import {getSpec} from '../src/consumption.js';
-import {vehicleSpec,advanceVehicle,initialVehicle} from '../src/vehicle.js';
-import {gearRatio,speedAtRPM,gearCount} from '../src/transmission.js';
-import {runVehicleBenchmark} from '../src/vehicleBenchmark.js';
-import {initialSimulation,stepSimulation} from '../src/simulation.js';
-import {defaultTune} from '../src/bench.js';
+import {VEHICLE_PROFILES,vehicleEngine,interpolateTorque,findVehicle,LB_KG} from '../src/core/data/vehicleProfiles.js';
+import {ENGINES} from '../src/core/engine/engine.js';
+import {getSpec} from '../src/core/sim/consumption.js';
+import {vehicleSpec,advanceVehicle,initialVehicle} from '../src/core/drivetrain/vehicle.js';
+import {gearRatio,speedAtRPM,gearCount} from '../src/core/drivetrain/transmission.js';
+import {runVehicleBenchmark} from '../src/core/analysis/vehicleBenchmark.js';
+import {initialSimulation,stepSimulation} from '../src/core/sim/simulation.js';
+import {defaultTune} from '../src/core/sim/bench.js';
 const near=(a,b,tol=1e-7)=>assert.ok(Math.abs(a-b)<tol,`${a} != ${b}`);
 test('model-specific curb weights are not inferred from engine displacement; added payload reaches the actual solver',()=>{
  const weights=[3296*LB_KG,1725,4096*LB_KG,1995,3097*LB_KG,1435,3940*LB_KG];assert.equal(VEHICLE_PROFILES.length,7);

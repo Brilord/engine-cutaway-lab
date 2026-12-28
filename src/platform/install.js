@@ -1,0 +1,3 @@
+// 모듈: platform/install — 책임: 네이티브 앱 판별·오프라인 서비스워커 등록. 의존: DOM/Capacitor.
+export const isNativeApp=()=>document.documentElement.dataset.standalone==='true'||location.protocol==='file:'||window.Capacitor?.isNativePlatform?.();
+export function registerOffline(){if(!isNativeApp()&&import.meta.env.PROD&&'serviceWorker' in navigator){let reloading=false;const controlled=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(controlled&&!reloading){reloading=true;location.reload();}});navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(e=>console.warn('Offline setup:',e.message));}}

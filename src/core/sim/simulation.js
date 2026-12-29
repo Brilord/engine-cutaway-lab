@@ -1,12 +1,13 @@
 import {initialPower,advancePower,acceleratorTarget} from '../drivetrain/power.js';
 import {getSpec,emptyMeter,consumption,integrateMeter} from './consumption.js';
-import {initialTurbo,advanceTurbo} from '../engine/turbo.js';
+import {initialTurbo,advanceTurbo,TURBO_TYPES} from '../engine/turbo.js';
 import {initialBench,tunedOutput,dynamics,advanceBench,shaftLimitedOutput} from './bench.js';
 import {initialVehicle,vehicleSpec,advanceVehicle,governorFactor,PS_SOC} from '../drivetrain/vehicle.js';
 import {planTransmission,couplingState,shaftRPM,isDriving} from '../drivetrain/transmission.js';
 import {hybridPower,hybridMotorAvailableKW} from '../drivetrain/hybrid.js';
 import {clamp,rpmToOmega} from '../math/physicsMath.js';
 import {sanitizeFaults,boostLeakFactor,misfireEffect,limpScale} from '../engine/faults.js';
+import {boostTarget,boostSpoolScale,camProfile,idleRpmScale} from '../engine/tuning.js';
 
 export const zeroOutput=()=>({kw:0,hp:0,torque:0,availableKW:0});
 export function initialSimulation(engine){const power=initialPower();return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle()};}
@@ -27,7 +28,8 @@ function stepOnce(s,c,dt){
  const psChargeThrottle=psCharging?clamp(.27+(PS_SOC.target-(s.vehicle.batterySOC??65))*.006,.24,.45):0;
  const engineThrottle=v.powerSplit?Math.max(throttle,psChargeThrottle):throttle;
  // Faults default to 0 (off): tune and multipliers are then exact identities.
- const faults=sanitizeFaults(c.faults),tune={...c.tune,coolingFault:faults.overheat/100};
+ const faults=sanitizeFaults(c.faults),boostAllowed=!!(TURBO_TYPES[c.turboType]?.max>0)&&(c.boostLimit||0)>0;
+ const tune={...c.tune,boostPct:boostAllowed?(c.tune?.boostPct||0):0,coolingFault:faults.overheat/100},cam=camProfile(tune.camProfile);
  const leak=boostLeakFactor(faults.boostLeak,c.turboType),before=faultMultiply(s,faults,spec);
  const shiftSpec={...spec,maxRPM:revCeiling};
  const tx=planTransmission(s.vehicle,v,shiftSpec,pedal,selector,dt,c.tune?.roadGrade||0);
@@ -38,7 +40,7 @@ function stepOnce(s,c,dt){
  const hybridLoad=driving?throttle:Math.max(c.load||0,throttle);
  const motorDemand=hybrid&&driving?Math.min(hp.motorKW*throttle,hp.motorNm*throttle*Math.max(45,rpmToOmega(shaft))/1000):undefined;
  const fuelCut=!hybrid&&(driving&&(!v.powerSplit&&(shaft>revCeiling||throttle===0&&shaft>spec.idleRPM+450))||!driving&&engineThrottle===0&&s.power.rpm>spec.idleRPM+550);
- const command={ignition:c.ignition&&!s.bench.thermal?.shutdown,hybrid,hybridProfile:hp,targetRPM:revCeiling,maxRPM:spec.maxRPM,idleRPM:spec.idleRPM,mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle:engineThrottle,driveRPM,fuelCut,motorDemand,motorShaftRPM:hybrid&&driving?shaft:undefined};
+ const command={ignition:c.ignition&&!s.bench.thermal?.shutdown,hybrid,hybridProfile:hp,targetRPM:revCeiling,maxRPM:spec.maxRPM,idleRPM:spec.idleRPM*idleRpmScale(tune.camProfile),mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle:engineThrottle,driveRPM,fuelCut,motorDemand,motorShaftRPM:hybrid&&driving?shaft:undefined};
  let power;
  if(hybrid){
   // advancePower keeps its internal electrical estimate for the load seen by the
@@ -51,7 +53,13 @@ function stepOnce(s,c,dt){
   power=advancePower(s.power,{...command,dynamics:d},dt);
  }
  if(power.combustion&&before.misfire.rpmJitter)power={...power,rpm:Math.max(0,power.rpm*(1+before.misfire.rpmJitter))};
- const turbo=advanceTurbo(s.turbo,power,engineThrottle,spec,c.turboType,c.boostLimit,dt,leak.limitScale);
+ // v3.16.0: aggressive cams lump and roll at idle (stock cam: idleLope === 1 → no change).
+ if(cam.idleLope>1&&power.rpm>0&&power.phase==='running'&&engineThrottle<.05){
+  const amp=(cam.idleLope-1)*.018,sec=s.meter.seconds;
+  const wobble=(Math.sin(sec*cam.idleRate)*.6+Math.sin(sec*cam.idleRate*2.37+1.7)*.4)*amp;
+  power={...power,rpm:Math.max(0,power.rpm*(1+wobble))};
+ }
+ const turbo=advanceTurbo(s.turbo,power,engineThrottle,spec,c.turboType,boostTarget(c.boostLimit,tune.boostPct),dt,leak.limitScale,boostSpoolScale(tune.boostPct));
  // Neutral free-rev fueling follows the governor, rather than reporting full load at the setpoint.
  // A charging power-split engine holds its charging throttle instead of being damped to zero.
  const target=acceleratorTarget(engineThrottle,revCeiling,false,spec.maxRPM,spec.idleRPM);

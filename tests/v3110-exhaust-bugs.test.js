@@ -201,7 +201,7 @@ test('v3.11 rendered tone differs clearly between vehicles and loudness boost / 
 
 // ===================== v3.11.0 bug-fix wiring & hidden-bug audit =====================
 test('v3.11 bug fixes are wired: lift-off volume floor, fuel-cut input, audio resume/room graph, pedal cleanup, no raw storage write',()=>{
- const lab=src('src/useEngineLab.js'),audio=src('src/audio.js'),pedal=src('src/useMomentaryPedal.js'),wb=src('src/Workbench.jsx');
+ const lab=src('src/useEngineLab.js'),audio=src('src/audio.js'),pedal=src('src/useMomentaryPedal.js'),wb=src('src/Workbench.jsx'),tw=src('src/TuningWorkshop.jsx');
  // Lift-off must not collapse the master volume (v3.10 bug: .30+.70*sqrt(throttle) → -10 dB on release).
  assert.ok(!lab.includes('.30+.70*Math.sqrt'),'old lift-off volume collapse removed');
  assert.ok(lab.includes('.78+.22*Math.sqrt'),'v3.11 volume floor');
@@ -219,18 +219,19 @@ test('v3.11 bug fixes are wired: lift-off volume floor, fuel-cut input, audio re
  // Pedal: release on unmount + context menu guard + primary pointer only.
  assert.ok(pedal.includes('releaseRef')&&pedal.includes('()=>()=>{if(active.current!==null)'),'pedal releases when unmounted while pressed');
  assert.ok(pedal.includes('onContextMenu')&&pedal.includes('e.isPrimary===false'));
- // Workbench settings: room select + boost slider wired to lab state.
- assert.ok(wb.includes("t('sound.room')")&&wb.includes('lab.setExhaustRoom(e.target.value)')&&wb.includes("['off','street','tunnel','dyno']"));
- assert.ok(wb.includes("t('sound.boost')")&&wb.includes('lab.setExhaustBoost(+e.target.value)')&&wb.includes('lab.exhaustCharacterId'));
+ // v3.16.0: exhaust room/boost controls moved from settings to the Lab Tuning Workshop tab.
+ assert.ok(tw.includes("t('sound.room')")&&tw.includes('lab.setExhaustRoom(e.target.value)')&&tw.includes("['off','street','tunnel','dyno']"));
+ assert.ok(tw.includes("t('sound.boost')")&&tw.includes('lab.setExhaustBoost(+e.target.value)')&&tw.includes('lab.exhaustCharacterId'));
+ assert.ok(wb.includes("t('tuning.movedNote')")&&!wb.includes('className="exhaustTuning"'),'settings dialog points to the Tuning Workshop instead of duplicating exhaust controls');
  // Translations complete in both languages.
  for(const lang of ['en','ko'])for(const k of ['sound.room','sound.room.off','sound.room.street','sound.room.tunnel','sound.room.dyno','sound.boost','sound.characterNote',...STOCK.map(id=>'sound.character.'+id)])assert.ok(STRINGS[lang][k]&&STRINGS[lang][k].length>1,lang+' '+k);
- assert.ok(translate('en','app.subtitle').includes('V3.15')&&translate('ko','app.subtitle').includes('V3.15'));
+ assert.ok(translate('en','app.subtitle').includes('V3.16')&&translate('ko','app.subtitle').includes('V3.16'));
 });
 
 test('v3.11 version metadata is bumped to 3.11.0 with matching subtitle',()=>{
  const pkg=JSON.parse(src('package.json'));
- assert.equal(pkg.version,'3.15.0');
+ assert.equal(pkg.version,'3.16.0');
  const lock=JSON.parse(src('package-lock.json'));
- assert.equal(lock.version,'3.15.0');assert.equal(lock.packages[''].version,'3.15.0');
- const en=src('src/ui/i18n/en.js'),ko=src('src/ui/i18n/ko.js');assert.ok(en.includes('V3.15')&&ko.includes('V3.15'));
+ assert.equal(lock.version,'3.16.0');assert.equal(lock.packages[''].version,'3.16.0');
+ const en=src('src/ui/i18n/en.js'),ko=src('src/ui/i18n/ko.js');assert.ok(en.includes('V3.16')&&ko.includes('V3.16'));
 });

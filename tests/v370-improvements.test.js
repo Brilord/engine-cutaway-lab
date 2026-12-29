@@ -70,7 +70,7 @@ test('v3.7 UI strings are complete in Korean and English',()=>{
   'lab.button','lab.aria','lab.title','lab.sub','lab.close','lab.tabsAria','lab.tab.cutaway','lab.tab.compare','lab.tab.drag','lab.tab.fault','lab.faultDot',
   'cutaway.note','part.title','part.sub','part.close','stage.hint.tap'];
  for(const k of keys){assert.ok(STRINGS.en[k]&&STRINGS.en[k].length>0,'en '+k);assert.ok(STRINGS.ko[k]&&STRINGS.ko[k].length>0,'ko '+k);}
- assert.ok(translate('en','app.subtitle').includes('V3.15'));assert.ok(translate('ko','app.subtitle').includes('V3.15'));
+ assert.ok(translate('en','app.subtitle').includes('V3.16'));assert.ok(translate('ko','app.subtitle').includes('V3.16'));
  assert.equal(translate('ko','lab.tab.fault'),'고장');
  assert.equal(translate('ko','lab.tab.cutaway'),'단면');
  assert.equal(translate('ko','status.quiet'),'정상');
@@ -121,7 +121,7 @@ test('v3.7 Simple mode folds badges, fault chip, cutaway tools and fuel metric a
  assert.ok(widgets.includes('statusSummary(badges)')&&widgets.includes('statusQuiet')&&widgets.includes('statusPop'),'status strip uses the quiet summary');
  const lab=src('LabDialog.jsx');
  for(const id of ['ComparePanel','DragRacePanel','FaultPanel','ComponentInspector'])assert.ok(lab.includes(id),'Lab tab renders '+id);
- assert.ok(lab.includes("LAB_TABS=['cutaway','compare','drag','fault']"),'four Lab tabs');
+ assert.ok(lab.includes("LAB_TABS=['cutaway','tuning','compare','drag','fault']"),'five Lab tabs');
 });
 test('v3.7 Showroom opens on stock vehicles and the Lab sits as a mobile bottom sheet',()=>{
  const showroom=src('Showroom.jsx');

@@ -20,6 +20,8 @@ import {idlePedal,pressPedal,releasePedal,dragPedal,stepPedal,crossedMilestones,
 import {FAULT_DEFAULTS,FAULT_KEYS,sanitizeFaults,misfireEffect} from './core/engine/faults.js';
 import {readFxMode,writeFxMode} from './fxModel.js';
 import {readQuality,writeQuality,resetQualityPreference} from './graphicsModel.js';
+import {readTuningStore,writeTuningStore,tuningForEngine,withEngineTuning} from './ui/tuningPrefs.js';
+import {normalizeTuning,applyTuningToTune,TUNING_PRESETS,camProfile,matchTuningPreset,boostTarget as tuningBoostTarget} from './core/engine/tuning.js';
 
 export function useEngineLab(){
  const [id,setEngineId]=useState('single'),[custom,setCustom]=useState(null),[vehicleId,setVehicleId]=useState('');
@@ -55,7 +57,30 @@ export function useEngineLab(){
  const setPopIntensity=v=>setExhaust(e=>({...e,popIntensity:v}));
  const setBalance=v=>setExhaust(e=>({...e,balance:v}));
  useEffect(()=>{writeExhaustTuning(typeof localStorage!=='undefined'?localStorage:null,exhaust);},[exhaust]);
+ // v3.16.0: Tuning Workshop state (boost trim, cam profile, ignition timing) is saved per engine
+ // through ui/tuningPrefs → platform/storage. Exhaust uses the existing persisted exhaust record.
+ const engineKey=selectedVehicle?.id||engine.id;
+ const [tuningStore,setTuningStore]=useState(()=>readTuningStore(getStorage()));
+ const tuning=useMemo(()=>tuningForEngine(tuningStore,engineKey),[tuningStore,engineKey]);
+ const setTuning=useCallback(updater=>{
+  setTuningStore(prev=>{
+   const current=tuningForEngine(prev,engineKey);
+   const patch=typeof updater==='function'?updater(current):(updater||{});
+   const next=normalizeTuning({preset:'custom',...current,...patch,preset:patch.preset||'custom'});
+   const store=withEngineTuning(prev,engineKey,next);
+   writeTuningStore(getStorage(),store);
+   return store;
+  });
+ },[engineKey]);
+ const setTuningField=useCallback((key,value)=>setTuning(cur=>({...cur,[key]:value,preset:'custom'})),[setTuning]);
+ const applyTuningPreset=useCallback(id=>{
+  const p=TUNING_PRESETS[id]||TUNING_PRESETS.stock;
+  setTuning({preset:p.id,boostPct:p.boostPct,cam:p.cam,timing:p.timing});
+  setExhaust(e=>({...e,preset:p.exhaust.preset,popIntensity:p.exhaust.popIntensity,balance:p.exhaust.balance}));
+ },[setTuning]);
  const [mode,setMode]=useState('auto'),[load,setLoad]=useState(.2),[turboType,setTurboType]=useState('none'),[boostLimit,setBoostLimit]=useState(0),[tune,setTune]=useState(defaultTune);
+ const effectiveTune=useMemo(()=>{const t=applyTuningToTune(tune,tuning,{preset:exhaustPreset,popIntensity,balance});return turboType!=='none'&&boostLimit>0?t:{...t,boostPct:0};},[tune,tuning,exhaustPreset,popIntensity,balance,turboType,boostLimit]);
+ const tuningPreset=matchTuningPreset(tuning,{preset:exhaustPreset,popIntensity,balance});
  // v3.6 fault & diagnostics: intensities 0..100 (%), every fault defaults to 0 (healthy).
  const [faults,setFaults]=useState(FAULT_DEFAULTS);
  const setFault=useCallback((id,value)=>{if(!FAULT_KEYS.includes(id))return;const v=Number.isFinite(+value)?Math.max(0,Math.min(100,+value)):0;setFaults(f=>({...f,[id]:v}));},[]);
@@ -64,7 +89,7 @@ export function useEngineLab(){
  const {power,turbo,bench,output,meter,rates,vehicle}=snapshot;
  const mount=useRef(null),scene=useRef(null),audio=useRef(null),audioStarting=useRef(false),soundMuted=useRef(false),latest=useRef({}),simulation=useRef(snapshot),fallbackAngle=useRef(0),historyRef=useRef([]);
  const sampleAt=useRef(0),publishAt=useRef(0);
- latest.current={engine,ignition,paused,targetRPM,mode,load,sound,volume,speed,throttle,brake,selector,turboType,boostLimit,tune,exhaustPreset,popIntensity,balance,vehicleId:selectedVehicle?.id||'',exhaustRoom,exhaustBoost,faults,fxMode};
+ latest.current={engine,ignition,paused,targetRPM,mode,load,sound,volume,speed,throttle,brake,selector,turboType,boostLimit,tune:effectiveTune,tuning,exhaustPreset,popIntensity,balance,vehicleId:selectedVehicle?.id||'',exhaustRoom,exhaustBoost,faults,fxMode};
  const publish=()=>setSnapshot(simulation.current);
  // v3.15.0 progressive accelerator (ui/accelPedal.js pure model). The 25 ms simulation clock advances the ramp
  // (fixed-dt, physics-friendly: no dependence on rAF pacing) for touch press, drag-to-reduce and the keyboard
@@ -113,7 +138,7 @@ export function useEngineLab(){
  // Manual mode: queue a shift request that the next simulation step consumes (over-rev downshifts are refused in planTransmission).
  function shiftManual(dir){if(latest.current.selector!=='M')return;const d=dir>0?1:-1;const vehicle=simulation.current.vehicle;simulation.current={...simulation.current,vehicle:{...vehicle,shiftRequest:Math.max(-2,Math.min(2,(vehicle.shiftRequest||0)+d))}};hapticsRef.current?.shift();publish();}
  function resetVehicle(){if(simulation.current.vehicle.speed>.3)return;simulation.current={...simulation.current,vehicle:initialVehicle()};publish();}
- function updateScene(s,c){const f=sanitizeFaults(c.faults);const vibration=s.power.combustion&&f.misfire>0?misfireEffect(f.misfire,s.meter.seconds,true).vibration:0;scene.current?.update({rpm:s.power.rpm,combustion:s.power.combustion,power:s.power,turbo:s.turbo,vibration,throttle:c.throttle,boostLimit:c.boostLimit,exhaust:{preset:c.exhaustPreset,popIntensity:c.popIntensity},faults:f,rates:s.rates,effects:c.fxMode,systemState:{tune:c.tune,bench:s.bench,rpm:s.power.rpm,spec:getSpec(c.engine),throttle:c.throttle}});}
+ function updateScene(s,c){const f=sanitizeFaults(c.faults);const vibration=s.power.combustion&&f.misfire>0?misfireEffect(f.misfire,s.meter.seconds,true).vibration:0;scene.current?.update({rpm:s.power.rpm,combustion:s.power.combustion,power:s.power,turbo:s.turbo,vibration,throttle:c.throttle,boostLimit:tuningBoostTarget(c.boostLimit,c.tune?.boostPct),exhaust:{preset:c.exhaustPreset,popIntensity:c.popIntensity,balance:c.balance,timing:c.tune?.timing||0,camProfile:c.tune?.camProfile||'stock',boostPct:c.tune?.boostPct||0},faults:f,rates:s.rates,effects:c.fxMode,systemState:{tune:c.tune,bench:s.bench,rpm:s.power.rpm,spec:getSpec(c.engine),throttle:c.throttle}});}
  useEffect(()=>{
   try{scene.current=new EngineScene(mount.current,setAngle,setError,part=>{setInspection(part);if(part.cylinder)setFocus(part.cylinder);});}catch(e){console.error(e);setError('3D rendering unavailable. Engine telemetry is still functional.');}
   audio.current=new EngineAudio();
@@ -163,6 +188,6 @@ export function useEngineLab(){
  function step(){releasePedals();setPaused(true);if(scene.current&&!error)scene.current.step();else{fallbackAngle.current=(fallbackAngle.current+Math.PI/12)%CYCLE;setAngle(fallbackAngle.current);}}
  function resetBattery(){const s=simulation.current;simulation.current={...s,power:{...s.power,soc:65}};publish();}
  function selectTab(t){setTab(current=>current===t?'home':t);}
- const rpm=Math.round(power.rpm),states=cylinders(engine).map(c=>({...c,...cylinderState(angle,c,tune.valveTiming||0)})),active=states.find(s=>s.number===focus)||states[0],crankDegrees=Math.floor(angle*180/Math.PI)%(engine.twoStroke?360:720);
- return {heatMap,setHeatMap,fxMode,setFxMode,inspection,setInspection,inspectPart,id,setId,selectedVehicle,selectVehicle,custom,setCustom,engine,spec,faults,setFault,resetFaults,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,resetQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,exhaustPreset,popIntensity,balance,setExhaustPreset,setPopIntensity,setBalance,exhaustRoom,exhaustBoost,setExhaustRoom,setExhaustBoost,exhaustCharacterId,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune,setTune,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,pressAccelerator,dragAccelerator,releaseAccelerator,haptics:hapticsRef.current,hapticsOn,setHaptics,changeBrake,releaseBrake,changeSelector,shiftManual,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
+ const rpm=Math.round(power.rpm),states=cylinders(engine).map(c=>({...c,...cylinderState(angle,c,effectiveTune.valveTiming||0,camProfile(effectiveTune.camProfile))})),active=states.find(s=>s.number===focus)||states[0],crankDegrees=Math.floor(angle*180/Math.PI)%(engine.twoStroke?360:720);
+ return {heatMap,setHeatMap,fxMode,setFxMode,inspection,setInspection,inspectPart,id,setId,selectedVehicle,selectVehicle,custom,setCustom,engine,spec,faults,setFault,resetFaults,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,resetQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,exhaustPreset,popIntensity,balance,setExhaustPreset,setPopIntensity,setBalance,exhaustRoom,exhaustBoost,setExhaustRoom,setExhaustBoost,exhaustCharacterId,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune:effectiveTune,setTune,tuning,setTuning,setTuningField,applyTuningPreset,tuningPreset,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,pressAccelerator,dragAccelerator,releaseAccelerator,haptics:hapticsRef.current,hapticsOn,setHaptics,changeBrake,releaseBrake,changeSelector,shiftManual,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
 }

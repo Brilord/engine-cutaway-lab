@@ -1,7 +1,7 @@
-# Engine Cutaway Lab — Architecture (v3.15.0)
+# Engine Cutaway Lab — Architecture (v3.16.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
-v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을, v3.14.0은 파일 이동·리팩터링 없이 버그 감사 3차 수정과 회귀 테스트만 더했다. v3.15.0은 점진적 가속 페달(`ui/accelPedal.js`·`ui/useProgressivePedal.js`)과 햅틱(`platform/haptics.js`, `ui/prefs.js`의 `engine-lab-haptics`)을 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
+v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을, v3.14.0은 파일 이동·리팩터링 없이 버그 감사 3차 수정과 회귀 테스트만 더했다. v3.15.0은 점진적 가속 페달(`ui/accelPedal.js`·`ui/useProgressivePedal.js`)과 햅틱(`platform/haptics.js`, `ui/prefs.js`의 `engine-lab-haptics`)을 더했다. v3.16.0은 **Tuning Workshop** — 부스트 트림·캠 프로파일·점화 시기·배기 셋업을 Lab 탭으로 통합하고 `core/engine/tuning.js`(순수)와 `ui/tuningPrefs.js`(엔진별 저장)를 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
 전체 설계 배경과 2~4단계 로드맵은 `docs/` 밖의 설계 문서(v3.12 착수 기준)와 `CHANGELOG.md`를 참고한다.
 
 ## 1. 레이어 (한 장)
@@ -36,17 +36,19 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 | `core/engine/*` | 엔진 기하·연소·냉각·터보·고장 | `ENGINES`·`cylinders`·`stepCooling`… | core | `tests/engine.test.js` 등 |
 | `core/drivetrain/*` | 변속기·구동·차량·하이브리드·동력 | `initialVehicle`·`advanceVehicle`·`hybridPower`… | core | `tests/vehicle.test.js` 등 |
 | `core/data/*` | 실차 7종·엔진 31종 카탈로그·연료 | `VEHICLE_PROFILES`·`findVehicle`·`CATALOG`… | core | `tests/vehicle-profiles.test.js` 등 |
+| `core/engine/tuning.js` | v3.16.0 Tuning Workshop 순수 모델: 부스트 트림·캠 프로파일·점화 시기·배기 유동·체감 경고 | `TUNING_DEFAULTS`·`TUNING_PRESETS`·`CAM_PROFILES`·`EXHAUST_FLOW`·`normalizeTuning`·`matchTuningPreset`·`boostFactor`/`boostTarget`/`boostSpoolScale`·`camVeFactor`·`exhaustFlowFactor`·`timingTorqueTrim`·`tuningTorqueFactor`·`tuningHeatOffset`·`tuningPopFactor`·`applyTuningToTune`·`estimateTuningHealth` | core | `tests/v3160-tuning-workshop.test.js` |
 | `core/sim/*` | 100Hz 결정론 스텝·다이노·소비·모니터 | `initialSimulation`·`stepSimulation`·`defaultTune`… | core | `tests/all-powertrains.test.js` 등 |
 | `core/analysis/*` | 비교·드래그·벤치마크·물리 검증 | `runVehicleSuite`·`runPowertrainChecks`… | core | `tests/v360-improvements.test.js` 등 |
 | `audio/model` | 엔진 지오메트리+상태 → 배기 파형·고조파·합성 파라미터(순수) | `audioParams`·`audioActive`·`audioTelemetryInput`·`exhaustCharacter`·`richExhaustHarmonics`·`exhaustSpace`… (34개, `index.js`) | core | `tests/audio-model.test.js`, `tests/v3110-exhaust-bugs.test.js`, `tests/v3130-bugs-detail.test.js` |
 | `render/mechanics` | v3.13.0 깊은 3D 기계 디테일: 레이아웃 모델(순수) + 빌더 + 프레임 애니메이션 | `journalPositions`·`crankLayout`·`pistonDetailSpec`·`valvetrainDetailSpec`·`intakeDetailSpec`·`exhaustDetailSpec`·`turboDetailSpec`·`blockRibXs`·`accessorySpec`·`exhaustHeatTint`·`beltScrollPerRadian`·`buildRenderMechanics`·`buildExhaustHardware`·`updateRenderMechanics` | core, three | `tests/v3130-bugs-detail.test.js`, smoke |
 | `audio/prefs` | 배기 튜닝·공간/부스트 설정 저장 | `readExhaustTuning`/`writeExhaustTuning`/`readExhaustSpace`/`writeExhaustSpace`·`EXHAUST_*_STORAGE_KEY` | audio/model, platform | `tests/v350-improvements.test.js`, `tests/v3110-exhaust-bugs.test.js` |
-| `ui/i18n` | 언어 감지·문자열 조회(KO/EN 620키) | `STRINGS`·`translate`·`LANGS`·`normalizeLang`·`detectLanguage` | 없음 | `tests/ui-ux.test.js` |
+| `ui/i18n` | 언어 감지·문자열 조회(KO/EN 672키) | `STRINGS`·`translate`·`LANGS`·`normalizeLang`·`detectLanguage` | 없음 | `tests/ui-ux.test.js` |
 | `ui/i18n/terms.js` | 용어집 | `TERMS`·`termInfo` | ui/i18n | `tests/ui-ux.test.js` |
 | `ui/i18n/tips.js` | 첫 화면 팁 4개 | `quickTips` | ui/i18n | `tests/v370-improvements.test.js` |
 | `ui/prefs` | UI 모드·언어·팁·계기판 스타일·햅틱 설정 키와 읽기/쓰기 | `readUiPrefs`·`writeUiPref`·`readClusterStyle`·`writeClusterStyle`·`readHapticsEnabled`·`writeHapticsEnabled`·`STORAGE_KEYS`·`CLUSTER_STYLE_IDS`·`HAPTICS_STORAGE_KEY` | ui/i18n, platform | `tests/v380-improvements.test.js`, `tests/v3120-modules.test.js`, `tests/v3150-accel-haptics.test.js` |
 | `ui/status` | 상태 배지 5종·요약·점화 시 오디오 시작 정책 | `statusBadges`·`statusSummary`·`shouldStartAudioOnIgnition` | 없음 | `tests/v370-improvements.test.js` |
 | `ui/accelPedal` | v3.15.0 가속 페달 점진 램프 모델(680 ms 누름 ease-out, 240 ms 복귀)과 햅틱 마일스톤 | `PEDAL_TIMING`·`PEDAL_MILESTONES`·`idlePedal`·`pressPedal`/`releasePedal`/`dragPedal`·`stepPedal`·`crossedMilestones`·`isFullDetent`·`pressCurve`/`releaseCurve` | 없음 | `tests/v3150-accel-haptics.test.js` |
+| `ui/tuningPrefs` | v3.16.0 Tuning Workshop 엔진별 저장(부스트·캠·점화 시기) — `engine-lab-tuning` | `TUNING_STORAGE_KEY`·`readTuningStore`/`writeTuningStore`·`tuningForEngine`·`readEngineTuning`/`writeEngineTuning`·`withEngineTuning` | core, platform | `tests/v3160-tuning-workshop.test.js` |
 | `ui/useProgressivePedal` | v3.15.0 가속 페달 버튼의 포인터·키 홀드 해석과 취소/블러/숨김/언마운트 클린업 | `useProgressivePedal` | react | smoke |
 | `platform/haptics` | v3.15.0 진동 피드백(feature-detect `navigator.vibrate`, 45 ms 레이트 리밋, 패턴) | `HAPTICS_PATTERN`·`HAPTICS_MIN_GAP_MS`·`hapticsSupported`·`vibratePattern`·`createHaptics` | 없음 | `tests/v3150-accel-haptics.test.js` |
 | `features/cluster/registry.js` | 계기판 스타일 메타(이름·설명 키) | `CLUSTER_STYLES`·`CLUSTER_STYLE_META`(+`ui/prefs` 재수출) | ui/prefs | `tests/v380-improvements.test.js` |
@@ -102,6 +104,7 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 | `engine-lab-ui-tips` | 팁 표시 | `ui/prefs.js` |
 | `engine-lab-cluster-style` | `classic` | `ui/prefs.js` |
 | `engine-lab-exhaust-tuning` | `{preset:'stock',popIntensity:.35,balance:.5}` | `audio/prefs.js` |
+| `engine-lab-tuning` | `{version:1,engines:{}}` (per-engine `{preset,boostPct,cam,timing}`) | `ui/tuningPrefs.js` |
 | `engine-lab-exhaust-space` | `{room:'street',boost:1}` | `audio/prefs.js` |
 | `engine-lab-graphics-choice` / `engine-lab-graphics` / `engine-lab-combustion-fx` | 최고 화질 / enhanced | `graphicsModel.js` (2단계에 `render/model/quality.js`로 이동 예정) |
 | `engine-lab-setups` / `engine-lab-recent-powertrains` | `[]` | `BenchPanel.jsx` / `Showroom.jsx` (3단계에 `platform/storage` 경유로 정리 예정) |
@@ -133,12 +136,12 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 - 물리: 100Hz 고정 스텝, 바퀴 일 ≤ 축 출력 에너지 × 구동계 효율, 브레이크는 차를 밀지 않고 정지 상태에서 열을 내지 않는다. P는 UI가 막고 N은 바퀴와 엔진을 분리한다. 하이브리드 DC 버스: `battery kW = motor kW/0.90 + starter kW − generator kW (− regen kW)`. SOC 예비율 1%. 3D 배속은 시각만 바꾼다.
 - 모델 경계(상세: `docs/architecture.md`): `core/engine/combustion.js`는 폴리트로픽 압력 사이클(화학 반응 동역학 아님), `core/drivetrain/traction.js`는 마찰·하중 이동·브레이크 페이드, `core/engine/turbo.js`·`hybrid.js`는 준정적 모델이다. 엔진별 변속 프로파일은 `core/drivetrain/transmissionPresets.js`가 소유하고 `core/drivetrain/transmission.js`가 모든 기어 운동학에 쓴다.
 - 오디오: `audio/model`은 순수(결정론적, NaN 불가), `audio.js`는 플레이어다. `exhaust-samples.mjs`의 WAV가 리팩터링 전후 바이트 동일하면 모델 회귀 0이다.
-- UI: `localStorage` 키 문자열·기본값·`V3.15` 부제 외 사용자에게 보이는 문구·레이아웃·동작은 v3.12.0과 같다(예외: v3.13.0 버그 수정 — 반전 속도 표시, 컴팩트 아크 스케일, `common.dismiss` 문구; v3.14.0 버그 수정 — 캠 로브 위상, 디젤 점화 하드웨어, 계기판 아크 클리핑, 미스파이어 간격, 커스텀 엔진 비교; v3.15.0 기능 — 가속 페달 점진 램프·햅틱과 설정의 진동 토글, 새 저장 키 `engine-lab-haptics`).
+- UI: `localStorage` 키 문자열·기본값·`V3.15` 부제 외 사용자에게 보이는 문구·레이아웃·동작은 v3.12.0과 같다(예외: v3.13.0 버그 수정 — 반전 속도 표시, 컴팩트 아크 스케일, `common.dismiss` 문구; v3.14.0 버그 수정 — 캠 로브 위상, 디젤 점화 하드웨어, 계기판 아크 클리핑, 미스파이어 간격, 커스텀 엔진 비교; v3.15.0 기능 — 가속 페달 점진 램프·햅틱과 설정의 진동 토글, 새 저장 키 `engine-lab-haptics`; v3.16.0 기능 — Lab 튜닝 탭의 부스트 트림·캠·점화 시기·배기 통합과 엔진별 저장 키 `engine-lab-tuning`, 부제 V3.16).
 
 ## 6. 빌드·테스트·가드
 
 ```sh
-npm test                          # Node 테스트 (v3.15.0: 325개)
+npm test                          # Node 테스트 (v3.16.0: 336개)
 npm run build                     # Vite + Full HTML + offline manifest
 node scripts/smoke.mjs            # Playwright: 데스크톱·Pixel 7·320×480·가로·오프라인
 node scripts/exhaust-samples.mjs out/  # 배기 WAV 7종 + summary.json (오디오 회귀 비교)
@@ -149,6 +152,14 @@ node scripts/module-report.mjs --strict  # 4단계부터: 레거시 포함 전�
 `npm run modules`는 v3.12.0에서 **경고 모드**다: 새 모듈 폴더(`core/`, `audio/model/`, `audio/prefs.js`, `ui/`, `platform/`, `features/cluster/`, `render/`, `app/`, `styles/`)는 위반 시 실패하고, 레거시 루트 파일(`audio.js`·`combustionFx.js`·`InstrumentCluster.jsx`·`styles/base.css`의 바이트)은 2~3단계 이관 예정 목록으로만 표시한다.
 
 ## 7. 마이그레이션 이력
+
+### v3.16.0 (Tuning Workshop — 부스트·캠·점화 시기·배기)
+
+- 새 모듈: `core/engine/tuning.js`(순수 튜닝 모델), `ui/tuningPrefs.js`(엔진별 저장 `engine-lab-tuning`). Lab 5번째 탭 `TuningWorkshop.jsx`(레거시 루트 UI, `LabDialog.jsx`가 마운트).
+- 물리: `combustion.js`(캠/배기 VE 밴드, 캠 노킹 여유), `turbo.js`(부스트 트림·스풀 스케일), `bench.js`(차량 프로파일 헤드룸·점화 트림·배기 온도·다이노 부스트 트림), `simulation.js`(부스트 목표·캠 공회전·래틀), `consumption.js`(차량 프로파일 연료/공기 트림), `engine.js`(캠 리프트·듀레이션 밸브 운동). Stock 값은 모두 정확한 항등원.
+- 사운드/FX: `audio/model/params.js`(캠·점화·부스트 트림 → 컷오프·하울·럼블·팝 레이어), `fxModel.js`(점화 지각/캠/배기 → 팝·애프터파이어 강도·열발광).
+- UI: 설정/다이노에 있던 배기·점화/밸브 타이밍 조절을 Lab → 튜닝으로 통합. 1탭 프리셋 Stock/Street/Track/Drag, 개별 슬라이더(부스트 -30..+40 %, 캠 Stock/Street/Track/Race, 점화 -15..+15°), 배기 Stock/Sport/Track+팝앤뱅·밸런스·공간·부스트, 실시간 다이노 델타(피크 hp·Nm·저회전 토크)와 노킹/배기열/거친 공회전 경고, 순정 초기화. NA 엔진은 부스트 비활성 안내.
+- i18n 672키(EN=KO, +46 튜닝 키 + `lab.tab.tuning`), 버전 3.16.0 / 부제 V3.16, 테스트 336개(신규 `tests/v3160-tuning-workshop.test.js` 11개).
 
 ### v3.15.0 (점진적 가속 페달·햅틱)
 

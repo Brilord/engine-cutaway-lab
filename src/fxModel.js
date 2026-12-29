@@ -1,6 +1,7 @@
 // v3.9.0: combustion, intake/exhaust gas, smoke and afterfire visual model.
 // Pure functions only (no DOM, no THREE): every mapping is unit-tested in Node.
 import {burnActivity} from './core/engine/combustion.js';
+import {camProfile as camProfileParams,exhaustFlowParams} from './core/engine/tuning.js';
 
 export const FX_MODES=['enhanced','basic'];
 export const DEFAULT_FX_MODE='enhanced';
@@ -73,7 +74,7 @@ export function misfireFlame(burn,{misfire=0,cycleIndex=0,cylinder=0,time=0}={})
 
 // Afterfire / pop & bang: events per second on overrun, throttle lift or misfire.
 export const POP_PRESET_SCALE={stock:.5,sport:1.4,track:2.6};
-export function popRatePerSecond({rpm=0,maxRPM=6000,fuelCut=false,throttle=0,preset='stock',popIntensity=.35,misfire=0}={}){
+export function popRatePerSecond({rpm=0,maxRPM=6000,fuelCut=false,throttle=0,preset='stock',popIntensity=.35,misfire=0,timing=0,camProfile='stock',boostPct=0}={}){
  const rpmRatio=clamp(rpm/Math.max(1,maxRPM),0,1.15);
  if(rpmRatio<.42)return 0;
  const presetScale=POP_PRESET_SCALE[preset]??POP_PRESET_SCALE.stock;
@@ -81,7 +82,10 @@ export function popRatePerSecond({rpm=0,maxRPM=6000,fuelCut=false,throttle=0,pre
  const overrun=fuelCut?clamp((rpm-1400)/900,0,1)*presetScale:0;
  const lift=(!fuelCut&&throttle<.2&&rpmRatio>.55)?(rpmRatio-.4)*presetScale*1.4:0;
  const misBackfire=m>.2?m*3.2:0;
- return clamp((overrun+lift+misBackfire)*(.3+1.4*p)*2.2,0,16);
+ // v3.16.0: ignition retard, cam overlap and extra boost feed afterfire pops (Stock = 1).
+ const t=Number.isFinite(+timing)?+timing:0,b=Number.isFinite(+boostPct)?+boostPct:0,cam=camProfileParams(camProfile);
+ const tuneScale=1+Math.max(0,-t)*.055+cam.overlap*.75+Math.max(0,b)*.003;
+ return clamp((overrun+lift+misBackfire)*(.3+1.4*p)*2.2*tuneScale,0,20);
 }
 
 // Exhaust heat glow colour stops: cold steel → cherry red → orange → white-orange.
@@ -140,14 +144,16 @@ export function combustionFxState(input={}){
  const unburned={amount:misfire>.15&&spinning?clamp01(misfire):0,color:0x474e59};
 
  // Exhaust manifold / turbo heat: driven by the exhaust gas temperature when available.
+ const preset=exhaust.preset||input.exhaustPreset||'stock',popIntensity=clamp01(input.popIntensity??exhaust.popIntensity??.35),exFlow=exhaustFlowParams(preset);
  const exhaustTemp=Number.isFinite(bench.exhaust)?bench.exhaust:null;
  let heatTarget=exhaustTemp!=null?clamp01((exhaustTemp-210)/470):clamp01(rpmRatio*.6+throttle*.35);
  if(!spinning)heatTarget=Math.min(heatTarget,.04);
- heatTarget=clamp01(heatTarget+overheat*.12);
+ // v3.16.0 workshop tuning adds glow/afterfire energy (Stock values contribute exactly 0).
+ const tuningTiming=Number.isFinite(+exhaust.timing)?+exhaust.timing:0,cam=camProfileParams(exhaust.camProfile),tuningBoost=Number.isFinite(+exhaust.boostPct)?+exhaust.boostPct:0;
+ heatTarget=clamp01(heatTarget+overheat*.12+(exFlow.flame-1)*.05+Math.max(0,-tuningTiming)*.006+cam.overlap*.08+Math.max(0,tuningBoost)*.001);
 
- const preset=exhaust.preset||input.exhaustPreset||'stock',popIntensity=clamp01(input.popIntensity??exhaust.popIntensity??.35);
- const popRate=spinning?popRatePerSecond({rpm,maxRPM,fuelCut,throttle,preset,popIntensity,misfire}):0;
- const popStrength=clamp01(.35+.5*rpmRatio+.3*popIntensity);
+ const popRate=spinning?popRatePerSecond({rpm,maxRPM,fuelCut,throttle,preset,popIntensity,misfire,timing:tuningTiming,camProfile:exhaust.camProfile,boostPct:tuningBoost}):0;
+ const popStrength=clamp((.35+.5*rpmRatio+.3*popIntensity)*exFlow.flame*(1+Math.max(0,-tuningTiming)*.02+cam.overlap*.35),0,1.35);
 
  return {
   spinning,fuelCut,burning,rpmRatio,throttle,boostRatio,misfire,overheat,boostLeak,hotness,

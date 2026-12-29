@@ -20,7 +20,7 @@ import {KO} from '../src/ui/i18n/ko.js';
 
 // v3.12.0: the flat v3.11 physics files moved into src/core/{math,engine,drivetrain,data,sim,analysis}.
 // Same 26-module purity rule as before, plus monitor.js and powertrainChecks.js (28 core modules in total).
-const coreModules=['math/physicsMath.js','data/engineOperatingProfiles.js','engine/cooling.js','data/vehicleProfiles.js','data/vehicleCalibration.js','data/stockFuel.js','engine/combustion.js','drivetrain/traction.js','drivetrain/hybridPresets.js','drivetrain/transmission.js','drivetrain/transmissionPresets.js','drivetrain/longitudinal.js','drivetrain/vehicle.js','engine/engineDynamics.js','drivetrain/hybrid.js','drivetrain/power.js','engine/engine.js','sim/consumption.js','engine/turbo.js','sim/bench.js','sim/simulation.js','engine/faults.js','analysis/compare.js','data/powertrainCatalog.js','analysis/drag.js','analysis/vehicleBenchmark.js','sim/monitor.js','analysis/powertrainChecks.js'];
+const coreModules=['math/physicsMath.js','data/engineOperatingProfiles.js','engine/cooling.js','data/vehicleProfiles.js','data/vehicleCalibration.js','data/stockFuel.js','engine/combustion.js','engine/tuning.js','drivetrain/traction.js','drivetrain/hybridPresets.js','drivetrain/transmission.js','drivetrain/transmissionPresets.js','drivetrain/longitudinal.js','drivetrain/vehicle.js','engine/engineDynamics.js','drivetrain/hybrid.js','drivetrain/power.js','engine/engine.js','sim/consumption.js','engine/turbo.js','sim/bench.js','sim/simulation.js','engine/faults.js','analysis/compare.js','data/powertrainCatalog.js','analysis/drag.js','analysis/vehicleBenchmark.js','sim/monitor.js','analysis/powertrainChecks.js'];
 const srcRoot=resolve(dirname(fileURLToPath(import.meta.url)),'../src');
 const readSrc=p=>readFileSync(resolve(srcRoot,p),'utf8');
 const walk=(dir,out=[])=>{for(const name of readdirSync(resolve(srcRoot,dir))){const p=dir?dir+'/'+name:name;if(statSync(resolve(srcRoot,p)).isDirectory())walk(p,out);else out.push(p);}return out;};
@@ -143,7 +143,7 @@ test('v3.12 storage: only platform/storage.js touches localStorage directly; new
 
 test('v3.12 i18n: en.js and ko.js have identical key sets and translate falls back to English',()=>{
  const enKeys=Object.keys(EN),koKeys=Object.keys(KO);
- assert.equal(enKeys.length,625);assert.equal(koKeys.length,625);
+ assert.equal(enKeys.length,672);assert.equal(koKeys.length,672);
  assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
  assert.deepEqual(Object.keys(uiI18n.STRINGS),['en','ko']);
  assert.equal(uiI18n.translate('fr','cluster.title'),EN['cluster.title']);

@@ -169,13 +169,13 @@ test('v3.10 UI strings describe the maximum default in Korean and English',()=>{
  assert.ok(STRINGS.ko['settings.quality.high'].includes('최고 화질'));assert.ok(STRINGS.ko['settings.quality.high'].includes('기본'));
  assert.ok(STRINGS.en['settings.quality.note'].includes('shadows'));assert.ok(STRINGS.ko['settings.quality.note'].includes('그림자'));
  assert.equal(translate('ko','settings.reset'),'기본값으로 초기화');
- assert.ok(translate('en','app.subtitle').includes('V3.15'));assert.ok(translate('ko','app.subtitle').includes('V3.15'));
+ assert.ok(translate('en','app.subtitle').includes('V3.16'));assert.ok(translate('ko','app.subtitle').includes('V3.16'));
  assert.ok(translate('ko','app.subtitle').includes('최고 화질'));assert.ok(translate('en','app.subtitle').includes('Maximum graphics'));
 });
 
 test('v3.10 package version is bumped to 3.10.0 in package.json and lockfile',()=>{
  const pkg=JSON.parse(src('../package.json'));
- assert.equal(pkg.version,'3.15.0');
+ assert.equal(pkg.version,'3.16.0');
  const lock=JSON.parse(src('../package-lock.json'));
- assert.equal(lock.version,'3.15.0');assert.equal(lock.packages[''].version,'3.15.0');
+ assert.equal(lock.version,'3.16.0');assert.equal(lock.packages[''].version,'3.16.0');
 });

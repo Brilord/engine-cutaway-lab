@@ -5,6 +5,7 @@ import {finite,REFERENCE_RPM,toneProfile,firingFrequency,cycleFrequency} from '.
 import {exhaustTuning,exhaustCharacter,exhaustSpace} from './character.js';
 import {formantBands,AUDIO_MIX} from './mix.js';
 import {idleLope} from './events.js';
+import {camProfile} from '../../core/engine/tuning.js';
 
 // Engine-independent state mapping: live physics -> synthesis parameters.
 // Every output is finite and clamped so a NaN in telemetry can not reach the
@@ -21,6 +22,11 @@ export function audioActive({power={},engine,ignition=true,vehicle}={}){
 }
 export function audioParams(input={}){
  const tuning=exhaustTuning({preset:input.exhaustPreset??input.preset,popIntensity:input.popIntensity,balance:input.balance});
+ // v3.16.0 Tuning Workshop: cam profile & ignition timing shape sound character (Stock = identity).
+ const cam=camProfile(input.camProfile);
+ const tuningTiming=clamp(finite(input.timing,0),-20,20);
+ const boostPct=clamp(finite(input.boostPct,0),-30,40);
+ const tunePop=1+Math.max(0,-tuningTiming)*.055+cam.overlap*.75+Math.max(0,boostPct)*.003;
  const engine=input.engine||{id:'single',order:[1]};
  const rpm=clamp(finite(input.rpm,0),0,20000);
  const throttle=clamp(finite(input.throttle,0),0,1);
@@ -48,12 +54,12 @@ export function audioParams(input={}){
  const space=exhaustSpace({room:input.room,boost:input.volumeBoost});
  // Exhaust: muted during fuel cut (overrun/rev limiter) except for pop events.
  const exhaustGain=clamp((combustion?(fuelCut?.05:clamp(.32+.68*load,0,1)):0)*tuning.exhaustScale,0,1.6);
- const cutoffHz=clamp((260+rpm*.34+load*2500+(diesel?120:0)+(twoStroke?300:0))*tuning.cutoffScale*character.brightness,220,Math.min(11000,9000*Math.max(1,tuning.cutoffScale)));
+ const cutoffHz=clamp((260+rpm*.34+load*2500+(diesel?120:0)+(twoStroke?300:0))*tuning.cutoffScale*character.brightness*(1+(cam.highEnd-1)*.8),220,Math.min(11000,9000*Math.max(1,tuning.cutoffScale)));
  const knockGain=knock>.55?clamp((knock-.55)*.55,0,.24):0;
  const motorPower=Math.abs(motorKW)+Math.abs(regenKW)*.7;
  const motorWhineHz=clamp(motorRPM/60*6,0,5200);
  const turboWhistleHz=clamp(300+turboRPM*.018,220,6200);
- const fireRumble=profile.rumble>0?clamp(profile.rumble*(.4+.6*load)*tuning.exhaustScale*(character.rumble??1),0,.55):0;
+ const fireRumble=profile.rumble>0?clamp(profile.rumble*(.4+.6*load)*tuning.exhaustScale*(character.rumble??1)*cam.idleLope,0,.55*Math.max(1,cam.idleLope)):0;
  // v3.10 tone layers: formant centres, load-driven punch/growl/intake, idle lope, valve tick.
  const bands=formantBands(engine,{rpm,load});
  const lope=idleLope(engine,{rpm,load,time:0});
@@ -64,13 +70,13 @@ export function audioParams(input={}){
  const lowBodyHz=clamp(58+firingHz*.22+rpm*.006+load*22+(diesel?14:0),60,220);
  const lowBodyGain=running?clamp((.12+.32*loadCurve)*tuning.exhaustScale*(character.lowBody??1),0,.85):0;
  const howlHz=clamp(720+rpm*.20+load*850+(diesel?-180:0),800,2400);
- const howlGain=running?clamp((.06+.62*loadCurve*(.45+.55*clamp(rpm/6500,0,1)))*tuning.exhaustScale*(character.howl??1),0,1.0):0;
+ const howlGain=running?clamp((.06+.62*loadCurve*(.45+.55*clamp(rpm/6500,0,1)))*tuning.exhaustScale*(character.howl??1)*(1+(cam.highEnd-1)*.7),0,1.0):0;
  const overrunActive=fuelCut&&combustion&&rpm>1150;
  const overrunFactor=clamp((rpm-1150)/1800,0,1);
  const overrunGain=overrunActive?clamp((.30+.50*overrunFactor)*tuning.exhaustScale*(character.overrun??1),0,.9):0;
  const overrunHz=clamp(170+rpm*.022+(diesel?30:0),150,420);
  const burbleOn=overrunActive&&tuning.popScale>0&&rpm>1300;
- const burbleRateHz=burbleOn?clamp(clamp((rpm-1300)/650,0,5.5)*(.45+.55*Math.min(1.5,tuning.popScale))*(character.burble??1),0,7):0;
+ const burbleRateHz=burbleOn?clamp(clamp((rpm-1300)/650,0,5.5)*(.45+.55*Math.min(1.5,tuning.popScale))*(character.burble??1)*(1+cam.overlap*.5),0,7*(1+cam.overlap*.5)):0;
  const burbleGain=burbleOn?clamp((.10+.14*clamp((rpm-1300)/4000,0,1))*tuning.popScale*(character.burble??1),0,.45):0;
  const reverbWet=+(space.wet*(combustion?1:0)*(running?1:.55)*(.6+.4*loadCurve)).toFixed(3);
  const sourceGain=Math.max(exhaustGain,overrunGain);
@@ -94,7 +100,7 @@ export function audioParams(input={}){
   burbleRateHz:+burbleRateHz.toFixed(2),burbleGain:+burbleGain.toFixed(3),
   reverbWet,roomId:space.room,volumeBoost:space.boost,
   intakeGain:+(running?clamp(load*(.04+.38*loadCurve*clamp((rpm-700)/5200,0,1)),0,.5)*tuning.mechScale:0).toFixed(4),
-  lopeDepth:+(running?lope.depth:0).toFixed(4),lopeRateHz:lope.rateHz,
+  lopeDepth:+(running?lope.depth*cam.idleLope:0).toFixed(4),lopeRateHz:lope.rateHz,
   mechTickHz:+clamp(900+rpm*.22,700,3400).toFixed(1),
   mechTickGain:+(running?clamp((.012+.03*load+Math.min(.02,rpm/200000))*tuning.mechScale,0,.08):0).toFixed(4),
   subCutHz:AUDIO_MIX.subCutHz,softClipDrive:+(1.2+.3*tuning.drive).toFixed(2),
@@ -110,8 +116,8 @@ export function audioParams(input={}){
   // Knock: high-frequency ping band above a risk threshold.
   knockGain:+knockGain.toFixed(4),knockHz:+clamp(2600+firingHz*1.5,2200,6400).toFixed(1),
   // Rev-limiter / overrun fuel-cut pops.
-  popRateHz:+(fuelCut&&rpm>2200?clamp((rpm-2000)/900,0,9)*tuning.popRateScale*(character.popBoost??1):0).toFixed(2),
-  popGain:+(fuelCut&&combustion?clamp((.12+.3*load)*tuning.popScale*Math.min(1.3,character.popBoost??1),0,.8):0).toFixed(3),
+  popRateHz:+(fuelCut&&rpm>2200?clamp(clamp((rpm-2000)/900,0,9)*tuning.popRateScale*(character.popBoost??1)*tunePop,0,14):0).toFixed(2),
+  popGain:+(fuelCut&&combustion?clamp((.12+.3*load)*tuning.popScale*Math.min(1.3,character.popBoost??1)*tunePop,0,.8*Math.max(1,tunePop)):0).toFixed(3),
   // Misfire: irregular low-frequency pops; zero when healthy.
   misfirePopHz:+(running&&misfire>0?clamp(1.6+4.4*misfire,0,7):0).toFixed(2),
   misfirePopGain:+(running&&misfire>0?clamp((.12+.26*load)*misfire,0,.55):0).toFixed(3),
@@ -143,5 +149,5 @@ export function audioTelemetryInput(s,c,spec){
  const throttle=clamp(finite(c?.throttle,0),0,1),idle=finite(cur.idleRPM,800);
  const load=(finite(p.rpm,0)>idle+400&&throttle<.02&&!p.combustion)?0:p.combustion?Math.max(throttle,Math.min(1,(finite(r.manifoldBar,1)-.35)*.55)):throttle;
  const turboOn=!!(TURBO_TYPES[c?.turboType]?.max>0);
- return {rpm:Math.max(1,finite(p.rpm,0)),throttle,load,manifoldBar:r.manifoldBar,combustion:!!p.combustion,fuelCut:!!p.fuelCut,knock:finite(b.knock,0),boost:finite(t.boost,0),turboShaftRPM:finite(t.shaftRPM,0),motorKW,motorRPM,regenKW:finite(v.regenKW,0),exhaustPreset:c?.exhaustPreset,popIntensity:c?.popIntensity,balance:c?.balance,room:c?.exhaustRoom,volumeBoost:c?.exhaustBoost,vehicleId:c?.vehicleId||'',misfire:finite(c?.faults?.misfire,0)/100,boostLeak:turboOn?finite(c?.faults?.boostLeak,0)/100:0};
+ return {rpm:Math.max(1,finite(p.rpm,0)),throttle,load,manifoldBar:r.manifoldBar,combustion:!!p.combustion,fuelCut:!!p.fuelCut,knock:finite(b.knock,0),boost:finite(t.boost,0),turboShaftRPM:finite(t.shaftRPM,0),motorKW,motorRPM,regenKW:finite(v.regenKW,0),exhaustPreset:c?.exhaustPreset,popIntensity:c?.popIntensity,balance:c?.balance,room:c?.exhaustRoom,volumeBoost:c?.exhaustBoost,vehicleId:c?.vehicleId||'',misfire:finite(c?.faults?.misfire,0)/100,boostLeak:turboOn?finite(c?.faults?.boostLeak,0)/100:0,camProfile:c?.tune?.camProfile||'stock',timing:finite(c?.tune?.timing,0),boostPct:finite(c?.tune?.boostPct,0)};
 }

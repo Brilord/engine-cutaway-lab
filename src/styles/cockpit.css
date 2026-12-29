@@ -94,7 +94,7 @@
 .labDialog{width:min(820px,calc(100vw - 24px));padding:18px}
 .labDialog .dialogHead{margin-bottom:8px}
 .labDialog .dialogHead h2{font-size:24px}
-.labTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.labTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
 .workbench .labTabs button{min-height:42px;padding:0 10px}
 .cutawayPanel{display:grid;gap:8px}
 .cutawayPanel .consoleGrid label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#b7c6cc}

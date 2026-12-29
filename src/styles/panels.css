@@ -116,3 +116,48 @@
  .dragWinner{font-size:15px}
  .faultDialog{padding:12px;width:calc(100vw - 16px);max-height:calc(100dvh - 20px)}
 }
+/* v3.16.0 Tuning Workshop (Lab tab) — boost, cam, ignition timing, unified exhaust setup + live deltas */
+.tuningWorkshop{display:grid;gap:10px}
+.tuningHead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tuningHead h3{margin:0;font-size:18px;letter-spacing:-.03em}
+.tuningHead p{margin:3px 0 0;font-size:11px;color:#a9b8c0}
+.tuningBadge{font-size:10px;font-weight:700;color:#b6f1d8;background:#193b32;border:1px solid #3d7564;border-radius:999px;padding:5px 9px;white-space:nowrap}
+.tuningPresets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.workbench .tuningPreset{min-height:44px;padding:0 6px;font-size:12px;font-weight:700}
+.workbench .tuningPreset.selected{background:#1d4538;border-color:#5aa687;color:#b6f1d8}
+.tuningDeltas{padding:10px;border:1px solid #34454e;border-radius:9px;background:#10181d}
+.tuningDeltas .panelTitle{margin-bottom:6px}
+.tuningDeltaGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tuningDeltaGrid>div{border:1px solid #2d3e46;border-radius:7px;background:#0d1418;padding:7px 8px;min-width:0}
+.tuningDeltaGrid small{display:block;font-size:9px;color:#8fa6ae;letter-spacing:.03em}
+.tuningDeltaGrid b{display:block;font-size:16px;color:#eef6f4;font-variant-numeric:tabular-nums;margin:2px 0}
+.tuningDeltaGrid span{display:block;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.tuningDeltaGrid .up{color:#8be0bf}
+.tuningDeltaGrid .down{color:#ffbd8c}
+.tuningHealth{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tuningPill{font-size:10px;font-weight:650;padding:5px 8px;border-radius:999px;border:1px solid #34454e;background:#121b1f;color:#b9cace;white-space:nowrap}
+.tuningPill.sev-ok{border-color:#2d5647;background:#0f231e;color:#8be0bf}
+.tuningPill.sev-caution{border-color:#7d5d2b;background:#2a2012;color:#ffd08a}
+.tuningPill.sev-high{border-color:#a84a41;background:#351a18;color:#ff9f92}
+.tuningPill.sev-na{color:#9fb0b6}
+.tuningGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tuningCard{border:1px solid #34454e;border-radius:9px;background:#10181d;padding:9px 10px;min-width:0}
+.tuningCard.exhaustTuning{margin:0;padding:9px 10px}
+.tuningCardHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+.tuningCardHead h4{margin:0;font-size:12px;color:#e2ebea;letter-spacing:-.01em}
+.tuningCardHead b{font-size:13px;color:#ffbd8c;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tuningSeg{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:5px;margin:3px 0 5px}
+.workbench .tuningSeg button{min-height:40px;padding:0 5px;font-size:11px;font-weight:700}
+.workbench .tuningSeg button.selected{background:#1d4538;border-color:#5aa687;color:#b6f1d8}
+.tuningCard .benchRange,.tuningCard .label{margin:6px 0 4px}
+.tuningCard .consoleNote{margin:4px 0 0;font-size:10px}
+.tuningNa{color:#ffd08a!important}
+.tuningFooter{margin-top:2px}
+.workbench .tuningReset{min-height:44px;font-size:12px;font-weight:750;background:#2a2012;border-color:#8a6430;color:#ffd9a1}
+.workbench .tuningReset:hover{background:#3a2b16}
+@media(max-width:700px){
+ .tuningGrid{grid-template-columns:1fr}
+ .tuningDeltaGrid{grid-template-columns:1fr 1fr}
+ .tuningDeltaGrid>div:last-child{grid-column:1/-1}
+ .workbench .tuningPreset{min-height:44px;font-size:11px}
+}

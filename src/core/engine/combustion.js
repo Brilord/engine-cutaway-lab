@@ -1,10 +1,14 @@
 // Reduced-order cylinder thermodynamics. Absolute pressure in bar, volume in cm³.
 // Not a CFD model: the burn curve is prescribed, not solved from chemistry.
 import {clamp,airDensityRatio} from '../math/physicsMath.js';
+import {camVeFactor,exhaustFlowFactor,camProfile} from './tuning.js';
 export function airCharge(spec,rpm,load,boost=0,tune={}){
  const speed=clamp(rpm/spec.maxRPM,0,1.1),t=clamp(load,0,1),diesel=spec.fuel==='Diesel';
  const op=spec.operating;
- const ve=op?clamp((.76+.25*Math.exp(-Math.pow((speed-op.peak)/.36,2))-.045*speed**4)*op.ve+(tune.valveTiming||0)/180,.50,1.17):clamp(.80+.13*Math.exp(-Math.pow((speed-.58)/.35,2))-.12*speed**4+(tune.valveTiming||0)/180,.58,1.08);
+ const baseVe=op?clamp((.76+.25*Math.exp(-Math.pow((speed-op.peak)/.36,2))-.045*speed**4)*op.ve+(tune.valveTiming||0)/180,.50,1.17):clamp(.80+.13*Math.exp(-Math.pow((speed-.58)/.35,2))-.12*speed**4+(tune.valveTiming||0)/180,.58,1.08);
+ // v3.16.0 Tuning Workshop: cam profile and free-flow exhaust shift breathing across the rpm band.
+ // Both factors are exactly 1 at Stock values, so every baseline calibration is unchanged.
+ const ve=clamp(baseVe*camVeFactor(tune.camProfile,speed)*exhaustFlowFactor(tune.exhaustPreset,speed),.40,1.45);
  const manifoldBar=1.01325*(diesel?.94+.02*t:.19+.81*t)+Math.max(0,boost);
  // Intake density tracks ambient temperature through the ideal-gas law; the
  // 25 °C reference reproduces the original coefficients exactly.
@@ -19,7 +23,8 @@ export function knockRisk(spec,charge,tune={},coolant=90){
  const fuelMargin=spec.fuel==='Ethanol'?.55:spec.fuel==='Hydrogen'?.16:spec.fuel==='LPG'?.14:0;
  // A cooling fault adds a hot-spot knock margin bonus that only appears once the engine is hot; 0 when healthy.
  const faultKnock=(tune.coolingFault||0)*clamp((coolant-95)/40,0,1)*.35;
- return clamp((spec.compression-10)*.055+(charge.manifoldBar-1.4)*.42+(tune.timing||0)*.025+(coolant-95)*.006-fuelMargin+faultKnock,0,1);
+ const camKnock=camProfile(tune.camProfile).knock;
+ return clamp((spec.compression-10)*.055+(charge.manifoldBar-1.4)*.42+(tune.timing||0)*.025+(coolant-95)*.006-fuelMargin+faultKnock+camKnock,0,1);
 }
 export function cylinderVolume(spec,phase){
  // Phase 0 denotes firing TDC; a two-stroke uses one revolution per cycle.

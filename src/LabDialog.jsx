@@ -6,8 +6,9 @@ import {DragRacePanel} from './DragRace.jsx';
 import {FaultPanel} from './FaultDiagnostics.jsx';
 import {ComponentInspector} from './ComponentInspector.jsx';
 import {closeOnBackdropClick} from './dialogUtils.js';
+import {TuningWorkshop} from './TuningWorkshop.jsx';
 
-export const LAB_TABS=['cutaway','compare','drag','fault'];
+export const LAB_TABS=['cutaway','tuning','compare','drag','fault'];
 
 // v3.7.0: one integrated Lab sheet for the four "view & experiment" journeys —
 // cutaway controls & parts, comparison, drag race and fault injection.
@@ -43,6 +44,7 @@ export function LabDialog({lab,dialog,tab,onTab,session}){
    {LAB_TABS.map(id=><button key={id} type="button" role="tab" aria-selected={tab===id} className={tab===id?'selected':''} onClick={()=>onTab(id)}>{t('lab.tab.'+id)}</button>)}
   </div>
   {tab==='cutaway'&&<CutawayPanel lab={lab}/>}
+  {tab==='tuning'&&<TuningWorkshop lab={lab}/>}
   {tab==='compare'&&<ComparePanel lab={lab} session={session}/>}
   {tab==='drag'&&<DragRacePanel lab={lab} session={session}/>}
   {tab==='fault'&&<FaultPanel lab={lab}/>}

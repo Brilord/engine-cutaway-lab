@@ -1,7 +1,7 @@
-# Engine Cutaway Lab — Architecture (v3.16.0)
+# Engine Cutaway Lab — Architecture (v3.17.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
-v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을, v3.14.0은 파일 이동·리팩터링 없이 버그 감사 3차 수정과 회귀 테스트만 더했다. v3.15.0은 점진적 가속 페달(`ui/accelPedal.js`·`ui/useProgressivePedal.js`)과 햅틱(`platform/haptics.js`, `ui/prefs.js`의 `engine-lab-haptics`)을 더했다. v3.16.0은 **Tuning Workshop** — 부스트 트림·캠 프로파일·점화 시기·배기 셋업을 Lab 탭으로 통합하고 `core/engine/tuning.js`(순수)와 `ui/tuningPrefs.js`(엔진별 저장)를 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
+v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을, v3.14.0은 파일 이동·리팩터링 없이 버그 감사 3차 수정과 회귀 테스트만 더했다. v3.15.0은 점진적 가속 페달(`ui/accelPedal.js`·`ui/useProgressivePedal.js`)과 햅틱(`platform/haptics.js`, `ui/prefs.js`의 `engine-lab-haptics`)을 더했다. v3.16.0은 **Tuning Workshop** — 부스트 트림·캠 프로파일·점화 시기·배기 셋업을 Lab 탭으로 통합하고 `core/engine/tuning.js`(순수)와 `ui/tuningPrefs.js`(엔진별 저장)를 더했다. v3.17.0은 **모든 엔진 소리(하이브리드 EV 상시 험·로터리/2행정 링·저회전 프레즌스 밴드)**, **모바일 클래식 아날로그 계기판 노출과 계기판 스타일 칩 라벨**, **하이브리드 출력 강화(7종 프리셋)**, **썸존 가속·브레이크 페달 개편**(`styles/v317-mobile.css`)을 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
 전체 설계 배경과 2~4단계 로드맵은 `docs/` 밖의 설계 문서(v3.12 착수 기준)와 `CHANGELOG.md`를 참고한다.
 
 ## 1. 레이어 (한 장)
@@ -39,7 +39,7 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 | `core/engine/tuning.js` | v3.16.0 Tuning Workshop 순수 모델: 부스트 트림·캠 프로파일·점화 시기·배기 유동·체감 경고 | `TUNING_DEFAULTS`·`TUNING_PRESETS`·`CAM_PROFILES`·`EXHAUST_FLOW`·`normalizeTuning`·`matchTuningPreset`·`boostFactor`/`boostTarget`/`boostSpoolScale`·`camVeFactor`·`exhaustFlowFactor`·`timingTorqueTrim`·`tuningTorqueFactor`·`tuningHeatOffset`·`tuningPopFactor`·`applyTuningToTune`·`estimateTuningHealth` | core | `tests/v3160-tuning-workshop.test.js` |
 | `core/sim/*` | 100Hz 결정론 스텝·다이노·소비·모니터 | `initialSimulation`·`stepSimulation`·`defaultTune`… | core | `tests/all-powertrains.test.js` 등 |
 | `core/analysis/*` | 비교·드래그·벤치마크·물리 검증 | `runVehicleSuite`·`runPowertrainChecks`… | core | `tests/v360-improvements.test.js` 등 |
-| `audio/model` | 엔진 지오메트리+상태 → 배기 파형·고조파·합성 파라미터(순수) | `audioParams`·`audioActive`·`audioTelemetryInput`·`exhaustCharacter`·`richExhaustHarmonics`·`exhaustSpace`… (34개, `index.js`) | core | `tests/audio-model.test.js`, `tests/v3110-exhaust-bugs.test.js`, `tests/v3130-bugs-detail.test.js` |
+| `audio/model` | 엔진 지오메트리+상태 → 배기 파형·고조파·합성 파라미터(순수) | `audioParams`·`audioActive`·`audioTelemetryInput`·`audioAudibility`·`exhaustCharacter`·`richExhaustHarmonics`·`exhaustSpace`… (35개, `index.js`) | core | `tests/audio-model.test.js`, `tests/v3110-exhaust-bugs.test.js`, `tests/v3130-bugs-detail.test.js` |
 | `render/mechanics` | v3.13.0 깊은 3D 기계 디테일: 레이아웃 모델(순수) + 빌더 + 프레임 애니메이션 | `journalPositions`·`crankLayout`·`pistonDetailSpec`·`valvetrainDetailSpec`·`intakeDetailSpec`·`exhaustDetailSpec`·`turboDetailSpec`·`blockRibXs`·`accessorySpec`·`exhaustHeatTint`·`beltScrollPerRadian`·`buildRenderMechanics`·`buildExhaustHardware`·`updateRenderMechanics` | core, three | `tests/v3130-bugs-detail.test.js`, smoke |
 | `audio/prefs` | 배기 튜닝·공간/부스트 설정 저장 | `readExhaustTuning`/`writeExhaustTuning`/`readExhaustSpace`/`writeExhaustSpace`·`EXHAUST_*_STORAGE_KEY` | audio/model, platform | `tests/v350-improvements.test.js`, `tests/v3110-exhaust-bugs.test.js` |
 | `ui/i18n` | 언어 감지·문자열 조회(KO/EN 672키) | `STRINGS`·`translate`·`LANGS`·`normalizeLang`·`detectLanguage` | 없음 | `tests/ui-ux.test.js` |
@@ -141,7 +141,7 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 ## 6. 빌드·테스트·가드
 
 ```sh
-npm test                          # Node 테스트 (v3.16.0: 336개)
+npm test                          # Node 테스트 (v3.17.0: 351개)
 npm run build                     # Vite + Full HTML + offline manifest
 node scripts/smoke.mjs            # Playwright: 데스크톱·Pixel 7·320×480·가로·오프라인
 node scripts/exhaust-samples.mjs out/  # 배기 WAV 7종 + summary.json (오디오 회귀 비교)
@@ -152,6 +152,13 @@ node scripts/module-report.mjs --strict  # 4단계부터: 레거시 포함 전�
 `npm run modules`는 v3.12.0에서 **경고 모드**다: 새 모듈 폴더(`core/`, `audio/model/`, `audio/prefs.js`, `ui/`, `platform/`, `features/cluster/`, `render/`, `app/`, `styles/`)는 위반 시 실패하고, 레거시 루트 파일(`audio.js`·`combustionFx.js`·`InstrumentCluster.jsx`·`styles/base.css`의 바이트)은 2~3단계 이관 예정 목록으로만 표시한다.
 
 ## 7. 마이그레이션 이력
+
+### v3.17.0 (모든 엔진 소리·모바일 아날로그 계기판·하이브리드 출력·썸 페달)
+
+- 새 모듈 폴더 없음. `audio/model/mix.js`에 순수 추정기 `audioAudibility()`(35번째 공개 이름), `audio/model/params.js`에 `evHumGain`·`presenceGain/Hz/Q`·`presence` 파라미터와 EV 상시 험/2행정·로터리 링 가청 대역 이동, `audio/model/waveform.js`에 spacing/diesel tilt, `audio.js`에 `presenceFilter` 레이어, `audioOffline.js`에 동일 프레즌스 미러링.
+- 하이브리드: `core/drivetrain/hybridPresets.js` 7종 프리셋의 모터·토크·발전기·방전/충전 정격 상향(구조·DC 버스 보존식·SOC 밴드 유지).
+- 모바일 UI: 새 `styles/v317-mobile.css`(마지막 import) — Simple 세로 폰에서 클래식 아날로그 2다이얼 표시, 계기판 칩 `Cluster · Classic` 라벨, 썸존 페달(80/64/56px, 상단 % 행·하단 아이콘, 붉은 브레이크·초록 가속), Pro 패널 열림 시 계기판 숨김. `ClusterControls.jsx` 칩 라벨, `ui/useProgressivePedal.js`·`useMomentaryPedal.js` 절대 썸 위치 변조(하단=최대, 8px 데드존).
+- i18n 672키(EN=KO, 키 변경 없음), 버전 3.17.0 / 부제 V3.17, 테스트 351개(신규 `tests/v3170-audio-analog-cluster.test.js`·`tests/v3170-hybrid-pedals.test.js` 15개).
 
 ### v3.16.0 (Tuning Workshop — 부스트·캠·점화 시기·배기)
 

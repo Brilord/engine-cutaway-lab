@@ -118,6 +118,10 @@ export class EngineAudio {
   this.growlFilter=ctx.createBiquadFilter();this.growlFilter.type='bandpass';this.growlFilter.frequency.value=760;this.growlFilter.Q.value=1.6;
   this.growlGain=ctx.createGain();this.growlGain.gain.value=0;
   this.exhaustMod.connect(this.growlFilter).connect(this.growlGain).connect(this.mix);
+  // Layer C2 — v3.17.0 phone presence (200–800 Hz): keeps slow/low-firing engines audible on phone speakers.
+  this.presenceFilter=ctx.createBiquadFilter();this.presenceFilter.type='bandpass';this.presenceFilter.frequency.value=340;this.presenceFilter.Q.value=1;
+  this.presenceGain=ctx.createGain();this.presenceGain.gain.value=0;
+  this.exhaustMod.connect(this.presenceFilter).connect(this.presenceGain).connect(this.mix);
   // Layer D — v3.11 backpressure / low body (60–220 Hz): muffler volume & chesty thump.
   this.lowBodyFilter=ctx.createBiquadFilter();this.lowBodyFilter.type='bandpass';this.lowBodyFilter.frequency.value=110;this.lowBodyFilter.Q.value=1.35;
   this.lowBodyGain=ctx.createGain();this.lowBodyGain.gain.value=0;
@@ -226,6 +230,9 @@ export class EngineAudio {
   smooth(this.growlFilter.frequency,p.growlHz,ctx,.09);
   smooth(this.growlFilter.Q,p.growlQ,ctx,.12);
   smooth(this.growlGain.gain,p.growlGain,ctx,.085);
+  smooth(this.presenceFilter.frequency,p.presenceHz||340,ctx,.09);
+  smooth(this.presenceFilter.Q,p.presenceQ||1,ctx,.12);
+  smooth(this.presenceGain.gain,p.presenceGain||0,ctx,.085);
   smooth(this.lowBodyFilter.frequency,p.lowBodyHz,ctx,.09);
   smooth(this.lowBodyFilter.Q,p.lowBodyQ,ctx,.12);
   smooth(this.lowBodyGain.gain,p.lowBodyGain,ctx,.085);

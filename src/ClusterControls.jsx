@@ -64,7 +64,7 @@ export function ClusterStyleChip({onOpen}){
  const meta=CLUSTER_STYLE_META[clusterStyle]||CLUSTER_STYLE_META.classic;
  return <div className="clusterStyleChip" role="group" aria-label={t('cluster.title')}>
   <button type="button" className="clusterStyleMain" onClick={onOpen} aria-haspopup="dialog" aria-label={t('cluster.switchAria',{name:t(meta.nameKey)})} title={t('cluster.title')}>
-   <Icon name="gauge"/><span className="clusterStyleName">{t(meta.shortKey)}</span><span className="clusterStyleCaret" aria-hidden="true">⌄</span>
+   <Icon name="gauge"/><span className="clusterStyleLabel">{t('cluster.button')}</span><span className="clusterStyleSep" aria-hidden="true">·</span><span className="clusterStyleName">{t(meta.shortKey)}</span><span className="clusterStyleCaret" aria-hidden="true">⌄</span>
   </button>
   <button type="button" className="clusterStyleNext" onClick={()=>cycleClusterStyle(1)} aria-label={t('cluster.nextAria')} title={t('cluster.next')}><Icon name="switch"/></button>
  </div>;

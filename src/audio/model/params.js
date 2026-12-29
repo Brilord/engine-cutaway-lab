@@ -16,6 +16,10 @@ import {camProfile} from '../../core/engine/tuning.js';
 export function audioActive({power={},engine,ignition=true,vehicle}={}){
  const p=power||{},v=vehicle||{};
  if(!ignition&&!Math.abs(finite(p.motorKW,0))&&!Math.abs(finite(p.regenKW,0))&&!Math.abs(finite(v.regenKW,0)))return false;
+ // v3.17.0: a hybrid with ignition on is never silent — in EV / auto-stop standby the inverter
+ // ready hum (motorWhineGain/motorWhineHz) replaces the combustion layers.
+ const hybrid=!!engine?.hybrid||!!engine?.vehicleProfile?.powerSplit||/hybrid/i.test(engine?.id||'');
+ if(ignition&&hybrid)return true;
  if(p.combustion||p.fuelCut)return true;
  if(Math.abs(finite(p.motorKW,0))>.05||Math.abs(finite(p.regenKW,0))>.05||Math.abs(finite(v.regenKW,0))>.05||Math.abs(finite(v.motorAssistKW,0))>.05||Math.abs(finite(v.engineChargeKW,0))>.05)return true;
  return p.phase==='running'||p.phase==='cranking';
@@ -47,6 +51,7 @@ export function audioParams(input={}){
  const profile=toneProfile(engine);
  const firingHz=firingFrequency(rpm,engine),cycleHz=cycleFrequency(rpm,engine);
  const diesel=profile.diesel,twoStroke=profile.twoStroke,rotary=profile.rotary;
+ const hybridArch=!!engine.hybrid||!!engine.vehicleProfile?.powerSplit||/hybrid/i.test(engine.id||'');
  const n=engine?.order?.length||1;
  const running=combustion&&!fuelCut;
  // v3.11: vehicle/architecture exhaust personality + procedural room space + loudness boost.
@@ -57,13 +62,24 @@ export function audioParams(input={}){
  const cutoffHz=clamp((260+rpm*.34+load*2500+(diesel?120:0)+(twoStroke?300:0))*tuning.cutoffScale*character.brightness*(1+(cam.highEnd-1)*.8),220,Math.min(11000,9000*Math.max(1,tuning.cutoffScale)));
  const knockGain=knock>.55?clamp((knock-.55)*.55,0,.24):0;
  const motorPower=Math.abs(motorKW)+Math.abs(regenKW)*.7;
- const motorWhineHz=clamp(motorRPM/60*6,0,5200);
+ // v3.17.0 EV / standby sound: a hybrid whose combustion engine is off (EV drive or auto-stop)
+ // used to be silent (audioActive false, 0 Hz whine at rest, gain ≤ 0.085). Now an audible
+ // inverter hum starts at 92 Hz standstill and rises with motor speed, scaling with motor load (0.18–0.6).
+ const evMode=hybridArch&&!combustion;
+ const evHumGain=evMode?clamp((.18+.34*clamp(motorPower/55,0,1))*Math.max(.6,tuning.mechScale),0,.6):0;
+ const motorWhineHz=clamp(Math.max(motorRPM/60*6,hybridArch?92:0),0,6000);
  const turboWhistleHz=clamp(300+turboRPM*.018,220,6200);
  const fireRumble=profile.rumble>0?clamp(profile.rumble*(.4+.6*load)*tuning.exhaustScale*(character.rumble??1)*cam.idleLope,0,.55*Math.max(1,cam.idleLope)):0;
  // v3.10 tone layers: formant centres, load-driven punch/growl/intake, idle lope, valve tick.
  const bands=formantBands(engine,{rpm,load});
  const lope=idleLope(engine,{rpm,load,time:0});
  const loadCurve=clamp(.18+.82*Math.sqrt(load),0,1);
+ // v3.17.0 phone-speaker presence: at low rpm/firing rate nearly all exhaust energy sits under
+ // 100 Hz (inaudible on a phone). A dedicated mid band (presenceHz) carries the 200–800 Hz
+ // "audible putt/growl" whenever firing is slow; it fades out as the engine revs.
+ const presence=clamp(1-firingHz/140,0,1);
+ const presenceHz=clamp(95+firingHz*4.5+rpm*.03+(diesel?0:15),115,650);
+ const presenceGain=running?clamp(presence*presence*(.62+.14*loadCurve)*tuning.exhaustScale*(character.growl??1),0,.8):0;
  // v3.11 rich layers: 60–220 Hz backpressure/low body, 800–3500 Hz metallic howl/rasp,
  // overrun rumble (keeps the exhaust alive when the throttle is released and fuel is cut)
  // and lower-rpm deceleration burbles.
@@ -93,6 +109,8 @@ export function audioParams(input={}){
   midBassHz:bands.midBassHz,midBassQ:bands.midBassQ,growlHz:bands.growlHz,growlQ:bands.growlQ,intakeHz:bands.intakeHz,
   punchGain:+(running?clamp((.10+.54*loadCurve)*tuning.exhaustScale*(character.midBass??1),0,.95):0).toFixed(4),
   growlGain:+(running?clamp((.06+.30*loadCurve+Math.min(.10,rpm/90000))*tuning.exhaustScale*(character.growl??1),0,.7):0).toFixed(4),
+  // v3.17.0 phone presence band (200–800 Hz) active at low firing frequency.
+  presenceGain:+presenceGain.toFixed(4),presenceHz:+presenceHz.toFixed(1),presenceQ:+(diesel?1.15:1.0).toFixed(2),
   // v3.11 rich bands: backpressure/low body, metallic howl/rasp, overrun rumble and burbles.
   lowBodyHz:+lowBodyHz.toFixed(1),lowBodyQ:1.7,lowBodyGain:+lowBodyGain.toFixed(4),
   howlHz:+howlHz.toFixed(1),howlQ:+(diesel?1.5:1.35).toFixed(2),howlGain:+howlGain.toFixed(4),
@@ -108,11 +126,13 @@ export function audioParams(input={}){
   // Diesel combustion rattle: low-mid band noise gated by load.
   dieselClatterGain:+(diesel&&combustion?clamp((.1+.3*load)*tuning.mechScale,0,.6):0).toFixed(4),
   dieselClatterHz:+(86+n*6).toFixed(1),
-  // Two-stroke expansion-chamber ring: a narrow resonant peak at 2× firing.
+  // Two-stroke expansion-chamber ring: a narrow resonant peak in the audible band.
+  // v3.17.0: was 2×firingHz (25–50 Hz at idle) → sub-bass the phone speaker cannot play.
   twoStrokeGain:+(twoStroke&&combustion?clamp((.16+.24*load)*tuning.mechScale,0,.6):0).toFixed(4),
-  twoStrokeHz:+clamp(firingHz*2,0,6000).toFixed(1),
+  twoStrokeHz:+clamp(600+firingHz*4,600,4500).toFixed(1),
+  // Rotary buzz/rasp: moved up from 3×firingHz (~85 Hz idle) into the audible low-mid band.
   rotaryGain:+(rotary&&combustion?clamp((.14+.22*load)*tuning.mechScale,0,.55):0).toFixed(4),
-  rotaryHz:+clamp(firingHz*3,0,7000).toFixed(1),
+  rotaryHz:+clamp(180+firingHz*6,200,5000).toFixed(1),
   // Knock: high-frequency ping band above a risk threshold.
   knockGain:+knockGain.toFixed(4),knockHz:+clamp(2600+firingHz*1.5,2200,6400).toFixed(1),
   // Rev-limiter / overrun fuel-cut pops.
@@ -127,9 +147,13 @@ export function audioParams(input={}){
   // Turbo whistle follows turbine speed; boost sets its level.
   turboWhistleHz:+turboWhistleHz.toFixed(1),
   turboWhistleGain:+(running?clamp(boost*.05*(.35+.65*load)*tuning.mechScale,0,.11*Math.max(1,tuning.mechScale)):0).toFixed(4),
-  // Hybrid inverter whine: motor electrical frequency × pole pairs.
+  // Hybrid inverter whine: motor electrical frequency × pole pairs (floored at 92 Hz EV ready hum).
   motorWhineHz:+motorWhineHz.toFixed(1),
-  motorWhineGain:+(clamp(motorPower/70,0,1)*.085*tuning.mechScale).toFixed(4),
+  // Hybrid inverter / EV hum: at least 0.18 in EV & standby, rising with motor load to 0.6;
+  // while the combustion engine runs the motor whine stays a subtle assist layer (≤0.085).
+  motorWhineGain:+(clamp(Math.max(evHumGain,(combustion?1:0)*clamp(motorPower/70,0,1)*.085),0,.6)*tuning.mechScale).toFixed(4),
+  evHumGain:+evHumGain.toFixed(4),
+  presence:+presence.toFixed(3),
   // v3.5 exhaust tuning state exported for the player and UI.
   exhaustPreset:tuning.preset,popIntensity:tuning.popIntensity,balance:tuning.balance,exhaustScale:tuning.exhaustScale,mechScale:tuning.mechScale,popScale:tuning.popScale,tuningDrive:tuning.drive,noiseGain:+(running?clamp((.02+.11*load+Math.min(.06,rpm/150000))*tuning.mechScale,0,.5):0).toFixed(4),
   // Master level suggestion (before the user volume slider).

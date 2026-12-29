@@ -42,8 +42,8 @@ test('v3.9 combustion effect mode defaults to cinematic and persists safely',()=
  for(const lang of ['en','ko'])for(const key of ['settings.fx','settings.fx.enhanced','settings.fx.basic','settings.fx.note'])assert.ok(STRINGS[lang][key]&&STRINGS[lang][key].length>2,lang+' '+key);
  assert.ok(STRINGS.en['settings.fx.enhanced'].includes('Cinematic'));
  assert.ok(STRINGS.ko['settings.fx.enhanced'].includes('화려하게'));
- assert.ok(translate('en','app.subtitle').includes('V3.16'));
- assert.ok(translate('ko','app.subtitle').includes('V3.16'));
+ assert.ok(translate('en','app.subtitle').includes('V3.17'));
+ assert.ok(translate('ko','app.subtitle').includes('V3.17'));
 });
 
 test('v3.9 flame palettes differentiate fuel, lean mixture and boost',()=>{
@@ -216,5 +216,5 @@ test('v3.9 scene wires combustion FX and concrete mechanical detail; UI toggle i
 
 test('v3.9 package version is bumped to 3.10.0 with matching build metadata',()=>{
  const pkg=JSON.parse(src('../package.json'));
- assert.equal(pkg.version,'3.16.0');
+ assert.equal(pkg.version,'3.17.0');
 });

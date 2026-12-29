@@ -2,7 +2,7 @@
 import {cylinders} from '../../core/engine/engine.js';
 
 export const finite=(v,fallback=0)=>Number.isFinite(v)?v:fallback;
-export const MAX_HARMONICS=128;
+export const MAX_HARMONICS=256;
 export const REFERENCE_RPM=1200;
 const isDieselEngine=engine=>/diesel|truck13|marine100/i.test(engine?.id||'');
 export const engineHasDieselNote=engine=>isDieselEngine(engine);

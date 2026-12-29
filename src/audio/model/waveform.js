@@ -101,13 +101,21 @@ export function richExhaustHarmonics(engine,{bank=null,vehicleId='',harmonics=MA
  const N=512,H=clamp(Math.round(harmonics),1,MAX_HARMONICS),wt=richExhaustSamples(engine,{bank,samples:N,vehicleId});
  const char=exhaustCharacter(engine,vehicleId);
  const real=new Float32Array(H+1),imag=new Float32Array(H+1);
- const tilt=clamp(.34+(char.brightness-1)*.8,-.1,.8);
+ // v3.17.0 phone-presence: few-cylinder engines (single, twins — wide pulse spacing) have
+ // almost no upper harmonics, so their idle is pure sub-bass that phone speakers cannot play.
+ // Add a spacing-based harmonic tilt so singles/twins carry an audible rasp above 200 Hz.
+ const spacing=toneProfile(engine).spacingDeg||360;
+ const spacingTilt=clamp((spacing-180)/420,0,1)*.8;
+ // v3.17.0: diesel/marine/truck firing peaks crowd under 100 Hz — a diesel harmonic tilt lifts the
+ // 100–800 Hz partials so the clatter has a defined knock on a phone speaker.
+ const dieselTilt=char.id==='diesel'?.55:0;
+ const tilt=clamp(.34+(char.brightness-1)*.8+spacingTilt+dieselTilt,-.1,1.3);
  const howlBoost=Math.max(0,(char.howl??1)-1);
  for(let h=1;h<=H;h++){
   let a=0,b=0;const w=2*Math.PI*h/N;
   for(let i=0;i<N;i++){const s=wt[i];a+=s*Math.cos(w*i);b+=s*Math.sin(w*i);}
   a*=2/N;b*=2/N;
-  // Exhaust-muffler roll-off compensation + per-character weights: low-body 1–4, growl 5–14, howl 16–128.
+  // Exhaust-muffler roll-off compensation + per-character weights: low-body 1–4, growl 5–14, howl 16–256.
   const wLow=Math.exp(-(h-1)/3.2),wGrowl=Math.exp(-Math.pow((h-8)/5.2,2)),wHowl=clamp((h-10)/60,0,1);
   let g=1+(char.lowBody-1)*wLow*.9+(char.growl-1)*wGrowl*.8+(char.howl-1)*wHowl*1.2;
   g*=Math.pow(Math.max(1,h/4),tilt)*(1+howlBoost*2.2*wHowl);

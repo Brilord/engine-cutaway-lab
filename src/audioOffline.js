@@ -83,7 +83,7 @@ export function renderExhaustOffline({frames,sampleDt=.01,tables,engine,vehicleI
  cur.exhaustBusMix=target0.running?.82+.18*target0.load:0;
  cur.driveGain=Math.min(2.4,target0.tuningDrive??1)*(1+.22*((target0.volumeBoost??1)-1));
  cur.boost=target0.volumeBoost??1;cur.volFactor=.78+.22*Math.sqrt(Math.max(0,Math.min(1,target0.combustion?.55:0)));
- const flt={body:new Biquad(),punch:new Biquad(),growl:new Biquad(),lowBody:new Biquad(),howl:new Biquad(),overrun:new Biquad(),sub:new Biquad(),noise:new Biquad(),intake:new Biquad()};
+ const flt={body:new Biquad(),punch:new Biquad(),growl:new Biquad(),presence:new Biquad(),lowBody:new Biquad(),howl:new Biquad(),overrun:new Biquad(),sub:new Biquad(),noise:new Biquad(),intake:new Biquad()};
  const phases=tbs.map(()=>0);
  let seed=0x1234567;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return (seed/4294967296)*2-1;};
  let env=0,gr=1,volumeFactor=.78+.22*Math.sqrt(Math.max(0,Math.min(1,target0.combustion?.55:0)));
@@ -97,9 +97,9 @@ export function renderExhaustOffline({frames,sampleDt=.01,tables,engine,vehicleI
   const dt=1/sampleRate;
   smoothTo('cycleHz',target.cycleHz,dt,.045);smoothTo('rpm',target.rpm,dt,.06);smoothTo('load',target.load,dt,.08);smoothTo('throttle',target.throttle,dt,.08);
   smoothTo('lopeDepth',target.lopeDepth||0,dt,.1);
-  for(const k of ['sourceGain','exhaustGain','punchGain','growlGain','lowBodyGain','howlGain','overrunGain'])smoothTo(k,target[k],dt,.085);
+  for(const k of ['sourceGain','exhaustGain','punchGain','growlGain','presenceGain','lowBodyGain','howlGain','overrunGain'])smoothTo(k,target[k],dt,.085);
   smoothTo('exhaustBusMix',target.running?.82+.18*target.load:0,dt,.11);
-  for(const k of ['cutoffHz','midBassHz','growlHz','lowBodyHz','howlHz','overrunHz','intakeHz','rumbleGain','noiseGain','filterQ','midBassQ','growlQ','lowBodyQ','howlQ'])smoothTo(k,target[k],dt,.09);
+  for(const k of ['cutoffHz','midBassHz','growlHz','presenceHz','lowBodyHz','howlHz','overrunHz','intakeHz','rumbleGain','noiseGain','filterQ','midBassQ','growlQ','presenceQ','lowBodyQ','howlQ'])smoothTo(k,target[k],dt,.09);
   smoothTo('reverbWet',target.reverbWet||0,dt,.15);
   smoothTo('driveGain',Math.min(2.4,target.tuningDrive??1)*(1+.22*((target.volumeBoost??1)-1)),dt,.12);
   smoothTo('boost',target.volumeBoost??1,dt,.12);
@@ -108,6 +108,7 @@ export function renderExhaustOffline({frames,sampleDt=.01,tables,engine,vehicleI
   flt.body.set('lowpass',cur.cutoffHz,cur.filterQ,sampleRate);
   flt.punch.set('bandpass',cur.midBassHz,cur.midBassQ,sampleRate);
   flt.growl.set('bandpass',cur.growlHz,cur.growlQ,sampleRate);
+  flt.presence.set('bandpass',cur.presenceHz||340,cur.presenceQ||1,sampleRate);
   flt.lowBody.set('bandpass',cur.lowBodyHz,cur.lowBodyQ,sampleRate);
   flt.howl.set('bandpass',cur.howlHz,cur.howlQ,sampleRate);
   flt.overrun.set('bandpass',cur.overrunHz,.9,sampleRate);
@@ -128,6 +129,7 @@ export function renderExhaustOffline({frames,sampleDt=.01,tables,engine,vehicleI
   mix+=flt.body.run(srcAll)*cur.exhaustBusMix;
   mix+=flt.punch.run(srcAll)*cur.punchGain;
   mix+=flt.growl.run(srcAll)*cur.growlGain;
+  mix+=flt.presence.run(srcAll)*(cur.presenceGain||0);
   mix+=flt.lowBody.run(srcAll)*cur.lowBodyGain;
   mix+=flt.howl.run(srcAll)*cur.howlGain;
   mix+=flt.overrun.run(srcAll)*cur.overrunGain*.9;

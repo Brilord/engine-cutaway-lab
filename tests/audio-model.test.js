@@ -73,9 +73,9 @@ test('audio parameters respond to rpm, load, fuel cut, knock, diesel, two-stroke
  const diesel=audioParams({engine:E('diesel6'),rpm:1500,throttle:.6}),gas=audioParams({engine:E('i6'),rpm:1500,throttle:.6});
  assert.ok(diesel.dieselClatterGain>0&&diesel.dieselClatterHz>gas.dieselClatterHz-20);assert.equal(gas.dieselClatterGain,0);
  const ts=audioParams({engine:E('two250'),rpm:6000,throttle:1});
- assert.ok(ts.twoStrokeGain>0&&Math.abs(ts.twoStrokeHz-2*ts.firingHz)<2e-3&&ts.rotaryGain===0);
+ assert.ok(ts.twoStrokeGain>0&&Math.abs(ts.twoStrokeHz-(600+ts.firingHz*4))<.11&&ts.twoStrokeHz>=600&&ts.rotaryGain===0,'v3.17.0 two-stroke ring sits in the audible band: '+ts.twoStrokeHz);
  const rot=audioParams({engine:E('rotary'),rpm:5000,throttle:1});
- assert.ok(rot.rotaryGain>0&&Math.abs(rot.rotaryHz-3*rot.firingHz)<2e-3&&rot.twoStrokeGain===0);
+ assert.ok(rot.rotaryGain>0&&Math.abs(rot.rotaryHz-(180+rot.firingHz*6))<.11&&rot.rotaryHz>=200&&rot.twoStrokeGain===0,'v3.17.0 rotary buzz sits in the audible band: '+rot.rotaryHz);
  const noBoost=audioParams({engine:i4,rpm:4000,throttle:1,boost:0,turboShaftRPM:0}),boosted=audioParams({engine:i4,rpm:4000,throttle:1,boost:1.4,turboShaftRPM:140000});
  assert.ok(boosted.turboWhistleGain>noBoost.turboWhistleGain&&boosted.turboWhistleHz>noBoost.turboWhistleHz);
  assert.ok(Math.abs(noBoost.turboWhistleGain)<1e-9);
@@ -89,10 +89,14 @@ test('hybrid/EV motor whine follows motor speed and power, and dies with the mot
  assert.ok(Math.abs(ev.motorWhineHz-9000/60*6)<1e-6);
  const slow=audioParams({engine:h,rpm:0,throttle:.2,combustion:false,motorKW:10,motorRPM:2000});
  assert.ok(ev.motorWhineHz>slow.motorWhineHz&&ev.motorWhineGain>=slow.motorWhineGain);
- const off=audioParams({engine:h,rpm:0,throttle:0,combustion:false,motorKW:0,motorRPM:0,regenKW:0});
- assert.equal(off.motorWhineGain,0);
+ const standby=audioParams({engine:h,rpm:0,throttle:0,combustion:false,motorKW:0,motorRPM:0,regenKW:0});
+ // v3.17.0: a hybrid at rest in EV / auto-stop standby is never silent — a 92 Hz inverter ready hum plays.
+ assert.ok(standby.motorWhineGain>=.17,`EV standby hum audible: ${standby.motorWhineGain}`);assert.equal(standby.motorWhineHz,92);
+ assert.ok(standby.evHumGain>0&&standby.exhaustGain===0);
  const regen=audioParams({engine:h,rpm:0,throttle:0,combustion:false,motorKW:0,motorRPM:7000,regenKW:30});
- assert.ok(regen.motorWhineGain>0);
+ assert.ok(regen.motorWhineGain>standby.motorWhineGain);
+ // Non-hybrids have no EV standby hum at all.
+ assert.equal(audioParams({engine:E('i4'),rpm:0,throttle:0,combustion:false}).motorWhineGain,0);
 });
 test('blow-off and wastegate flutter trigger only when closing the throttle under boost',()=>{
  const closed=blowOffEvent({boost:1.2,throttle:1,fuelCut:false},{throttle:0,boost:1.1,fuelCut:false});

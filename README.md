@@ -214,6 +214,14 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
 
+## V3.17 — Every engine audible, mobile analog cluster, hybrid punch & thumb pedals
+
+- **All 38 powertrains audible**: hybrids in EV/auto-stop standby keep a 92 Hz inverter ready hum (were silent); rotary/two-stroke ring oscillators moved from sub-bass (50–85 Hz) into the audible band; 256 harmonics + single/diesel harmonic tilt + a 200–800 Hz phone-presence layer give slow engines (single, marine, truck, diesels) ≥ 33 % of their idle energy above 100 Hz where phone speakers can play it.
+- **Classic Analog dials on phones**: Simple mode on portrait phones now shows the real twin round dials (were hidden by CSS) with the centre gear/power readout; the cluster style chip reads **Cluster · Classic / 계기판 · 클래식** and opens the 8-style picker in one tap.
+- **Stronger hybrids**: all 7 series-hybrid presets get bigger motor/generator/battery ratings — 0–100 km/h 16.4 → **9.1 s** (hybrid), 18.6 → 9.3 s (i3), 10.9 → 7.7 s (i4_25), 8.8 → 6.6 s (v6), 12.9 → 8.5 s (diesel), 7.0 → 6.1 s (v8), truck 0–50 7.3 → 4.7 s — with energy conservation, SOC bands, auto-charge and regen unchanged.
+- **Thumb pedals**: 80 px red Brake (left) and green Accel (right) pads with top-row %/label feedback, glow when pressed, and absolute thumb-position modulation (slide up to ease off) while keeping the v3.15 progressive ramp and haptics.
+- **Tested**: 351 Node tests (15 new in `tests/v3170-audio-analog-cluster.test.js` and `tests/v3170-hybrid-pedals.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.17.0 / subtitle V3.17. Real-device speaker timbre, touch feel and frame rate are not verified in headless Chromium.
+
 ## V3.16 — Tuning Workshop (boost, cam, ignition timing & exhaust)
 
 - **Lab → Tuning tab** (`src/TuningWorkshop.jsx`, `src/core/engine/tuning.js`, `src/ui/tuningPrefs.js`): Boost target trim (−30…+40 %), Cam profile (Stock/Street/Track/Race), Ignition timing (−15…+15°) and the unified exhaust setup (Stock/Sport/Track, pop & bang, balance, room, volume boost) in one place. Workspace settings and the Dyno tuning page now point here instead of duplicating controls; the main screen keeps its clean layout.

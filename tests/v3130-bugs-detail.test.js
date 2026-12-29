@@ -41,8 +41,9 @@ test('v3.13 Prius power-split EV/regen motor whine uses the CURRENT spec (stale 
  // The old bug: passing the mount-time single-cylinder spec returned zero motor telemetry (0 Hz whine, silent).
  const stale=audioTelemetryInput(s,cfg,getSpec(E('single')));
  assert.equal(stale.motorKW,0);assert.equal(stale.motorRPM,0);
- assert.equal(audioParams({...stale,engine:pe,vehicleId:'prius-le'}).motorWhineHz,0,'stale spec leaves the whine at 0 Hz — the reason the fix matters');
- assert.ok(audioParams({...bestInput,engine:pe,vehicleId:'prius-le'}).motorWhineHz>50,'fixed telemetry gives a real inverter frequency: '+audioParams({...bestInput,engine:pe,vehicleId:'prius-le'}).motorWhineHz);
+ const staleP=audioParams({...stale,engine:pe,vehicleId:'prius-le'}),bestP=audioParams({...bestInput,engine:pe,vehicleId:'prius-le'});
+ assert.equal(staleP.motorWhineHz,92,'v3.17.0 stale spec leaves only the 92 Hz EV standby hum floor');
+ assert.ok(bestP.motorWhineGain>staleP.motorWhineGain&&bestP.motorWhineHz>=92,'fixed telemetry drives the inverter above the standby floor level: '+bestP.motorWhineHz+' Hz / '+bestP.motorWhineGain+' vs '+staleP.motorWhineGain);
  // Series hybrid still reads power.motorKW / motorRPM.
  const he=E('hybrid'),hs=getSpec(he);let ss=initialSimulation(he);
  const hc={engine:he,ignition:true,selector:'D',targetRPM:hs.maxRPM,throttle:.7,brake:0,mode:'ev',load:.2,turboType:'none',boostLimit:0,tune:{...defaultTune(),payloadKg:75}};
@@ -197,8 +198,8 @@ test('v3.13 overheat steam plume is bold enough to read over the hot head (and o
 });
 
 test('v3.13 version metadata and docs are bumped',()=>{
- const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.16.0');
- assert.ok(EN['app.subtitle'].includes('V3.16')&&KO['app.subtitle'].includes('V3.16'));
+ const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.17.0');
+ assert.ok(EN['app.subtitle'].includes('V3.17')&&KO['app.subtitle'].includes('V3.17'));
  assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  assert.ok(root('ARCHITECTURE.md').includes('render/mechanics'));
  assert.ok(existsSync(new URL('../src/render/mechanics/model.js',import.meta.url)));

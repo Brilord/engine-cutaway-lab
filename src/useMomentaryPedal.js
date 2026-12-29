@@ -9,7 +9,7 @@ export function useMomentaryPedal({value,onChange,onRelease,disabled}){
  useEffect(()=>{if(disabled&&active.current!==null)release();},[disabled]);
  useEffect(()=>()=>{if(active.current!==null){active.current=null;releaseRef.current?.();}},[]);
  const down=e=>{if(disabled||active.current!==null||e.button!==0||e.isPrimary===false)return;e.preventDefault();active.current={id:e.pointerId,y:e.clientY};try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}changeRef.current(1);};
- const move=e=>{const a=active.current;if(!a||a.id!==e.pointerId)return;const h=Math.max(70,e.currentTarget.getBoundingClientRect().height);changeRef.current(Math.max(0,Math.min(1,1-(e.clientY-a.y)/h)));};
+ const move=e=>{const a=active.current;if(!a||a.id!==e.pointerId)return;if(Math.abs(e.clientY-a.y)<8)return;const rect=e.currentTarget.getBoundingClientRect();const top=rect?.top??0,h=Math.max(56,rect?.height||70);changeRef.current(Math.max(0,Math.min(1,(e.clientY-top)/h)));};
  const end=e=>{if(active.current?.id===e.pointerId)release();};
  const keyDown=e=>{if(!disabled&&!e.repeat&&['Space','Enter'].includes(e.code)){e.preventDefault();if(active.current===null){active.current={id:'key',y:0};changeRef.current(1);}}};
  const keyUp=e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();if(active.current?.id==='key')release();}};

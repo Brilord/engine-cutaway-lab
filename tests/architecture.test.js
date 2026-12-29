@@ -152,8 +152,8 @@ test('v3.12 i18n: en.js and ko.js have identical key sets and translate falls ba
  assert.equal(uiI18n.detectLanguage('ko-KR'),'ko');assert.equal(uiI18n.normalizeLang('ja'),'en');
 });
 
-test('v3.12 barrels and shims: audio/model/index.js exposes the 33 public names and old paths re-export the same API',()=>{
- assert.equal(Object.keys(audioModel).length,34);
+test('v3.12 barrels and shims: audio/model/index.js exposes the 35 public names and old paths re-export the same API',()=>{
+ assert.equal(Object.keys(audioModel).length,35);
  assert.deepEqual(Object.keys(audioModelShim).sort(),Object.keys(audioModel).sort());
  for(const name of ['audioParams','audioActive','exhaustCharacter','richExhaustHarmonics','shiftCutEvent','exhaustSpace','formantBands','masterGain'])assert.equal(typeof audioModel[name],'function',name);
  const shimKeys=Object.keys(uiPrefsShim).sort(),union=[...new Set([...Object.keys(uiPrefs),...Object.keys(uiI18n),...Object.keys(uiTerms),...Object.keys(uiTips),...Object.keys(uiStatus),...Object.keys(audioPrefs),...Object.keys(clusterRegistry)])].sort();

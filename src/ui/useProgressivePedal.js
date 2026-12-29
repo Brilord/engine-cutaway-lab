@@ -37,9 +37,14 @@ export function useProgressivePedal({disabled, onPress, onDrag, onRelease, onCan
   const move = e => {
     const a = active.current;
     if (!a || a.id !== e.pointerId) return;
+    if (Math.abs(e.clientY - a.y) < 8) return; // dead-zone: a tiny thumb jitter keeps the full press/ramp
+    // v3.17.0 phone ergonomics: absolute pedal position (lower thumb = more throttle, exactly like
+    // pushing a pedal deeper). Sliding the thumb up eases off; the whole screen above the pad is
+    // usable travel thanks to pointer capture, so a thumb pressed near the screen bottom can still
+    // dial any throttle level instead of running out of downward room.
     const rect = e.currentTarget.getBoundingClientRect?.();
-    const h = Math.max(70, rect?.height || 70);
-    cb.current.onDrag?.(Math.max(0, Math.min(1, 1 - (e.clientY - a.y) / h)));
+    const top = rect?.top ?? 0, h = Math.max(56, rect?.height || 70);
+    cb.current.onDrag?.(Math.max(0, Math.min(1, (e.clientY - top) / h)));
   };
   const up = e => { if (active.current?.id === e.pointerId) softRelease(); };
   const cancel = e => { if (active.current?.id === e.pointerId) hardCancel(); };

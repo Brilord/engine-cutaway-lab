@@ -1,7 +1,7 @@
-# Engine Cutaway Lab — Architecture (v3.13.0)
+# Engine Cutaway Lab — Architecture (v3.14.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
-v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
+v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을, v3.14.0은 파일 이동·리팩터링 없이 버그 감사 3차 수정과 회귀 테스트만 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
 전체 설계 배경과 2~4단계 로드맵은 `docs/` 밖의 설계 문서(v3.12 착수 기준)와 `CHANGELOG.md`를 참고한다.
 
 ## 1. 레이어 (한 장)
@@ -130,12 +130,12 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 - 물리: 100Hz 고정 스텝, 바퀴 일 ≤ 축 출력 에너지 × 구동계 효율, 브레이크는 차를 밀지 않고 정지 상태에서 열을 내지 않는다. P는 UI가 막고 N은 바퀴와 엔진을 분리한다. 하이브리드 DC 버스: `battery kW = motor kW/0.90 + starter kW − generator kW (− regen kW)`. SOC 예비율 1%. 3D 배속은 시각만 바꾼다.
 - 모델 경계(상세: `docs/architecture.md`): `core/engine/combustion.js`는 폴리트로픽 압력 사이클(화학 반응 동역학 아님), `core/drivetrain/traction.js`는 마찰·하중 이동·브레이크 페이드, `core/engine/turbo.js`·`hybrid.js`는 준정적 모델이다. 엔진별 변속 프로파일은 `core/drivetrain/transmissionPresets.js`가 소유하고 `core/drivetrain/transmission.js`가 모든 기어 운동학에 쓴다.
 - 오디오: `audio/model`은 순수(결정론적, NaN 불가), `audio.js`는 플레이어다. `exhaust-samples.mjs`의 WAV가 리팩터링 전후 바이트 동일하면 모델 회귀 0이다.
-- UI: `localStorage` 키 문자열·기본값·`V3.13` 부제 외 사용자에게 보이는 문구·레이아웃·동작은 v3.12.0과 같다(예외: v3.13.0 버그 수정 — 반전 속도 표시, 컴팩트 아크 스케일, `common.dismiss` 문구).
+- UI: `localStorage` 키 문자열·기본값·`V3.14` 부제 외 사용자에게 보이는 문구·레이아웃·동작은 v3.12.0과 같다(예외: v3.13.0 버그 수정 — 반전 속도 표시, 컴팩트 아크 스케일, `common.dismiss` 문구; v3.14.0 버그 수정 — 캠 로브 위상, 디젤 점화 하드웨어, 계기판 아크 클리핑, 미스파이어 간격, 커스텀 엔진 비교).
 
 ## 6. 빌드·테스트·가드
 
 ```sh
-npm test                          # Node 테스트 (v3.13.0: 308개)
+npm test                          # Node 테스트 (v3.14.0: 315개)
 npm run build                     # Vite + Full HTML + offline manifest
 node scripts/smoke.mjs            # Playwright: 데스크톱·Pixel 7·320×480·가로·오프라인
 node scripts/exhaust-samples.mjs out/  # 배기 WAV 7종 + summary.json (오디오 회귀 비교)
@@ -146,6 +146,13 @@ node scripts/module-report.mjs --strict  # 4단계부터: 레거시 포함 전�
 `npm run modules`는 v3.12.0에서 **경고 모드**다: 새 모듈 폴더(`core/`, `audio/model/`, `audio/prefs.js`, `ui/`, `platform/`, `features/cluster/`, `render/`, `app/`, `styles/`)는 위반 시 실패하고, 레거시 루트 파일(`audio.js`·`combustionFx.js`·`InstrumentCluster.jsx`·`styles/base.css`의 바이트)은 2~3단계 이관 예정 목록으로만 표시한다.
 
 ## 7. 마이그레이션 이력
+
+### v3.14.0 (버그 감사 3차 — 버그 수정·회귀 테스트만, 파일 이동 없음)
+
+- 새 모듈·레이어 없음. `core/analysis/compare.js`에 `resolveCompareEntry` 추가(현재 키를 살아 있는 엔트리—커스텀 빌드 포함—로 해석), `currentEntry`에 `custom` 플래그.
+- `mechanicalModel.camLobePhaseOffset(valve,valveTiming,twoStroke,firingRad=0)`: 4번째 인자(실린더 점화 위상) 추가, 기본 0으로 기존 결과 유지. `mechanicalDetail.js`가 `cd.c.firing`을 넘긴다.
+- `scene.js`(연료 기준 디젤 판정), `InstrumentCluster.jsx`·`styles/clusters.css`(Digital Bar viewBox 440×232·max-height 176, Sport GT 컴팩트 180° 스윕, Cyber Neon 미니 ±108°), `audio.js`(`scheduleMisfire` 계산 간격 사용), `CompareDialog.jsx`(라이브 엔트리·커스텀 이름 표시), `scripts/smoke.mjs`(부스트 배지 클릭 중 스로틀 유지·비동기 사운드·저장 상태 대기).
+- i18n 621키(EN=KO), 버전 3.14.0 / 부제 V3.14, 테스트 315개(신규 `tests/v3140-bugs.test.js` 7개).
 
 ### v3.13.0 (버그 전수 감사 + 깊은 기계 디테일)
 

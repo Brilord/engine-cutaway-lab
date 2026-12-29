@@ -81,7 +81,7 @@ function DigitalBarCluster({m,t}){
   <div className="cbGrid">
    <div className="cbSpeed"><small>{t('cluster.speed')}</small><b data-testid="vehicle-speed">{m.speedText}</b><em>km/h</em></div>
    <div className="cbArc">
-    <svg viewBox="0 0 440 172" role="img" aria-label={t('cluster.style.digital-bar')}><g>{segs}</g><path d={arcPath(cx,cy,r*0.66,start,start+span)} className="cbArcInner"/></svg>
+    <svg viewBox="0 0 440 232" role="img" aria-label={t('cluster.style.digital-bar')}><g>{segs}</g><path d={arcPath(cx,cy,r*0.66,start,start+span)} className="cbArcInner"/></svg>
     <div className="cbArcCenter"><small>{t('cluster.rpm')}</small><b data-testid="analog-rpm">{m.rpmText}</b><span>×1000 · {t('cluster.limit')} {Math.round(m.maxRPM/1000)}</span></div>
    </div>
    <div className="cbGear"><small>{t('cluster.gearLabel')}</small><b data-testid="cluster-gear">{m.gear.cluster}</b><span data-testid="vehicle-gear">{m.gear.secondary}</span></div>
@@ -197,12 +197,13 @@ function SportGTCluster({m,t}){
  </div>;
 }
 function SportGTCompact({m,t}){
- const deg=dialAngle(m.rpmPct);
+ // v3.14.0: a 180° sweep whose ends land on the centre line (cy=44) fits the 120×46 viewBox (a 250° sweep was cut off at the bottom).
+ const deg=-90+180*clamp01(m.rpmPct);
  return <div className="instrumentCluster" data-cluster-style="sport-gt" data-cluster-view="compact">
   <div className="sgtCmp">
    <div className="sgtCmpLeft"><b data-testid="vehicle-speed">{m.speedText}</b><small>km/h</small><span data-testid="vehicle-gear">{m.gear.vehicle}</span></div>
    <div className="sgtCmpTach">
-    <svg viewBox="0 0 120 46" aria-hidden="true"><path d={arcPath(60,44,38,-125,125)} className="sgtArc"/><path d={progressArc(60,44,38,-125,250,m.rpmPct)} className="sgtCmpProg"/><g style={{transform:`rotate(${deg}deg)`,transformOrigin:'60px 44px'}}><line x1="60" y1="44" x2="60" y2="14" className="sgtCmpNeedle"/></g><circle cx="60" cy="44" r="3" className="sgtHub"/></svg>
+    <svg viewBox="0 0 120 46" aria-hidden="true"><path d={arcPath(60,44,38,-90,90)} className="sgtArc"/><path d={progressArc(60,44,38,-90,180,m.rpmPct)} className="sgtCmpProg"/><g style={{transform:`rotate(${deg}deg)`,transformOrigin:'60px 44px'}}><line x1="60" y1="44" x2="60" y2="14" className="sgtCmpNeedle"/></g><circle cx="60" cy="44" r="3" className="sgtHub"/></svg>
     <div className="sgtCmpRpm"><b data-testid="analog-rpm">{m.rpmText}</b><small>RPM</small></div>
    </div>
    <div className="sgtCmpRight"><b data-testid="cluster-gear">{m.gear.cluster}</b><span className={m.temp.hot?'hot':''}>{fmt0(m.temp.temp)}°</span></div>
@@ -293,8 +294,9 @@ function CyberNeonCluster({m,t}){
  </div>;
 }
 function NeonMiniArc({kind,pct}){
- const d=progressArc(24,26,18,-130,260,pct);
- return <svg viewBox="0 0 48 34" className={'neonMini '+kind} aria-hidden="true"><path d={arcPath(24,26,18,-130,130)} className="neonTrack"/><path d={d} className="neonStroke"/></svg>;
+ // v3.14.0: ±108° keeps the mini arc (r=18 around cy=26) inside the 48×34 viewBox; ±130° clipped both ends.
+ const d=progressArc(24,26,18,-108,216,pct);
+ return <svg viewBox="0 0 48 34" className={'neonMini '+kind} aria-hidden="true"><path d={arcPath(24,26,18,-108,108)} className="neonTrack"/><path d={d} className="neonStroke"/></svg>;
 }
 function CyberNeonCompact({m,t}){
  const speedPct=clamp01(m.kmh/240);

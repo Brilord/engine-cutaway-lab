@@ -60,7 +60,7 @@
 .cbSpeed b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(38px,4.4vw,60px);font-weight:700;color:#f1f6f5;letter-spacing:-.04em}
 .cbSpeed em{font-style:normal;font-size:11px;color:#8aa3ae;letter-spacing:.08em}
 .cbArc{grid-area:arc;position:relative;min-width:0}
-.cbArc svg{display:block;width:100%;height:auto;max-height:132px}
+.cbArc svg{display:block;width:100%;height:auto;max-height:176px}
 .cbSeg{fill:none;stroke-width:11;stroke-linecap:butt;opacity:.15}
 .cbSeg.cool{stroke:#a8c7d6}.cbSeg.amber{stroke:#ffc857}.cbSeg.red{stroke:#ff6b5e}
 .cbSeg.on{opacity:1;filter:drop-shadow(0 0 4px rgba(160,220,255,.4))}

@@ -14,9 +14,15 @@ export function valveEventCenter(valve,valveTiming=0){
  return (start+end)/2-(valve==='intake'?(Number(valveTiming)||0):0);
 }
 // Cam phase so that the lobe tip points straight down (pushes the lifter) at the event centre.
-export function camLobePhaseOffset(valve,valveTiming=0,twoStroke=false){
+// `firingRad` is this cylinder's firing offset (cylinderState: phase = crank − firing), so the
+// cam rotation is locked to the crank − firing phase like the valve lift, not to the raw crank
+// angle (v3.14.0 fix: cylinders other than the firing-0 one had their lobes half a cycle out).
+export function camLobePhaseOffset(valve,valveTiming=0,twoStroke=false,firingRad=0){
  const mid=valveEventCenter(valve,valveTiming);
- const rotated=mid*(twoStroke?1:CAMSHAFT_RATIO)*Math.PI/180;
+ const firing=Number.isFinite(+firingRad)?+firingRad:0;
+ // crank angle (rad) at which this cylinder's valve event is centred
+ const crank=firing+(twoStroke?mid*.5:mid)*Math.PI/180;
+ const rotated=camAngle(crank,twoStroke);
  return Math.PI-rotated;
 }
 // Coil spring shortens as the valve opens (lift 0..1 → 100%..58% of free length).

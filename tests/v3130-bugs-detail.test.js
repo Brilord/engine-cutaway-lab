@@ -85,7 +85,7 @@ test('v3.13 compact cluster arcs scale from 0 to full (cyber-neon mini arcs, Spo
  const ic=src('InstrumentCluster.jsx');
  assert.ok(!ic.includes('260*clamp01(pct)'),'old cyber-neon mini arc bug gone (showed 130° at 0 % and 390° at 100 %)');
  assert.ok(!ic.includes('125*clamp01(m.rpmPct*2-1)'),'old Sport GT progress arc bug gone (always showed ≥50 %)');
- assert.ok(ic.includes('progressArc(24,26,18,-130,260,pct)')&&ic.includes('progressArc(60,44,38,-125,250,m.rpmPct)'));
+ assert.ok(ic.includes('progressArc(24,26,18,-108,216,pct)')&&ic.includes('progressArc(60,44,38,-90,180,m.rpmPct)'),'v3.14: compact arcs keep the same start+span shape, re-ranged to fit their viewBox without clipping');
  for(const pct of [0,.1,.33,.5,.99,1]){const d=progressArc(100,100,72,-140,280,pct);assert.ok(d.startsWith('M')&&!d.includes('NaN'),'arc '+pct);}
 });
 
@@ -197,9 +197,9 @@ test('v3.13 overheat steam plume is bold enough to read over the hot head (and o
 });
 
 test('v3.13 version metadata and docs are bumped',()=>{
- const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.13.0');
- assert.ok(EN['app.subtitle'].includes('V3.13')&&KO['app.subtitle'].includes('V3.13'));
- assert.ok(root('CHANGELOG.md').includes('## v3.13.0'));assert.ok(root('README.md').includes('## V3.13'));
+ const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.14.0');
+ assert.ok(EN['app.subtitle'].includes('V3.14')&&KO['app.subtitle'].includes('V3.14'));
+ assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  assert.ok(root('ARCHITECTURE.md').includes('render/mechanics'));
  assert.ok(existsSync(new URL('../src/render/mechanics/model.js',import.meta.url)));
 });

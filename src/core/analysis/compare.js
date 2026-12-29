@@ -15,7 +15,14 @@ export function catalogEntry(item){
 export function currentEntry(lab){
  if(!lab||!lab.engine)return null;
  const key=lab.selectedVehicle?'vehicle:'+lab.selectedVehicle.id:'engine:'+lab.engine.id;
- return {key,name:lab.selectedVehicle?.name||engineTitle(lab.engine),engine:lab.engine,profile:lab.selectedVehicle||null};
+ return {key,name:lab.selectedVehicle?.name||engineTitle(lab.engine),engine:lab.engine,profile:lab.selectedVehicle||null,custom:!lab.selectedVehicle&&!!lab.engine.customSpec};
+}
+// v3.14.0 fix: the current entry can be a custom engine build that is not in CATALOG. Resolve the
+// current key to the live entry so the overlay compares the user's build, not the stock engine.
+export function resolveCompareEntry(key,current){
+ if(!key)return null;
+ if(key==='__current__'||(current&&key===current.key))return current||null;
+ return catalogEntry(CATALOG.find(x=>x.key===key));
 }
 export function summary(entry,payloadKg=75){
  if(!entry)return null;

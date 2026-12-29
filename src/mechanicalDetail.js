@@ -176,7 +176,7 @@ export function updateMechanicalDetail(md,ctx){
  for(const cd of md.cyl){
   const st=states[cd.index];
   for(const sp of cd.springs){const lift=st?(sp.kind==='intake'?st.intake:st.exhaust):0;sp.spring.scale.y=valveSpringScale(lift);}
-  for(const cm of cd.cams)cm.group.rotation.x=camBase+camLobePhaseOffset(cm.kind,tune.valveTiming||0,twoStroke);
+  for(const cm of cd.cams)cm.group.rotation.x=camBase+camLobePhaseOffset(cm.kind,tune.valveTiming||0,twoStroke,cd.c.firing||0);
  }
  if(md.crankGear)md.crankGear.rotation.x=angle;
  if(md.camGears)md.camGears.forEach((grp,i)=>{grp.rotation.x=camBase+(i?.7:0);});

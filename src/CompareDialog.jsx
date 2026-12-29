@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {CATALOG} from './core/data/powertrainCatalog.js';
-import {catalogEntry,currentEntry,buildComparison,defaultCompareKey,chartScale} from './core/analysis/compare.js';
+import {catalogEntry,currentEntry,resolveCompareEntry,buildComparison,defaultCompareKey,chartScale} from './core/analysis/compare.js';
 import {useUi} from './UiContext.jsx';
 import {HP_KW} from './core/data/vehicleProfiles.js';
 
@@ -28,11 +28,13 @@ function CompareChart({a,b}){const {t}=useUi();
  </div>;
 }
 
-function Select({label,value,onChange}){const {t}=useUi();
+function Select({label,value,onChange,current}){const {t}=useUi();
  const vehicles=CATALOG.filter(x=>x.kind==='vehicles'),engines=CATALOG.filter(x=>x.kind==='engines');
+ // v3.14.0: a custom build of the current engine is not in CATALOG — show its own name on its key.
+ const nameOf=x=>current?.custom&&x.key===current.key?current.name:x.name;
  return <label className="label compareSelect">{label}<select aria-label={label} value={value} onChange={e=>onChange(e.target.value)}>
-  <optgroup label={t('picker.stockVehicles')}>{vehicles.map(x=><option key={x.key} value={x.key}>{x.name}</option>)}</optgroup>
-  <optgroup label={t('picker.engines')}>{engines.map(x=><option key={x.key} value={x.key}>{x.name}</option>)}</optgroup>
+  <optgroup label={t('picker.stockVehicles')}>{vehicles.map(x=><option key={x.key} value={x.key}>{nameOf(x)}</option>)}</optgroup>
+  <optgroup label={t('picker.engines')}>{engines.map(x=><option key={x.key} value={x.key}>{nameOf(x)}</option>)}</optgroup>
  </select></label>;
 }
 
@@ -46,8 +48,7 @@ export function ComparePanel({lab,session}){
   if(!aKey||!bKey)return;setBusy(true);
   const id=setTimeout(()=>{
    try{
-    const ea=aKey==='__current__'?current:catalogEntry(CATALOG.find(x=>x.key===aKey));
-    const eb=bKey==='__current__'?current:catalogEntry(CATALOG.find(x=>x.key===bKey));
+    const ea=resolveCompareEntry(aKey,current),eb=resolveCompareEntry(bKey,current);
     setResult(ea&&eb?buildComparison(ea,eb,75):null);
    }catch(e){console.error(e);setResult(null);}
    setBusy(false);
@@ -64,7 +65,7 @@ export function ComparePanel({lab,session}){
   {id:'fuel',label:t('compare.fuel'),a:a.fuel?`${fmt(a.fuel.mpg,1)} mpg · ${fmt(a.fuel.litersPer100,1)} L/100km`:'—',b:b.fuel?`${fmt(b.fuel.mpg,1)} mpg · ${fmt(b.fuel.litersPer100,1)} L/100km`:'—',d:a.fuel&&b.fuel?sign(b.fuel.mpg-a.fuel.mpg,1)+' mpg':'—'},
  ]:[];
  return <div className="comparePanel">
-  <div className="comparePickers"><Select label={t('compare.a')} value={aKey} onChange={setAKey}/><button type="button" className="compareSwap" onClick={swap} aria-label={t('compare.swap')} title={t('compare.swap')}>⇄</button><Select label={t('compare.b')} value={bKey} onChange={setBKey}/></div>
+  <div className="comparePickers"><Select label={t('compare.a')} value={aKey} onChange={setAKey} current={current}/><button type="button" className="compareSwap" onClick={swap} aria-label={t('compare.swap')} title={t('compare.swap')}>⇄</button><Select label={t('compare.b')} value={bKey} onChange={setBKey} current={current}/></div>
   {busy&&<p className="consoleNote" role="status">{t('compare.calculating')}</p>}
   {a&&b&&<>
    <CompareChart a={a} b={b}/>

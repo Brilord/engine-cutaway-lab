@@ -86,10 +86,12 @@ async function simpleDefaults(page,label){
  assert.ok((await page.locator('.moreDialog[open] .modeToggle').textContent()).includes('Pro mode'),label+' English menu back');
  assert.equal(await page.evaluate(()=>localStorage.getItem('engine-lab-ui-lang')),'en');
  await closeMore(page);
- // sound toggle sits in the core bar
+ // sound toggle sits in the core bar (v3.14: the AudioContext start is async — wait for the pressed state)
  await page.locator('.soundToggle:visible').click();
+ await page.waitForFunction(()=>document.querySelector('.soundToggle')?.getAttribute('aria-pressed')==='true',null,{timeout:5000});
  assert.equal(await page.locator('.soundToggle:visible').getAttribute('aria-pressed'),'true',label+' sound turns on');
  await page.locator('.soundToggle:visible').click();
+ await page.waitForFunction(()=>document.querySelector('.soundToggle')?.getAttribute('aria-pressed')==='false',null,{timeout:5000});
  assert.equal(await page.locator('.soundToggle:visible').getAttribute('aria-pressed'),'false',label+' sound turns off');
  // one integrated Lab dialog: Cutaway · Compare · Drag race · Faults
  const lab=await labOpen(page);
@@ -185,22 +187,35 @@ try{
  const sd=p.locator('.settingsDialog[open]');await sd.waitFor();
  assert.equal(await sd.getByLabel('Rendering quality').inputValue(),'high','settings opens on Maximum quality');
  assert.equal(await sd.locator('select').first().locator('option').first().getAttribute('value'),'high','Maximum is the first option');
- await sd.getByRole('button',{name:'Track',exact:true}).click();assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-tuning'))).preset,'track','exhaust preset saved');
- await sd.getByLabel('Pop & bang intensity').fill('0.8');assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-tuning'))).popIntensity,.8,'pop intensity saved');
+ await sd.getByRole('button',{name:'Track',exact:true}).click();
+ await p.waitForFunction(()=>{try{return JSON.parse(localStorage.getItem('engine-lab-exhaust-tuning')).preset==='track';}catch{return false;}},null,{timeout:3000});
+ assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-tuning'))).preset,'track','exhaust preset saved');
+ await sd.getByLabel('Pop & bang intensity').fill('0.8');
+ await p.waitForFunction(()=>{try{return JSON.parse(localStorage.getItem('engine-lab-exhaust-tuning')).popIntensity===.8;}catch{return false;}},null,{timeout:3000});
+ assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-tuning'))).popIntensity,.8,'pop intensity saved');
  await sd.getByRole('button',{name:'Stock',exact:true}).click();await sd.getByLabel('Pop & bang intensity').fill('0.35');
  // v3.11: exhaust room ambience, loudness boost and per-vehicle character note.
  assert.equal(await sd.getByLabel('Exhaust space').inputValue(),'street','exhaust space defaults to street');
- await sd.getByLabel('Exhaust space').selectOption('tunnel');assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-space'))).room,'tunnel','exhaust room saved');
- await sd.getByLabel('Volume boost').fill('1.5');assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-space'))).boost,1.5,'volume boost saved');
+ await sd.getByLabel('Exhaust space').selectOption('tunnel');
+ await p.waitForFunction(()=>{try{return JSON.parse(localStorage.getItem('engine-lab-exhaust-space')).room==='tunnel';}catch{return false;}},null,{timeout:3000});
+ assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-space'))).room,'tunnel','exhaust room saved');
+ await sd.getByLabel('Volume boost').fill('1.5');
+ await p.waitForFunction(()=>{try{return JSON.parse(localStorage.getItem('engine-lab-exhaust-space')).boost===1.5;}catch{return false;}},null,{timeout:3000});
+ assert.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem('engine-lab-exhaust-space'))).boost,1.5,'volume boost saved');
  assert.ok((await sd.locator('.exhaustTuning').textContent()).includes('I4 turbo'),'character note names the current exhaust character');
  await sd.getByLabel('Exhaust space').selectOption('street');await sd.getByLabel('Volume boost').fill('1');
  await sd.getByLabel('Rendering quality').selectOption('eco');await sd.getByLabel('Rendering quality').selectOption('high');await sd.getByLabel('Rendering quality').selectOption('adaptive');
+  await p.waitForFunction(()=>localStorage.getItem('engine-lab-graphics-choice')==='user'&&document.querySelector('.viewport')?.getAttribute('data-graphics')==='adaptive',null,{timeout:4000});
   assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-graphics-choice')),'user','manual quality change is marked explicit');
   assert.equal(await p.locator('.viewport').getAttribute('data-graphics'),'adaptive','adaptive preset applied live');
  // v3.9: combustion / smoke effects default to cinematic and can be switched to basic from settings.
  assert.equal(await p.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','cinematic combustion FX on by default');
- await sd.getByLabel('Combustion & smoke effects').selectOption('basic');assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-combustion-fx')),'basic','fx mode persisted');assert.equal(await p.locator('.workStagePanel').getAttribute('data-fx'),'basic','fx mode applied live');
- await sd.getByLabel('Combustion & smoke effects').selectOption('enhanced');assert.equal(await p.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','fx mode back to cinematic');assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-combustion-fx')),'enhanced');
+ await sd.getByLabel('Combustion & smoke effects').selectOption('basic');
+ await p.waitForFunction(()=>localStorage.getItem('engine-lab-combustion-fx')==='basic'&&document.querySelector('.workStagePanel')?.getAttribute('data-fx')==='basic',null,{timeout:3000});
+ assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-combustion-fx')),'basic','fx mode persisted');assert.equal(await p.locator('.workStagePanel').getAttribute('data-fx'),'basic','fx mode applied live');
+ await sd.getByLabel('Combustion & smoke effects').selectOption('enhanced');
+ await p.waitForFunction(()=>localStorage.getItem('engine-lab-combustion-fx')==='enhanced'&&document.querySelector('.workStagePanel')?.getAttribute('data-fx')==='enhanced',null,{timeout:3000});
+ assert.equal(await p.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','fx mode back to cinematic');assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-combustion-fx')),'enhanced');
  await sd.getByRole('button',{name:'Close workspace settings'}).click();await sd.waitFor({state:'detached'});
  const divider=p.getByRole('separator',{name:'Resize inspector'});const old=Number(await divider.getAttribute('aria-valuenow'));await divider.focus();await p.keyboard.press('ArrowLeft');assert.equal(Number(await divider.getAttribute('aria-valuenow')),old+10);
  await p.locator('.cockpitRun .pauseButton').click();assert.equal(await p.locator('.cockpitRun .pauseButton').getAttribute('aria-pressed'),'true','desktop pause button');await p.locator('.cockpitRun .pauseButton').click();
@@ -209,11 +224,17 @@ try{
  // and confirm the audio engine stays on without errors.
  const liftSound=p.locator('.soundToggle:visible').first();
  if((await liftSound.getAttribute('aria-pressed'))!=='true'){await liftSound.click();await p.waitForFunction(()=>document.querySelector('.soundToggle')?.getAttribute('aria-pressed')==='true',null,{timeout:4000});}
- await hold(p,'.cockpitBar .acceleratorPedal',1500);assert.ok(Number((await p.getByTestId('analog-rpm').textContent()).replaceAll(',',''))>0);
+ // v3.14: hold throttle with the keyboard so the Boost badge stays mounted while it is tapped. With a mouse hold
+ // the release swapped Boost → Fuel Cut mid-click and Playwright timed out on the detached .statusBadge
+ // (CI Build and test #43 attempt 1, scripts/smoke.mjs:215:42).
+ await p.locator('.workHeader').click({position:{x:600,y:10}});
+ await p.keyboard.down('ArrowUp');await p.waitForTimeout(1500);
+ assert.ok(Number((await p.getByTestId('analog-rpm').textContent()).replaceAll(',',''))>0);
  // while boosting, the active boost badge surfaces in the quiet strip
  await p.waitForFunction(()=>document.querySelectorAll('.statusBadge').length>=1,null,{timeout:4000});
- await p.locator('.statusBadge').first().click();await p.locator('.badgePop').waitFor();assert.ok((await p.locator('.badgePop').textContent()).length>12);await p.locator('.badgePop button').click();await p.locator('.badgePop').waitFor({state:'detached'});
- await hold(p,'.cockpitBar .brakePedal',1200);await p.waitForFunction(()=>Number(document.querySelector('.workspacePanel [data-testid="vehicle-speed"]')?.textContent||0)<1,{timeout:4000});
+ await p.locator('.statusBadge').first().click({timeout:15000});await p.keyboard.up('ArrowUp');
+ await p.locator('.badgePop').waitFor();assert.ok((await p.locator('.badgePop').textContent()).length>12);await p.locator('.badgePop button').click();await p.locator('.badgePop').waitFor({state:'detached'});
+ await hold(p,'.cockpitBar .brakePedal',1800);await p.waitForFunction(()=>Number(document.querySelector('.workspacePanel [data-testid="vehicle-speed"]')?.textContent||0)<1,{timeout:4000});
  assert.equal(await liftSound.getAttribute('aria-pressed'),'true','sound stays on after lift-off');await p.getByRole('button',{name:'Stop engine',exact:true}).click();
  await p.locator('.desktopGear .gearSelector').getByRole('button',{name:'M',exact:true}).click();assert.equal(await p.locator('.workspacePanel').getByTestId('vehicle-gear').textContent(),'M1');await p.locator('.desktopGear .shiftPaddles').getByRole('button',{name:'Shift up',exact:true}).click();await p.waitForTimeout(900);assert.equal(await p.locator('.workspacePanel').getByTestId('vehicle-gear').textContent(),'M2');await p.locator('.desktopGear .gearSelector').getByRole('button',{name:'R',exact:true}).click();assert.equal(await p.locator('.workspacePanel').getByTestId('vehicle-gear').textContent(),'R');await p.locator('.desktopGear .gearSelector').getByRole('button',{name:'D',exact:true}).click();
  await p.getByRole('button',{name:'Switch instrument data page'}).click();assert.ok((await p.locator('.miniMeters').textContent()).includes('TRIP'));await p.getByRole('button',{name:'Switch instrument data page'}).click();
@@ -281,6 +302,7 @@ try{
  assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-graphics-choice')),null,'reset clears the explicit choice');
  assert.equal(await sdR.getByLabel('Rendering quality').inputValue(),'high');
  await sdR.getByRole('button',{name:'Close workspace settings'}).click();await sdR.waitFor({state:'detached'});
+ await p.waitForFunction(()=>document.querySelector('.viewport')?.getAttribute('data-graphics')==='high',null,{timeout:4000});
  assert.equal(await p.locator('.viewport').getAttribute('data-graphics'),'high');
  await p.locator('.clusterStyleChip .clusterStyleMain:visible').click();const cd2=p.locator('.clusterDialog[open]');await cd2.waitFor();
  await cd2.locator('[data-cluster-option="track"]').click();await cd2.waitFor({state:'detached'});
@@ -301,6 +323,7 @@ try{
   await lsd.getByRole('button',{name:'Close workspace settings'}).click();await lsd.waitFor({state:'detached'});
   await lp.reload({waitUntil:'load'});await lp.locator('.workbench').waitFor();await lp.waitForTimeout(300);
   assert.equal(await lp.locator('.workbench').getAttribute('data-quality'),'eco','explicit eco choice survives reload');
+  await lp.waitForFunction(()=>document.querySelector('.viewport')?.getAttribute('data-shadows')==='off',null,{timeout:4000});
   assert.equal(await lp.locator('.viewport').getAttribute('data-shadows'),'off','eco turns shadows off');
   await legacy.close();
   console.log('PASS legacy migration: cached adaptive upgrades to maximum, explicit eco respected');
@@ -419,7 +442,7 @@ try{
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS '+label);
  }
  const offline=await browser.newContext({offline:true,viewport:{width:1280,height:800},serviceWorkers:'block'}),file=await offline.newPage(),offlineErrors=[];file.on('pageerror',e=>offlineErrors.push(e.message));
- const path=resolve('dist/downloads/Engine-Lab-Full.html');const offlineHtml=readFileSync(path,'utf8');assert.ok(offlineHtml.includes('V3.13'));assert.ok(offlineHtml.includes('engine-lab-exhaust-space'));assert.ok(offlineHtml.includes('lowBodyFilter'));assert.ok(offlineHtml.includes('engine-lab-graphics-choice'));assert.ok(offlineHtml.includes('engine-lab-combustion-fx'));assert.ok(offlineHtml.includes('combustionFx'));assert.ok(offlineHtml.includes('mechanicalDetail'));assert.ok(offlineHtml.includes('data-fx'));assert.ok(offlineHtml.includes('faultBadge'));assert.ok(offlineHtml.includes('dragTrack'));assert.ok(offlineHtml.includes('labDialog'));assert.ok(offlineHtml.includes('engineChipNext'));assert.ok(offlineHtml.includes('statusQuiet'));assert.ok(offlineHtml.includes('clusterStyleChip'));assert.ok(offlineHtml.includes('clusterDialog'));assert.ok(offlineHtml.includes('data-cluster-view'));await open(file,pathToFileURL(path).href);assert.equal(await file.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','offline standalone cinematic FX default');assert.equal(await file.locator('.workbench').getAttribute('data-quality'),'high','offline standalone maximum graphics default');assert.equal(await file.locator('.viewport').getAttribute('data-graphics'),'high');assert.equal(await file.locator('.viewport').getAttribute('data-shadows'),'soft');await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();
+ const path=resolve('dist/downloads/Engine-Lab-Full.html');const offlineHtml=readFileSync(path,'utf8');assert.ok(offlineHtml.includes('V3.14'));assert.ok(offlineHtml.includes('engine-lab-exhaust-space'));assert.ok(offlineHtml.includes('lowBodyFilter'));assert.ok(offlineHtml.includes('engine-lab-graphics-choice'));assert.ok(offlineHtml.includes('engine-lab-combustion-fx'));assert.ok(offlineHtml.includes('combustionFx'));assert.ok(offlineHtml.includes('mechanicalDetail'));assert.ok(offlineHtml.includes('data-fx'));assert.ok(offlineHtml.includes('faultBadge'));assert.ok(offlineHtml.includes('dragTrack'));assert.ok(offlineHtml.includes('labDialog'));assert.ok(offlineHtml.includes('engineChipNext'));assert.ok(offlineHtml.includes('statusQuiet'));assert.ok(offlineHtml.includes('clusterStyleChip'));assert.ok(offlineHtml.includes('clusterDialog'));assert.ok(offlineHtml.includes('data-cluster-view'));await open(file,pathToFileURL(path).href);assert.equal(await file.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','offline standalone cinematic FX default');assert.equal(await file.locator('.workbench').getAttribute('data-quality'),'high','offline standalone maximum graphics default');assert.equal(await file.locator('.viewport').getAttribute('data-graphics'),'high');assert.equal(await file.locator('.viewport').getAttribute('data-shadows'),'soft');await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();
  await file.locator('.labButton:visible').click();const oled=file.locator('.labDialog[open]');await oled.waitFor();await oled.getByRole('tab',{name:'Faults',exact:true}).click();
  assert.equal(await oled.locator('.faultRow').count(),3);assert.ok((await oled.locator('.faultRow[data-fault="boostLeak"]').textContent()).includes('Intensity'),'offline Pro dialog uses intensity sliders');const obRange=oled.getByLabel('Boost leak Intensity');assert.equal(await obRange.isDisabled(),false,'offline Chiron has boost leak available');await obRange.fill('60');assert.ok((await oled.locator('[data-testid="fault-summary"]').textContent()).includes('Fault active'));assert.ok((await oled.locator('.faultRow[data-fault="boostLeak"]').textContent()).includes('−13%'),'offline boost leak estimated loss');await oled.getByRole('button',{name:'Reset all to healthy',exact:true}).click();await closeLab(file);
  await file.locator('.labButton:visible').click();const ol=file.locator('.labDialog[open]');await ol.waitFor();await ol.getByRole('tab',{name:'Drag race',exact:true}).click();await file.waitForFunction(()=>document.querySelectorAll('.dragTable tbody tr').length===4,null,{timeout:8000});assert.ok((await ol.locator('.dragTable').textContent()).includes('400 m'));await closeLab(file);

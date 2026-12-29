@@ -316,7 +316,8 @@ export class EngineAudio {
    if(!p||p.misfirePopHz<=.2||!this.ctx||this.ctx.state!=='running')return;
    this.emitBurst(p.misfirePopGain*.85*(.55+Math.random()*.65),.05+Math.random()*.09,70+Math.random()*220,.9,MAX_POP_VOICES,'popVoices');
    const ms=1000/p.misfirePopHz*(.45+Math.random()*1.1);
-   this.misfireTimer=setTimeout(loop,90);
+   // v3.14.0 fix: the computed misfire interval was discarded and every misfire pop fired on a fixed 90 ms retry (~11 Hz).
+   this.misfireTimer=setTimeout(loop,Math.max(70,Math.min(1200,ms)));
   };
   this.misfireTimer=setTimeout(loop,95);
  }

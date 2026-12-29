@@ -18,6 +18,11 @@ export function writeClusterStyle(storage,value){
  return style;
 }
 
+// v3.15.0: haptic feedback preference (default ON). Stored as 'on'/'off' in its own key so the v3.12 keys stay byte-compatible.
+export const HAPTICS_STORAGE_KEY='engine-lab-haptics';
+export function readHapticsEnabled(storage){return safeGet(storage,HAPTICS_STORAGE_KEY,'on')!=='off';}
+export function writeHapticsEnabled(storage,enabled){const on=enabled!==false;safeSet(storage,HAPTICS_STORAGE_KEY,on?'on':'off');return on;}
+
 export const VIEW_MODES=['simple','pro'];
 export const STORAGE_KEYS={mode:'engine-lab-ui-mode',lang:'engine-lab-ui-lang',tips:'engine-lab-ui-tips',cluster:CLUSTER_STORAGE_KEY};
 export const normalizeMode=value=>value==='pro'?'pro':'simple';

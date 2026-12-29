@@ -1,6 +1,6 @@
-// data-only — English UI strings (621 keys). Edit together with ko.js; the key sets must match (tests/architecture.test.js).
+// data-only — English UI strings (625 keys). Edit together with ko.js; the key sets must match (tests/architecture.test.js).
 export const EN={
-  'app.subtitle':'V3.14 · Deep bug audit 3 · Maximum graphics · mobile ready',
+  'app.subtitle':'V3.15 · Progressive pedal & haptics · Maximum graphics · mobile ready',
   'cluster.button':'Cluster','cluster.title':'Instrument cluster style','cluster.sub':'Pick a look for the live gauges','cluster.close':'Close cluster style picker','cluster.listAria':'Instrument cluster styles','cluster.switchAria':'Instrument cluster style — current: {name}. Tap to change.','cluster.next':'Next cluster style','cluster.nextAria':'Switch to the next instrument cluster style','cluster.note':'The style only changes how the gauges look — every value comes from the same live simulation.',
   'cluster.speed':'SPEED','cluster.rpm':'RPM','cluster.power':'POWER','cluster.delta':'Δ 0–100','cluster.throttle':'THROTTLE','cluster.brake':'BRAKE','cluster.gearLabel':'GEAR','cluster.limit':'limit','cluster.redline':'REDLINE','cluster.tempShort':'TEMP','cluster.boostShort':'BOOST','cluster.oilShort':'OIL','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'Classic Analog','cluster.style.classic.short':'Classic','cluster.style.classic.desc':'Twin analog dials with red needles and a classic centre gear',
@@ -46,6 +46,8 @@ export const EN={
   'settings.fx.note':'Cinematic draws volumetric flames, intake/exhaust gas, smoke, steam and exhaust afterfire with particle budgets that follow the rendering quality. Basic shows only the simple chamber glow.',
   'settings.sound':'Sound on','settings.soundOff':'Sound off','settings.volume':'Volume {n}%','settings.volumeAria':'Engine audio volume',
   'settings.audioNote':'Engine sound is synthesised live from the firing order, firing frequency, boost, knock and hybrid motor state (procedural Web Audio, no recordings).',
+  'settings.haptics':'Haptic feedback','settings.hapticsOn':'Haptics on','settings.hapticsOff':'Haptics off',
+  'settings.hapticsNote':'Vibration feedback on the accelerator: a light tap on press, soft ticks at 25 / 50 / 75 %, a firmer click at full throttle and a light tap on release. Android needs the vibration permission; devices without a motor stay silent.',
   'settings.width':'Desktop panel width {n} px','settings.reset':'Reset to defaults',
   'settings.note':'Simulation and rendering are independent. No engine performance values change when graphics quality changes.',
   'settings.language':'Language','settings.viewMode':'View mode','settings.mode.simple':'Simple · just driving','settings.mode.pro':'Pro · all panels and data','settings.close':'Close workspace settings',

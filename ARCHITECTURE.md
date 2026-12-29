@@ -1,7 +1,7 @@
-# Engine Cutaway Lab — Architecture (v3.14.0)
+# Engine Cutaway Lab — Architecture (v3.15.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
-v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을, v3.14.0은 파일 이동·리팩터링 없이 버그 감사 3차 수정과 회귀 테스트만 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
+v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을, v3.14.0은 파일 이동·리팩터링 없이 버그 감사 3차 수정과 회귀 테스트만 더했다. v3.15.0은 점진적 가속 페달(`ui/accelPedal.js`·`ui/useProgressivePedal.js`)과 햅틱(`platform/haptics.js`, `ui/prefs.js`의 `engine-lab-haptics`)을 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
 전체 설계 배경과 2~4단계 로드맵은 `docs/` 밖의 설계 문서(v3.12 착수 기준)와 `CHANGELOG.md`를 참고한다.
 
 ## 1. 레이어 (한 장)
@@ -44,8 +44,11 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 | `ui/i18n` | 언어 감지·문자열 조회(KO/EN 620키) | `STRINGS`·`translate`·`LANGS`·`normalizeLang`·`detectLanguage` | 없음 | `tests/ui-ux.test.js` |
 | `ui/i18n/terms.js` | 용어집 | `TERMS`·`termInfo` | ui/i18n | `tests/ui-ux.test.js` |
 | `ui/i18n/tips.js` | 첫 화면 팁 4개 | `quickTips` | ui/i18n | `tests/v370-improvements.test.js` |
-| `ui/prefs` | UI 모드·언어·팁·계기판 스타일 키와 읽기/쓰기 | `readUiPrefs`·`writeUiPref`·`readClusterStyle`·`writeClusterStyle`·`STORAGE_KEYS`·`CLUSTER_STYLE_IDS` | ui/i18n, platform | `tests/v380-improvements.test.js`, `tests/v3120-modules.test.js` |
+| `ui/prefs` | UI 모드·언어·팁·계기판 스타일·햅틱 설정 키와 읽기/쓰기 | `readUiPrefs`·`writeUiPref`·`readClusterStyle`·`writeClusterStyle`·`readHapticsEnabled`·`writeHapticsEnabled`·`STORAGE_KEYS`·`CLUSTER_STYLE_IDS`·`HAPTICS_STORAGE_KEY` | ui/i18n, platform | `tests/v380-improvements.test.js`, `tests/v3120-modules.test.js`, `tests/v3150-accel-haptics.test.js` |
 | `ui/status` | 상태 배지 5종·요약·점화 시 오디오 시작 정책 | `statusBadges`·`statusSummary`·`shouldStartAudioOnIgnition` | 없음 | `tests/v370-improvements.test.js` |
+| `ui/accelPedal` | v3.15.0 가속 페달 점진 램프 모델(680 ms 누름 ease-out, 240 ms 복귀)과 햅틱 마일스톤 | `PEDAL_TIMING`·`PEDAL_MILESTONES`·`idlePedal`·`pressPedal`/`releasePedal`/`dragPedal`·`stepPedal`·`crossedMilestones`·`isFullDetent`·`pressCurve`/`releaseCurve` | 없음 | `tests/v3150-accel-haptics.test.js` |
+| `ui/useProgressivePedal` | v3.15.0 가속 페달 버튼의 포인터·키 홀드 해석과 취소/블러/숨김/언마운트 클린업 | `useProgressivePedal` | react | smoke |
+| `platform/haptics` | v3.15.0 진동 피드백(feature-detect `navigator.vibrate`, 45 ms 레이트 리밋, 패턴) | `HAPTICS_PATTERN`·`HAPTICS_MIN_GAP_MS`·`hapticsSupported`·`vibratePattern`·`createHaptics` | 없음 | `tests/v3150-accel-haptics.test.js` |
 | `features/cluster/registry.js` | 계기판 스타일 메타(이름·설명 키) | `CLUSTER_STYLES`·`CLUSTER_STYLE_META`(+`ui/prefs` 재수출) | ui/prefs | `tests/v380-improvements.test.js` |
 | `features/cluster/clusterMath.js` | 게이지 수학(RPM 비율·쉬프트 라이트·링/아크·포맷) | `rpmRatio`·`shiftLightState`·`segmentedRpmBar`·`ringProgress`·`arcPath`·`gearTexts`… | 없음 | `tests/v380-improvements.test.js` |
 | `platform/storage.js` | try/catch로 감싼 유일한 브라우저 저장소 관문 | `getStorage`·`safeGet`·`safeSet`·`removeKey`·`readJSON`·`writeJSON` | 없음 | `tests/architecture.test.js`, `tests/v3120-modules.test.js` |
@@ -130,12 +133,12 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 - 물리: 100Hz 고정 스텝, 바퀴 일 ≤ 축 출력 에너지 × 구동계 효율, 브레이크는 차를 밀지 않고 정지 상태에서 열을 내지 않는다. P는 UI가 막고 N은 바퀴와 엔진을 분리한다. 하이브리드 DC 버스: `battery kW = motor kW/0.90 + starter kW − generator kW (− regen kW)`. SOC 예비율 1%. 3D 배속은 시각만 바꾼다.
 - 모델 경계(상세: `docs/architecture.md`): `core/engine/combustion.js`는 폴리트로픽 압력 사이클(화학 반응 동역학 아님), `core/drivetrain/traction.js`는 마찰·하중 이동·브레이크 페이드, `core/engine/turbo.js`·`hybrid.js`는 준정적 모델이다. 엔진별 변속 프로파일은 `core/drivetrain/transmissionPresets.js`가 소유하고 `core/drivetrain/transmission.js`가 모든 기어 운동학에 쓴다.
 - 오디오: `audio/model`은 순수(결정론적, NaN 불가), `audio.js`는 플레이어다. `exhaust-samples.mjs`의 WAV가 리팩터링 전후 바이트 동일하면 모델 회귀 0이다.
-- UI: `localStorage` 키 문자열·기본값·`V3.14` 부제 외 사용자에게 보이는 문구·레이아웃·동작은 v3.12.0과 같다(예외: v3.13.0 버그 수정 — 반전 속도 표시, 컴팩트 아크 스케일, `common.dismiss` 문구; v3.14.0 버그 수정 — 캠 로브 위상, 디젤 점화 하드웨어, 계기판 아크 클리핑, 미스파이어 간격, 커스텀 엔진 비교).
+- UI: `localStorage` 키 문자열·기본값·`V3.15` 부제 외 사용자에게 보이는 문구·레이아웃·동작은 v3.12.0과 같다(예외: v3.13.0 버그 수정 — 반전 속도 표시, 컴팩트 아크 스케일, `common.dismiss` 문구; v3.14.0 버그 수정 — 캠 로브 위상, 디젤 점화 하드웨어, 계기판 아크 클리핑, 미스파이어 간격, 커스텀 엔진 비교; v3.15.0 기능 — 가속 페달 점진 램프·햅틱과 설정의 진동 토글, 새 저장 키 `engine-lab-haptics`).
 
 ## 6. 빌드·테스트·가드
 
 ```sh
-npm test                          # Node 테스트 (v3.14.0: 315개)
+npm test                          # Node 테스트 (v3.15.0: 325개)
 npm run build                     # Vite + Full HTML + offline manifest
 node scripts/smoke.mjs            # Playwright: 데스크톱·Pixel 7·320×480·가로·오프라인
 node scripts/exhaust-samples.mjs out/  # 배기 WAV 7종 + summary.json (오디오 회귀 비교)
@@ -146,6 +149,13 @@ node scripts/module-report.mjs --strict  # 4단계부터: 레거시 포함 전�
 `npm run modules`는 v3.12.0에서 **경고 모드**다: 새 모듈 폴더(`core/`, `audio/model/`, `audio/prefs.js`, `ui/`, `platform/`, `features/cluster/`, `render/`, `app/`, `styles/`)는 위반 시 실패하고, 레거시 루트 파일(`audio.js`·`combustionFx.js`·`InstrumentCluster.jsx`·`styles/base.css`의 바이트)은 2~3단계 이관 예정 목록으로만 표시한다.
 
 ## 7. 마이그레이션 이력
+
+### v3.15.0 (점진적 가속 페달·햅틱)
+
+- 새 모듈 3개: `core` 없음 · `ui/accelPedal.js`(순수 램프 모델) · `ui/useProgressivePedal.js`(react 훅) · `platform/haptics.js`(무의존 진동 래퍼). `ui/prefs.js`에 `engine-lab-haptics` 키와 `readHapticsEnabled`/`writeHapticsEnabled` 추가(기본 on, `uiPrefs.js` shim 재수출).
+- `useEngineLab.js`가 `requestAnimationFrame` 루프로 램프를 구동하고 터치·드래그·키보드(`bindDrivingKeys`의 `accelerate`/`releaseThrottle` 슬롯)를 같은 `pressAccelerator`/`dragAccelerator`/`releaseAccelerator`로 연결. `changeThrottle`은 적용값을 반환하고, 차단(브레이크·일시정지·시동 꺼짐) 시 즉시 하드 정지. `EngineControls.jsx`의 `Accelerator`는 `useProgressivePedal` 사용, `--throttle`/`data-throttle` 시각 피드백. `Workbench.jsx` 설정에 햅틱 토글.
+- Android APK는 `android/`가 gitignore 대상이라 CI(`native.yml`)에서 `npx cap add/sync` 뒤 `scripts/android-permissions.mjs`로 `VIBRATE` 권한을 `AndroidManifest.xml`에 주입한다.
+- i18n 625키(EN=KO), 버전 3.15.0 / 부제 V3.15, 테스트 325개(신규 `tests/v3150-accel-haptics.test.js` 10개).
 
 ### v3.14.0 (버그 감사 3차 — 버그 수정·회귀 테스트만, 파일 이동 없음)
 

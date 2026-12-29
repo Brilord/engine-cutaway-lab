@@ -216,6 +216,13 @@ try{
  await sd.getByLabel('Combustion & smoke effects').selectOption('enhanced');
  await p.waitForFunction(()=>localStorage.getItem('engine-lab-combustion-fx')==='enhanced'&&document.querySelector('.workStagePanel')?.getAttribute('data-fx')==='enhanced',null,{timeout:3000});
  assert.equal(await p.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','fx mode back to cinematic');assert.equal(await p.evaluate(()=>localStorage.getItem('engine-lab-combustion-fx')),'enhanced');
+ // v3.15: haptics toggle defaults on, persists to localStorage and can be turned off/on from settings.
+ const hapticBtn=sd.getByRole('button',{name:'Haptic feedback',exact:true});
+ assert.equal(await hapticBtn.getAttribute('aria-pressed'),'true','haptics default on');
+ await hapticBtn.click();
+ await p.waitForFunction(()=>localStorage.getItem('engine-lab-haptics')==='off'&&document.querySelector('.settingsDialog[open] [aria-label="Haptic feedback"]')?.getAttribute('aria-pressed')==='false',null,{timeout:3000});
+ await hapticBtn.click();
+ await p.waitForFunction(()=>localStorage.getItem('engine-lab-haptics')==='on'&&document.querySelector('.settingsDialog[open] [aria-label="Haptic feedback"]')?.getAttribute('aria-pressed')==='true',null,{timeout:3000});
  await sd.getByRole('button',{name:'Close workspace settings'}).click();await sd.waitFor({state:'detached'});
  const divider=p.getByRole('separator',{name:'Resize inspector'});const old=Number(await divider.getAttribute('aria-valuenow'));await divider.focus();await p.keyboard.press('ArrowLeft');assert.equal(Number(await divider.getAttribute('aria-valuenow')),old+10);
  await p.locator('.cockpitRun .pauseButton').click();assert.equal(await p.locator('.cockpitRun .pauseButton').getAttribute('aria-pressed'),'true','desktop pause button');await p.locator('.cockpitRun .pauseButton').click();
@@ -330,7 +337,7 @@ try{
  }
  console.log('PASS desktop: simple/pro modes, quiet status, part sheet, 1-tap engine switch, More menu, Lab (cutaway/compare/drag race/faults), sound, showroom, vehicle gearing, controls, inspect, dyno, thermal, benchmarks, download');
  for(const [label,opts,minH] of [['Android portrait',{...devices['Pixel 7']},44],['small portrait',{viewport:{width:320,height:480},isMobile:true,hasTouch:true},44],['Android landscape',{viewport:{width:915,height:412},isMobile:true,hasTouch:true},40]]){
-  const ctx=await browser.newContext({...opts,serviceWorkers:'block'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);
+  const ctx=await browser.newContext({...opts,serviceWorkers:'block'});await ctx.addInitScript(()=>{window.__vib=[];try{Object.defineProperty(navigator,'vibrate',{configurable:true,value:p=>{window.__vib.push(p);return true;}});}catch{}});const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);
   // v3.10: maximum graphics is the first-load default on phones, with the canvas ratio inside the safe cap
   {
    const g=await page.evaluate(()=>{const cv=document.querySelector('.viewport canvas');return {ds:{...document.querySelector('.viewport').dataset},dpr:devicePixelRatio,ratio:cv?cv.width/Math.max(1,cv.clientWidth):NaN,chosen:localStorage.getItem('engine-lab-graphics-choice')};});
@@ -392,6 +399,25 @@ try{
    await page.locator('.cockpitCore .taskIgnition').click();await page.waitForTimeout(400);
    assert.equal(await page.locator('.cockpitCore .soundToggle').getAttribute('aria-pressed'),'false',label+' explicit mute stays muted on ignition');
    await page.locator('.cockpitCore .taskIgnition').click();await page.waitForTimeout(200);
+   // v3.15: progressive accelerator — partial mid-press, full 100 % while held, smooth decay and haptic rhythm.
+   await page.locator('.cockpitCore .taskIgnition').click();await page.waitForTimeout(450);
+   await page.evaluate(()=>{window.__vib.length=0;});
+   const apedal=page.locator('.cockpitBar .acceleratorPedal');const pb=await apedal.boundingBox();
+   await page.mouse.move(pb.x+pb.width/2,pb.y+pb.height/2);await page.mouse.down();
+   await page.waitForFunction(()=>{const v=Number(document.querySelector('.cockpitBar .acceleratorPedal')?.getAttribute('data-throttle'));return v>0.05&&v<0.98;},null,{timeout:1500,polling:20});
+   const midThrottle=Number(await apedal.getAttribute('data-throttle'));
+   assert.ok(midThrottle>0.05&&midThrottle<0.98,'accelerator ramps gradually from 0 (mid-press '+midThrottle+')');
+   await page.waitForFunction(()=>document.querySelector('.cockpitBar .acceleratorPedal')?.getAttribute('data-throttle')==='1.00',null,{timeout:4000,polling:20});
+   await page.waitForFunction(()=>window.__vib.includes(28),null,{timeout:2000,polling:20});
+   assert.equal(await apedal.getAttribute('data-throttle'),'1.00','accelerator reaches 100% while held');
+   // let the 45 ms haptic gap after the 100 % detent pass before releasing
+   await page.waitForTimeout(80);await page.mouse.up();
+   await page.waitForFunction(()=>{const v=Number(document.querySelector('.cockpitBar .acceleratorPedal')?.getAttribute('data-throttle'));return v>0.02&&v<1;},null,{timeout:900,polling:20});
+   await page.waitForFunction(()=>document.querySelector('.cockpitBar .acceleratorPedal')?.getAttribute('data-throttle')==='0.00',null,{timeout:2500,polling:20});
+   assert.equal(await apedal.getAttribute('data-throttle'),'0.00','accelerator decays back to idle after release');
+   const vib=await page.evaluate(()=>window.__vib.slice());
+   for(const [ms,what] of [[14,'press tap'],[8,'milestone tick'],[28,'100% detent'],[10,'release tap']])assert.ok(vib.includes(ms),'haptic '+what+' ('+ms+'ms) recorded: '+vib.join(','));
+   await page.locator('.cockpitCore .taskIgnition').click();await page.waitForTimeout(200);
   }
   // gear is a compact chip with a popover on phones
   await page.locator('.mobileGear .gearChip').click();const gp=page.locator('.gearPopover');await gp.waitFor();
@@ -442,7 +468,7 @@ try{
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS '+label);
  }
  const offline=await browser.newContext({offline:true,viewport:{width:1280,height:800},serviceWorkers:'block'}),file=await offline.newPage(),offlineErrors=[];file.on('pageerror',e=>offlineErrors.push(e.message));
- const path=resolve('dist/downloads/Engine-Lab-Full.html');const offlineHtml=readFileSync(path,'utf8');assert.ok(offlineHtml.includes('V3.14'));assert.ok(offlineHtml.includes('engine-lab-exhaust-space'));assert.ok(offlineHtml.includes('lowBodyFilter'));assert.ok(offlineHtml.includes('engine-lab-graphics-choice'));assert.ok(offlineHtml.includes('engine-lab-combustion-fx'));assert.ok(offlineHtml.includes('combustionFx'));assert.ok(offlineHtml.includes('mechanicalDetail'));assert.ok(offlineHtml.includes('data-fx'));assert.ok(offlineHtml.includes('faultBadge'));assert.ok(offlineHtml.includes('dragTrack'));assert.ok(offlineHtml.includes('labDialog'));assert.ok(offlineHtml.includes('engineChipNext'));assert.ok(offlineHtml.includes('statusQuiet'));assert.ok(offlineHtml.includes('clusterStyleChip'));assert.ok(offlineHtml.includes('clusterDialog'));assert.ok(offlineHtml.includes('data-cluster-view'));await open(file,pathToFileURL(path).href);assert.equal(await file.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','offline standalone cinematic FX default');assert.equal(await file.locator('.workbench').getAttribute('data-quality'),'high','offline standalone maximum graphics default');assert.equal(await file.locator('.viewport').getAttribute('data-graphics'),'high');assert.equal(await file.locator('.viewport').getAttribute('data-shadows'),'soft');await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();
+ const path=resolve('dist/downloads/Engine-Lab-Full.html');const offlineHtml=readFileSync(path,'utf8');assert.ok(offlineHtml.includes('V3.15'));assert.ok(offlineHtml.includes('engine-lab-haptics'));assert.ok(offlineHtml.includes('--throttle'));assert.ok(offlineHtml.includes('data-throttle'));assert.ok(offlineHtml.includes('engine-lab-exhaust-space'));assert.ok(offlineHtml.includes('lowBodyFilter'));assert.ok(offlineHtml.includes('engine-lab-graphics-choice'));assert.ok(offlineHtml.includes('engine-lab-combustion-fx'));assert.ok(offlineHtml.includes('combustionFx'));assert.ok(offlineHtml.includes('mechanicalDetail'));assert.ok(offlineHtml.includes('data-fx'));assert.ok(offlineHtml.includes('faultBadge'));assert.ok(offlineHtml.includes('dragTrack'));assert.ok(offlineHtml.includes('labDialog'));assert.ok(offlineHtml.includes('engineChipNext'));assert.ok(offlineHtml.includes('statusQuiet'));assert.ok(offlineHtml.includes('clusterStyleChip'));assert.ok(offlineHtml.includes('clusterDialog'));assert.ok(offlineHtml.includes('data-cluster-view'));await open(file,pathToFileURL(path).href);assert.equal(await file.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','offline standalone cinematic FX default');assert.equal(await file.locator('.workbench').getAttribute('data-quality'),'high','offline standalone maximum graphics default');assert.equal(await file.locator('.viewport').getAttribute('data-graphics'),'high');assert.equal(await file.locator('.viewport').getAttribute('data-shadows'),'soft');await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();
  await file.locator('.labButton:visible').click();const oled=file.locator('.labDialog[open]');await oled.waitFor();await oled.getByRole('tab',{name:'Faults',exact:true}).click();
  assert.equal(await oled.locator('.faultRow').count(),3);assert.ok((await oled.locator('.faultRow[data-fault="boostLeak"]').textContent()).includes('Intensity'),'offline Pro dialog uses intensity sliders');const obRange=oled.getByLabel('Boost leak Intensity');assert.equal(await obRange.isDisabled(),false,'offline Chiron has boost leak available');await obRange.fill('60');assert.ok((await oled.locator('[data-testid="fault-summary"]').textContent()).includes('Fault active'));assert.ok((await oled.locator('.faultRow[data-fault="boostLeak"]').textContent()).includes('−13%'),'offline boost leak estimated loss');await oled.getByRole('button',{name:'Reset all to healthy',exact:true}).click();await closeLab(file);
  await file.locator('.labButton:visible').click();const ol=file.locator('.labDialog[open]');await ol.waitFor();await ol.getByRole('tab',{name:'Drag race',exact:true}).click();await file.waitForFunction(()=>document.querySelectorAll('.dragTable tbody tr').length===4,null,{timeout:8000});assert.ok((await ol.locator('.dragTable').textContent()).includes('400 m'));await closeLab(file);

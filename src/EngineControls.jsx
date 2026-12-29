@@ -5,7 +5,7 @@ import {vehicleSpec} from './core/drivetrain/vehicle.js';
 import {DEFAULT_HYBRID} from './core/drivetrain/hybridPresets.js';
 import {hybridBands,hybridHudModel,hybridStateKey} from './core/drivetrain/hybrid.js';
 import {TURBO_TYPES} from './core/engine/turbo.js';
-import {useMomentaryPedal} from './useMomentaryPedal.js';
+import {useProgressivePedal} from './ui/useProgressivePedal.js';
 export const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
 export {Gauge} from './AnalogCluster.jsx';
 
@@ -28,13 +28,16 @@ export function HybridPanel({power,mode,setMode,load,setLoad,resetBattery,profil
  <div className="batteryBox"><div className="label"><span>{t('hybrid.battery',{kwh:profile.batteryKWh})}</span><b className="electric" data-testid="hybrid-panel-soc">{p.soc.toFixed(1)}%</b></div><div className="batteryBar banded"><i style={{width:p.soc+'%'}}/><em className="bandMark target" style={{left:bands.target+'%'}} title={t('hybrid.band.target',{n:bands.target})}/><em className="bandMark ceiling" style={{left:bands.ceiling+'%'}} title={t('hybrid.band.ceiling',{n:bands.ceiling})}/></div><div className="batteryBands"><span>{t('hybrid.band.low',{n:bands.low})}</span><span>{t('hybrid.band.target',{n:bands.target})}</span><span>{t('hybrid.band.ceiling',{n:bands.ceiling})}</span></div><div className="batteryStatus"><span>{p.batteryKW>.05?t('hybrid.discharging'):p.batteryKW<-.05?t('hybrid.charging'):t('hybrid.standby')} · {Math.abs(p.batteryKW).toFixed(1)} kW</span><span>Motor {fmt(p.motorRPM)} RPM</span>{p.regenKW>0&&<span className="electric">{t('hybrid.regen',{kw:p.regenKW.toFixed(1)})}</span>}</div><button className="batteryReset" onClick={resetBattery}>{t('hybrid.reset')}</button></div>
  <p className="description">{t('hybrid.desc.'+mode)} {t('hybrid.autoNote',{low:bands.low,target:bands.target,ceiling:bands.ceiling})} {t('hybrid.desc.note')}</p></div>;
 }
-export function Accelerator({value,onChange,onRelease,disabled,compact=false}){
- const handlers=useMomentaryPedal({value,onChange,onRelease,disabled});const {t}=useUi();
+// v3.15.0: progressive pedal. Press starts the ramp (onPress), dragging down retargets a partial throttle (onDrag),
+// release returns smoothly to idle (onRelease); pointercancel/blur/visibility loss hard-zero it (onCancel).
+export function Accelerator({value,onChange,onPress,onDrag,onRelease,onCancel,disabled,compact=false}){
+ const handlers=useProgressivePedal({disabled,onPress,onDrag,onRelease,onCancel});const {t}=useUi();
+ const v=Number.isFinite(value)?Math.max(0,Math.min(1,value)):0,pct=Math.round(v*100);
  return <div className={'accelerator '+(compact?'compact':'')}>
-  {!compact&&<div className="label"><span>{t('pedal.accel')}</span><b>{Math.round(value*100)}%</b></div>}
-  {!compact&&<input aria-label="Momentary accelerator position" type="range" min="0" max="1" step=".01" value={value} disabled={disabled} onChange={e=>onChange(+e.target.value)} onPointerUp={onRelease} onPointerCancel={onRelease} onKeyUp={onRelease} onBlur={onRelease}/>}
-  <button type="button" className={'acceleratorPedal '+(value>0?'pressed':'')} disabled={disabled} aria-label={t('pedal.accelAria')} {...handlers}>
-   <i style={{width:value*100+'%'}} aria-hidden="true"/><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3" transform="rotate(15 12 12)"/><path d="m10 7 4 1m-5 3 4 1m-5 3 4 1"/></svg><span>{disabled?t('pedal.startToRev'):compact?t('pedal.accel'):t('pedal.hold')}</span><b>{Math.round(value*100)}%</b>
+  {!compact&&<div className="label"><span>{t('pedal.accel')}</span><b>{pct}%</b></div>}
+  {!compact&&<input aria-label="Momentary accelerator position" type="range" min="0" max="1" step=".01" value={v} disabled={disabled} onChange={e=>onChange(+e.target.value)} onPointerUp={onCancel} onPointerCancel={onCancel} onKeyUp={onCancel} onBlur={onCancel}/>}
+  <button type="button" className={'acceleratorPedal '+(v>0?'pressed':'')} disabled={disabled} aria-label={t('pedal.accelAria')} data-throttle={v.toFixed(2)} style={{'--throttle':v.toFixed(3)}} {...handlers}>
+   <i style={{width:pct+'%'}} aria-hidden="true"/><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3" transform="rotate(15 12 12)"/><path d="m10 7 4 1m-5 3 4 1m-5 3 4 1"/></svg><span>{disabled?t('pedal.startToRev'):compact?t('pedal.accel'):t('pedal.hold')}</span><b>{pct}%</b>
   </button>
  </div>;
 }

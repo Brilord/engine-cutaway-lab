@@ -25,7 +25,7 @@ test('v3.13 i18n: the missing common.dismiss key exists in EN/KO (dismiss button
  assert.ok(EN['common.dismiss']&&KO['common.dismiss'],'common.dismiss present in both languages');
  assert.equal(translate('en','common.dismiss'),'Dismiss');assert.equal(translate('ko','common.dismiss'),'닫기');
  assert.ok(src('UiWidgets.jsx').includes("t('common.dismiss')")&&src('EngineStage.jsx').includes("t('common.dismiss')"));
- const enKeys=Object.keys(EN),koKeys=Object.keys(KO);assert.equal(enKeys.length,621);assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
+ const enKeys=Object.keys(EN),koKeys=Object.keys(KO);assert.equal(enKeys.length,625);assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
 });
 
 test('v3.13 Prius power-split EV/regen motor whine uses the CURRENT spec (stale mount-time spec bug fixed)',()=>{
@@ -197,8 +197,8 @@ test('v3.13 overheat steam plume is bold enough to read over the hot head (and o
 });
 
 test('v3.13 version metadata and docs are bumped',()=>{
- const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.14.0');
- assert.ok(EN['app.subtitle'].includes('V3.14')&&KO['app.subtitle'].includes('V3.14'));
+ const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.15.0');
+ assert.ok(EN['app.subtitle'].includes('V3.15')&&KO['app.subtitle'].includes('V3.15'));
  assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  assert.ok(root('ARCHITECTURE.md').includes('render/mechanics'));
  assert.ok(existsSync(new URL('../src/render/mechanics/model.js',import.meta.url)));

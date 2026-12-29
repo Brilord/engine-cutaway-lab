@@ -13,6 +13,10 @@ import {findVehicle,vehicleEngine} from './core/data/vehicleProfiles.js';
 import {addSample} from './core/sim/monitor.js';
 import {startSimulationClock,bindDrivingKeys} from './runtime.js';
 import {readExhaustTuning,writeExhaustTuning,readExhaustSpace,writeExhaustSpace,shouldStartAudioOnIgnition} from './uiPrefs.js';
+import {getStorage} from './platform/storage.js';
+import {readHapticsEnabled,writeHapticsEnabled} from './ui/prefs.js';
+import {createHaptics} from './platform/haptics.js';
+import {idlePedal,pressPedal,releasePedal,dragPedal,stepPedal,crossedMilestones,isFullDetent} from './ui/accelPedal.js';
 import {FAULT_DEFAULTS,FAULT_KEYS,sanitizeFaults,misfireEffect} from './core/engine/faults.js';
 import {readFxMode,writeFxMode} from './fxModel.js';
 import {readQuality,writeQuality,resetQualityPreference} from './graphicsModel.js';
@@ -28,6 +32,11 @@ export function useEngineLab(){
  [quality,setQualityState]=useState(()=>readQuality(typeof localStorage!=='undefined'?localStorage:null)),
  [angle,setAngle]=useState(0),[focus,setFocus]=useState(1),[tab,setTab]=useState('drive'),[heatMap,setHeatMap]=useState(false),[inspection,setInspection]=useState(null);
  const [sound,setSound]=useState(false),[volume,setVolume]=useState(.55),[error,setError]=useState(''),[audioError,setAudioError]=useState('');
+ // v3.15.0: haptic feedback preference (default on), stored via ui/prefs → platform/storage.
+ const [hapticsOn,setHapticsOn]=useState(()=>readHapticsEnabled(getStorage()));
+ const hapticsRef=useRef(null);if(!hapticsRef.current)hapticsRef.current=createHaptics({enabled:hapticsOn});
+ const setHaptics=useCallback(v=>setHapticsOn(!!v),[]);
+ useEffect(()=>{hapticsRef.current?.setEnabled(hapticsOn);writeHapticsEnabled(getStorage(),hapticsOn);},[hapticsOn]);
  const [exhaust,setExhaust]=useState(()=>readExhaustTuning(typeof localStorage!=='undefined'?localStorage:null));
  const {preset:exhaustPreset,popIntensity,balance}=exhaust;
  // v3.11.0: exhaust room ambience + loudness boost (own storage key, defaults street / 100 %).
@@ -57,7 +66,38 @@ export function useEngineLab(){
  const sampleAt=useRef(0),publishAt=useRef(0);
  latest.current={engine,ignition,paused,targetRPM,mode,load,sound,volume,speed,throttle,brake,selector,turboType,boostLimit,tune,exhaustPreset,popIntensity,balance,vehicleId:selectedVehicle?.id||'',exhaustRoom,exhaustBoost,faults,fxMode};
  const publish=()=>setSnapshot(simulation.current);
- const releaseThrottle=useCallback(()=>{latest.current.throttle=0;setThrottle(0);},[]);
+ // v3.15.0 progressive accelerator (ui/accelPedal.js pure model). The 25 ms simulation clock advances the ramp
+ // (fixed-dt, physics-friendly: no dependence on rAF pacing) for touch press, drag-to-reduce and the keyboard
+ // (Space/ArrowUp), with haptics on press/milestones/detent/release.
+ const pedalRef=useRef(null);if(!pedalRef.current)pedalRef.current=idlePedal(0);
+ const pressing=useRef(false);
+ function advancePedal(ms){
+  const st=pedalRef.current;if(!st||st.phase!=='moving')return;
+  const next=stepPedal(st,ms);if(next===st)return;
+  pedalRef.current=next;
+  const applied=changeThrottle(next.value);
+  if(next.value>0&&applied===0){pressing.current=false;pedalRef.current=idlePedal(0);hapticsRef.current?.cancel();return;}
+  const hp=hapticsRef.current;
+  if(hp&&pressing.current){if(crossedMilestones(st.value,next.value).length)hp.step();if(isFullDetent(st.value,next.value))hp.detent();}
+ }
+ function pressAccelerator(){
+  const c=latest.current;if(!c.ignition||c.paused)return;
+  const st=pedalRef.current||idlePedal(0);
+  pressing.current=true;
+  if(st.phase==='hold'&&st.value>=1)return;
+  hapticsRef.current?.tap();
+  pedalRef.current=pressPedal(st);
+ }
+ function dragAccelerator(target){if(!pressing.current)return;pedalRef.current=dragPedal(pedalRef.current,target);}
+ function releaseAccelerator(){
+  const st=pedalRef.current||idlePedal(0);
+  if(!pressing.current&&st.phase!=='moving'&&st.value<=0)return;
+  pressing.current=false;
+  if(st.value<=0){pedalRef.current=idlePedal(0);return;}
+  hapticsRef.current?.release();
+  pedalRef.current=releasePedal(st);
+ }
+ const releaseThrottle=useCallback(()=>{pressing.current=false;pedalRef.current=idlePedal(0);latest.current.throttle=0;setThrottle(0);},[]);
  const releaseBrake=useCallback(()=>{latest.current.brake=0;setBrake(0);},[]);
  const releasePedals=useCallback(()=>{releaseThrottle();releaseBrake();},[releaseThrottle,releaseBrake]);
  function setId(value){const e=ENGINES.find(x=>x.id===value);if(!e)return;releasePedals();setVehicleId('');setCustom(null);setTune(defaultTune());setFaults(FAULT_DEFAULTS);setIgnition(false);setPaused(false);setTargetRPM(getSpec(e).maxRPM);const i=baselineInduction(e);setTurboType(i.type);setBoostLimit(i.boost);setSelector(e.radial||e.id==='marine100'?'N':'D');setEngineId(value);}
@@ -66,11 +106,12 @@ export function useEngineLab(){
   if(p){setEngineId(p.engineId);setTargetRPM(p.dimensions.maxRPM);setTurboType(p.induction);setBoostLimit(p.boost);}
   else{const e=ENGINES.find(x=>x.id===id)||ENGINES[0],i=baselineInduction(e);setTargetRPM(getSpec(e).maxRPM);setTurboType(i.type);setBoostLimit(i.boost);}
  }
- function changeThrottle(v){const n=ignition&&!paused&&latest.current.brake<.02?Math.max(0,Math.min(1,v)):0;if(n>0&&latest.current.throttle===0&&navigator.vibrate){try{navigator.vibrate(10);}catch{}}latest.current.throttle=n;setThrottle(n);}
+ // Returns the applied throttle (0 when blocked by brake, pause or ignition off) so the ramp can detect a hard cutoff.
+ function changeThrottle(v){const c=latest.current;const raw=Number.isFinite(+v)?+v:0;const n=c.ignition&&!c.paused&&(c.brake||0)<.02?Math.max(0,Math.min(1,raw)):0;latest.current.throttle=n;setThrottle(n);return n;}
  function changeBrake(v){const n=paused?0:Math.max(0,Math.min(1,v));if(n>.02)releaseThrottle();latest.current.brake=n;setBrake(n);}
  function changeSelector(v){const benchOnly=engine.radial||engine.id==='marine100';if(!['P','R','N','D','M'].includes(v))return;if(benchOnly&&v!=='N')return;const speed=simulation.current.vehicle.speed;if(v==='P'&&Math.abs(speed)>.3)return;if(v==='R'&&speed>.3)return;if((v==='D'||v==='M')&&speed<-.3)return;releasePedals();latest.current.selector=v;simulation.current={...simulation.current,vehicle:{...simulation.current.vehicle,shiftRequest:0}};setSelector(v);}
  // Manual mode: queue a shift request that the next simulation step consumes (over-rev downshifts are refused in planTransmission).
- function shiftManual(dir){if(latest.current.selector!=='M')return;const d=dir>0?1:-1;const vehicle=simulation.current.vehicle;simulation.current={...simulation.current,vehicle:{...vehicle,shiftRequest:Math.max(-2,Math.min(2,(vehicle.shiftRequest||0)+d))}};if(navigator.vibrate){try{navigator.vibrate(8);}catch{}}publish();}
+ function shiftManual(dir){if(latest.current.selector!=='M')return;const d=dir>0?1:-1;const vehicle=simulation.current.vehicle;simulation.current={...simulation.current,vehicle:{...vehicle,shiftRequest:Math.max(-2,Math.min(2,(vehicle.shiftRequest||0)+d))}};hapticsRef.current?.shift();publish();}
  function resetVehicle(){if(simulation.current.vehicle.speed>.3)return;simulation.current={...simulation.current,vehicle:initialVehicle()};publish();}
  function updateScene(s,c){const f=sanitizeFaults(c.faults);const vibration=s.power.combustion&&f.misfire>0?misfireEffect(f.misfire,s.meter.seconds,true).vibration:0;scene.current?.update({rpm:s.power.rpm,combustion:s.power.combustion,power:s.power,turbo:s.turbo,vibration,throttle:c.throttle,boostLimit:c.boostLimit,exhaust:{preset:c.exhaustPreset,popIntensity:c.popIntensity},faults:f,rates:s.rates,effects:c.fxMode,systemState:{tune:c.tune,bench:s.bench,rpm:s.power.rpm,spec:getSpec(c.engine),throttle:c.throttle}});}
  useEffect(()=>{
@@ -80,6 +121,7 @@ export function useEngineLab(){
    getConfig:()=>latest.current,getState:()=>simulation.current,setState:s=>{simulation.current=s;},step:stepSimulation,
    onSuspend:()=>{releasePedals();audio.current?.setVolume(0);},
    onTick:(s,c,dt,now)=>{
+    advancePedal(dt*1000);
     if(now-publishAt.current>=80){publishAt.current=now;setSnapshot(s);}
     if(now-sampleAt.current>=500){sampleAt.current=now;historyRef.current=addSample(historyRef.current,s.power,{...s.rates,hp:s.output.hp,boost:s.turbo.boost,torque:s.output.torque,coolant:s.bench.coolant,blockTemp:s.bench.thermal?.blockTemp,radiatorOutlet:s.bench.thermal?.radiatorOutlet,heatKW:s.bench.thermal?.heatKW,rejectedKW:s.bench.thermal?.rejectedKW,pumpLpm:s.bench.thermal?.pumpLpm,fan:s.bench.thermal?.fan,oilPressure:s.bench.oilPressure,speed:s.vehicle.speed*3.6,gear:c.selector==='D'||c.selector==='M'||c.selector==='R'?s.vehicle.gear:0,wheelKW:s.vehicle.wheelKW,regenKW:s.vehicle.regenKW,slip:s.vehicle.slip,pressure:s.bench.pressure,bsfc:s.bench.bsfc,bmep:s.bench.bmep},c.throttle,s.meter.seconds);setHistory(historyRef.current);}
     updateScene(s,c);
@@ -97,8 +139,8 @@ export function useEngineLab(){
     audio.current?.setVolume(c.sound&&audioActive({ignition:c.ignition,power:s.power,engine:c.engine,vehicle:s.vehicle})?c.volume*volumeFactor:0);
    }
   });
-  const stopKeys=bindDrivingKeys({getConfig:()=>latest.current,accelerate:v=>{latest.current.throttle=v;setThrottle(v);},brake:v=>{releaseThrottle();latest.current.brake=v;setBrake(v);},releaseThrottle,releaseBrake,releaseAll:releasePedals});
-  return()=>{stopClock();stopKeys();scene.current?.dispose();scene.current=null;audio.current?.dispose();audio.current=null;};
+  const stopKeys=bindDrivingKeys({getConfig:()=>latest.current,accelerate:v=>{if(v>0)pressAccelerator();},brake:v=>{releaseThrottle();latest.current.brake=v;setBrake(v);},releaseThrottle:releaseAccelerator,releaseBrake,releaseAll:releasePedals});
+  return()=>{stopClock();stopKeys();pressing.current=false;hapticsRef.current?.cancel();pedalRef.current=idlePedal(0);scene.current?.dispose();scene.current=null;audio.current?.dispose();audio.current=null;};
  },[releasePedals,releaseThrottle,releaseBrake]);
  useEffect(()=>{
   releasePedals();simulation.current=initialSimulation(engine);publish();historyRef.current=[];setHistory([]);sampleAt.current=0;setAngle(0);fallbackAngle.current=0;setFocus(1);setInspection(null);
@@ -122,5 +164,5 @@ export function useEngineLab(){
  function resetBattery(){const s=simulation.current;simulation.current={...s,power:{...s.power,soc:65}};publish();}
  function selectTab(t){setTab(current=>current===t?'home':t);}
  const rpm=Math.round(power.rpm),states=cylinders(engine).map(c=>({...c,...cylinderState(angle,c,tune.valveTiming||0)})),active=states.find(s=>s.number===focus)||states[0],crankDegrees=Math.floor(angle*180/Math.PI)%(engine.twoStroke?360:720);
- return {heatMap,setHeatMap,fxMode,setFxMode,inspection,setInspection,inspectPart,id,setId,selectedVehicle,selectVehicle,custom,setCustom,engine,spec,faults,setFault,resetFaults,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,resetQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,exhaustPreset,popIntensity,balance,setExhaustPreset,setPopIntensity,setBalance,exhaustRoom,exhaustBoost,setExhaustRoom,setExhaustBoost,exhaustCharacterId,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune,setTune,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,changeBrake,releaseBrake,changeSelector,shiftManual,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
+ return {heatMap,setHeatMap,fxMode,setFxMode,inspection,setInspection,inspectPart,id,setId,selectedVehicle,selectVehicle,custom,setCustom,engine,spec,faults,setFault,resetFaults,targetRPM,setTargetRPM,throttle,brake,selector,ignition,paused,speed,setSpeed,opacity,setOpacity,exploded,setExploded,autoRotate,setAutoRotate,quality,setQuality,resetQuality,angle,focus,setFocus,tab,setTab,sound,volume,setVolume,error,audioError,exhaustPreset,popIntensity,balance,setExhaustPreset,setPopIntensity,setBalance,exhaustRoom,exhaustBoost,setExhaustRoom,setExhaustBoost,exhaustCharacterId,mode,setMode,load,setLoad,turboType,setTurboType,boostLimit,setBoostLimit,tune,setTune,power,turbo,bench,output,meter,rates,vehicle,history,mount,scene,changeThrottle,releaseThrottle,pressAccelerator,dragAccelerator,releaseAccelerator,haptics:hapticsRef.current,hapticsOn,setHaptics,changeBrake,releaseBrake,changeSelector,shiftManual,resetVehicle,toggleAudio,repairBench,loadSetup,resetMeter,toggleIgnition,togglePause,step,resetBattery,selectTab,rpm,states,active,crankDegrees};
 }

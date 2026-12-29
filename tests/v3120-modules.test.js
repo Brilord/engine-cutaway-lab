@@ -66,7 +66,7 @@ test('v3.12 split inventory: modules live at the documented paths and dead files
  for(const old of ['physicsMath.js','engine.js','simulation.js','vehicle.js','vehicleProfiles.js','style.css','workbench.css','cockpit.css'])
   assert.ok(!existsSync(resolve(srcDir,old)),'old path still exists: '+old);
  assert.ok(!existsSync(resolve(srcDir,'assets/showroom/engine.webp')),'unreferenced engine.webp removed');
- assert.equal(list('audio/model').length,7);assert.equal(list('ui/i18n').length,5);assert.equal(list('platform').length,6);assert.equal(list('features/cluster').length,2);assert.equal(list('app/dialogs').length,1);
+ assert.equal(list('audio/model').length,7);assert.equal(list('ui/i18n').length,5);assert.equal(list('platform').length,7);assert.equal(list('features/cluster').length,2);assert.equal(list('app/dialogs').length,1);
  // v3.13 deep-detail builder is a new render module
  for(const p of ['render/mechanics/model.js','render/mechanics/build.js','render/mechanics/update.js','render/mechanics/index.js'])assert.ok(existsSync(resolve(srcDir,p)),'missing '+p);
  assert.equal(list('render/mechanics').length,4);
@@ -86,12 +86,12 @@ test('v3.12 CSS split keeps the workbench.css rule content (1293-line range, 6 b
 
 test('v3.12 version metadata, docs and module report are in place',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'3.14.0');assert.equal(pkg.scripts.modules,'node scripts/module-report.mjs');
- assert.equal(lock.version,'3.14.0');assert.equal(lock.packages[''].version,'3.14.0');
- for(const lang of ['en','ko'])assert.ok(STRINGS[lang]['app.subtitle'].includes('V3.14'),lang+' subtitle carries V3.14');
+ assert.equal(pkg.version,'3.15.0');assert.equal(pkg.scripts.modules,'node scripts/module-report.mjs');
+ assert.equal(lock.version,'3.15.0');assert.equal(lock.packages[''].version,'3.15.0');
+ for(const lang of ['en','ko'])assert.ok(STRINGS[lang]['app.subtitle'].includes('V3.15'),lang+' subtitle carries V3.14');
  assert.ok(STRINGS.en['app.subtitle'].includes('Maximum graphics')&&STRINGS.ko['app.subtitle'].includes('최고 화질'),'subtitle wording kept');
  assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.14')"));
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.15')"));
  assert.ok(root('CHANGELOG.md').includes('## v3.12.0'));assert.ok(root('README.md').includes('## V3.12'));assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  const arch=root('ARCHITECTURE.md'),agents=root('AGENTS.md');
  assert.ok(arch.includes('## 1. 레이어')&&arch.includes('## 2. 모듈 맵')&&arch.includes('## 4. 변경 유형별 열어볼 파일')&&arch.includes('## 7. 마이그레이션 이력'));

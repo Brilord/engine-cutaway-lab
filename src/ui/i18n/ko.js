@@ -1,6 +1,6 @@
-// data-only — Korean UI strings (621 keys). Edit together with en.js; the key sets must match (tests/architecture.test.js).
+// data-only — Korean UI strings (625 keys). Edit together with en.js; the key sets must match (tests/architecture.test.js).
 export const KO={
-  'app.subtitle':'V3.14 · 3차 버그 감사 · 최고 화질 · 모바일 최적화',
+  'app.subtitle':'V3.15 · 가속 페달·햅틱 개선 · 최고 화질 · 모바일 최적화',
   'cluster.button':'계기판','cluster.title':'계기판 스타일','cluster.sub':'실시간 계기를 마음에 드는 모습으로 골라요','cluster.close':'계기판 스타일 닫기','cluster.listAria':'계기판 스타일 목록','cluster.switchAria':'계기판 스타일 — 지금: {name}. 눌러서 바꿔요.','cluster.next':'다음 계기판 스타일','cluster.nextAria':'다음 계기판 스타일로 바꾸기','cluster.note':'스타일은 계기 모습만 바꾸고, 모든 값은 같은 실시간 시뮬레이션에서 나와요.',
   'cluster.speed':'속도','cluster.rpm':'RPM','cluster.power':'출력','cluster.delta':'Δ 0–100','cluster.throttle':'가속','cluster.brake':'브레이크','cluster.gearLabel':'기어','cluster.limit':'한계','cluster.redline':'레드라인','cluster.tempShort':'온도','cluster.boostShort':'부스트','cluster.oilShort':'오일','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'클래식 아날로그','cluster.style.classic.short':'클래식','cluster.style.classic.desc':'빨간 바늘의 클래식 아날로그 2-다이얼과 가운데 기어 표시',
@@ -46,6 +46,8 @@ export const KO={
   'settings.fx.note':'화려하게는 입체 화염, 흡·배기 기류, 연기·수증기, 배기 애프터파이어를 렌더링 품질에 맞춘 파티클 수로 그려요. 기본은 기존의 단순 연소실 발광만 보여줘요.',
   'settings.sound':'소리 켜짐','settings.soundOff':'소리 꺼짐','settings.volume':'음량 {n}%','settings.volumeAria':'엔진 소리 음량',
   'settings.audioNote':'엔진 소리는 점화 순서·점화 주파수·부스트·노킹·하이브리드 모터 상태로 실시간 합성해요 (녹음 없음, Web Audio).',
+  'settings.haptics':'진동 피드백','settings.hapticsOn':'진동 켜짐','settings.hapticsOff':'진동 꺼짐',
+  'settings.hapticsNote':'가속 페달을 밟으면 가볍게 한 번, 25·50·75 %를 지날 때 부드럽게 짧게, 100 %에서 또렷하게 한 번, 떼면 가볍게 울려요. Android는 진동 권한이 필요하고 진동 모터가 없는 기기에서는 조용해요.',
   'settings.width':'데스크톱 패널 너비 {n} px','settings.reset':'기본값으로 초기화',
   'settings.note':'시뮬레이션과 렌더링은 별개예요. 화질을 바꿔도 엔진 성능 값은 변하지 않아요.',
   'settings.language':'언어','settings.viewMode':'보기 모드','settings.mode.simple':'쉬운 보기 · 주행만','settings.mode.pro':'전문가 보기 · 모든 패널과 데이터','settings.close':'화면 설정 닫기',

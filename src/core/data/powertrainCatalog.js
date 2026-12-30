@@ -1,9 +1,10 @@
 import {ENGINES} from '../engine/engine.js';
-import {VEHICLE_PROFILES} from './vehicleProfiles.js';
+import {VEHICLE_PROFILES,EV_VEHICLE_PROFILES,vehicleEngine} from './vehicleProfiles.js';
 import {engineTitle,getSpec} from '../sim/consumption.js';
 
 const words=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 export function engineFamily(e){
+ if(e.ev)return 'Electric';
  if(e.hybrid)return 'Hybrid';
  if(e.rotary)return 'Rotary';
  if(e.radial)return 'Radial';
@@ -22,12 +23,13 @@ const engineSearch=e=>{
   inline?'inline '+n+' i'+n+' '+words[n]+' cylinder':'',
   e.w?'w'+n:e.bankAngle&&f!=='Boxer'?'v'+n:'',
   f==='Boxer'?'flat '+n+' boxer '+n+' flat'+n:'',
-  e.rotary?'wankel rotary '+n+' rotor':'',e.hybrid?'hybrid electric series':'' ].join(' ');
+  e.rotary?'wankel rotary '+n+' rotor':'',e.hybrid?'hybrid electric series':'',e.ev?'electric ev battery pure electric '+(s.evProfile?.batteryKWh||0)+' kwh single speed direct drive':'' ].join(' ');
 };
-const VEHICLE_LABELS={'elantra-n':'Hyundai Elantra N','m340i':'BMW M340i xDrive','mustang-gt':'Ford Mustang GT',chiron:'Bugatti Chiron','prius-le':'Toyota Prius LE','gt3-992':'Porsche 911 GT3','g70-33t':'Genesis G70 3.3T'};
+const VEHICLE_LABELS={'elantra-n':'Hyundai Elantra N','m340i':'BMW M340i xDrive','mustang-gt':'Ford Mustang GT',chiron:'Bugatti Chiron','prius-le':'Toyota Prius LE','gt3-992':'Porsche 911 GT3','g70-33t':'Genesis G70 3.3T','tesla-m3p':'Tesla Model 3 Performance','tesla-ms-plaid':'Tesla Model S Plaid'};
+const vehicleCatalogItem=p=>{const engine=vehicleEngine(p),spec=getSpec(engine);return {key:'vehicle:'+p.id,id:p.id,kind:'vehicles',name:VEHICLE_LABELS[p.id]||p.name,shortName:VEHICLE_LABELS[p.id]||p.name,vehicle:p,engine,spec,search:[p.name,VEHICLE_LABELS[p.id],p.id,p.layout,spec.fuel,engineSearch(engine),p.ev?spec.evProfile?.batteryKWh+' kwh electric ev tesla':spec.liters.toFixed(1)+' L'].join(' ')};};
 export const CATALOG=[
  ...ENGINES.map(e=>({key:'engine:'+e.id,id:e.id,kind:'engines',name:engineTitle(e),shortName:e.name,engine:e,family:engineFamily(e),spec:getSpec(e),search:engineSearch(e)})),
- ...VEHICLE_PROFILES.map(p=>{const e=ENGINES.find(x=>x.id===p.engineId),spec=getSpec({...e,customSpec:p.dimensions,vehicleProfile:p});return {key:'vehicle:'+p.id,id:p.id,kind:'vehicles',name:VEHICLE_LABELS[p.id]||p.name,shortName:VEHICLE_LABELS[p.id]||p.name,vehicle:p,spec,search:[p.name,VEHICLE_LABELS[p.id],p.id,p.layout,spec.fuel,engineSearch(e),spec.liters.toFixed(1)+' L'].join(' ')};})
+ ...[...VEHICLE_PROFILES,...EV_VEHICLE_PROFILES].map(vehicleCatalogItem)
 ];
 export const CATALOG_BY_KEY=new Map(CATALOG.map(item=>[item.key,item]));
 export function searchCatalog(query='',kind='all',family='All'){
@@ -44,7 +46,7 @@ export function recentPowertrainKeys(raw){
  return Array.isArray(raw)?[...new Set(raw.filter(k=>CATALOG_BY_KEY.has(k)))].slice(0,4):[];
 }
 // v3.7.0 one-tap quick switch: cycle the seven stock vehicles in catalog order.
-export const STOCK_VEHICLE_IDS=VEHICLE_PROFILES.map(p=>p.id);
+export const STOCK_VEHICLE_IDS=[...VEHICLE_PROFILES,...EV_VEHICLE_PROFILES].map(p=>p.id);
 export function nextStockVehicleId(currentId=null){
  const ids=STOCK_VEHICLE_IDS;
  const i=ids.indexOf(currentId);
@@ -52,7 +54,7 @@ export function nextStockVehicleId(currentId=null){
 }
 // Short label for the bottom engine chip ("Porsche 911 GT3" -> "911 GT3").
 export function compactPowertrainName(name=''){
- return String(name||'').replace(/^(?:\d{4}\s+)?(?:Hyundai|BMW|Ford|Bugatti|Toyota|Porsche|Genesis)\s+/,'');
+ return String(name||'').replace(/^(?:\d{4}\s+)?(?:Hyundai|BMW|Ford|Bugatti|Toyota|Porsche|Genesis|Tesla)\s+/,'');
 }
 export function vehicleChipName(idOrProfile){
  const id=typeof idOrProfile==='string'?idOrProfile:idOrProfile?.id;

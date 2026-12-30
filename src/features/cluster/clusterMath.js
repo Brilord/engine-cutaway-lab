@@ -74,9 +74,10 @@ export function pedalLoad(throttle,brake){
 // secondary readout; `cluster` matches the central cluster gear indicator.
 export function gearTexts({selector='D',gear=1,hybrid=false,stationary=false,shiftTime=0}={}){
  const g=Math.max(1,Math.round(Number(gear)||1));
- const vehicle=selector==='D'?(hybrid?'D':'D'+g):selector==='M'?(hybrid?'M':'M'+g):selector;
- const cluster=stationary?'N':selector==='D'?(hybrid?'D':'D'+g):selector;
- const suffix=shiftTime>0?'SHIFT':selector==='M'?'MANUAL':selector==='R'?'REVERSE':hybrid?'E-DRIVE':'GEAR';
+ // v3.18.0: hybrids now have stepped gearboxes too, so every D/M selector shows its gear number.
+ const vehicle=selector==='D'?'D'+g:selector==='M'?'M'+g:selector;
+ const cluster=stationary?'N':selector==='D'?'D'+g:selector;
+ const suffix=shiftTime>0?'SHIFT':selector==='M'?'MANUAL':selector==='R'?'REVERSE':'GEAR';
  return {vehicle,cluster,suffix,secondary:vehicle+' · '+suffix};
 }
 

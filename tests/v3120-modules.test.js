@@ -61,7 +61,7 @@ test('v3.12 split inventory: modules live at the documented paths and dead files
   assert.ok(existsSync(resolve(srcDir,p)),'missing '+p);
  // 28 core modules across six sub-folders; old flat physics files gone
  const core=list('core').flatMap(d=>list('core/'+d).map(f=>d+'/'+f));
- assert.equal(core.length,29);assert.equal(new Set(core.map(c=>c.split('/')[1])).size,29,'no duplicated core file name across folders');
+ assert.equal(core.length,30);assert.equal(new Set(core.map(c=>c.split('/')[1])).size,30,'no duplicated core file name across folders');
  assert.deepEqual(list('core').sort(),['analysis','data','drivetrain','engine','math','sim']);
  for(const old of ['physicsMath.js','engine.js','simulation.js','vehicle.js','vehicleProfiles.js','style.css','workbench.css','cockpit.css'])
   assert.ok(!existsSync(resolve(srcDir,old)),'old path still exists: '+old);
@@ -86,12 +86,12 @@ test('v3.12 CSS split keeps the workbench.css rule content (1293-line range, 6 b
 
 test('v3.12 version metadata, docs and module report are in place',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'3.17.0');assert.equal(pkg.scripts.modules,'node scripts/module-report.mjs');
- assert.equal(lock.version,'3.17.0');assert.equal(lock.packages[''].version,'3.17.0');
- for(const lang of ['en','ko'])assert.ok(STRINGS[lang]['app.subtitle'].includes('V3.17'),lang+' subtitle carries V3.14');
+ assert.equal(pkg.version,'3.18.0');assert.equal(pkg.scripts.modules,'node scripts/module-report.mjs');
+ assert.equal(lock.version,'3.18.0');assert.equal(lock.packages[''].version,'3.18.0');
+ for(const lang of ['en','ko'])assert.ok(STRINGS[lang]['app.subtitle'].includes('V3.18'),lang+' subtitle carries V3.14');
  assert.ok(STRINGS.en['app.subtitle'].includes('Maximum graphics')&&STRINGS.ko['app.subtitle'].includes('최고 화질'),'subtitle wording kept');
  assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.17')"));
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.18')"));
  assert.ok(root('CHANGELOG.md').includes('## v3.12.0'));assert.ok(root('README.md').includes('## V3.12'));assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  const arch=root('ARCHITECTURE.md'),agents=root('AGENTS.md');
  assert.ok(arch.includes('## 1. 레이어')&&arch.includes('## 2. 모듈 맵')&&arch.includes('## 4. 변경 유형별 열어볼 파일')&&arch.includes('## 7. 마이그레이션 이력'));

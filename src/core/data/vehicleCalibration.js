@@ -49,8 +49,18 @@ export const CALIBRATION={
   checks:[{speed:mph(100),seconds:11.4,label:'0–100 mph',url:'https://www.caranddriver.com/genesis/g70-2023',rollout:true},{distance:402.336,seconds:13.1,trapKmh:mph(109),label:'¼ mile',url:'https://www.caranddriver.com/genesis/g70-2023',rollout:true},{speed:mph(130),seconds:19.7,label:'0–130 mph',url:'https://www.caranddriver.com/genesis/g70-2023',rollout:true}],
   economy:mpg(17,25,20,'https://www.caranddriver.com/genesis/g70-2023'),
   cruise:{speed:mph(75),mpg:34,basis:'Car and Driver 75 mph highway route (2022 3.3T AWD)',url:'https://www.caranddriver.com/genesis/g70-2023'},fuel:{idleLph:1.15,efficiency:.38}},
- 'prius-le':{launchRPM:800,grip:.95,brakeMu:.9,rolloutM:0,preboost:0,launchForce:5800,
+ 'prius-le':{launchRPM:800,grip:.95,brakeMu:.9,rolloutM:0,preboost:0,launchForce:6000,
   accelerationBasis:'Toyota estimated standing start, warm engine and 65% battery SOC; approximate hybrid controller.',
   brake:brake(mph(60),132*.3048,'MotorTrend 2023 Prius Limited FWD (different trim and tires)','https://www.motortrend.com/features/toyota-prius-hybrid-2024-car-of-the-year',true),
-  checks:[{distance:402.336,seconds:15.5,trapKmh:mph(91.7),label:'¼ mile',url:priusMT,proxy:true,rollout:true},{speed:mph(100),seconds:18.8,label:'0–100 mph',url:priusCD,proxy:true,rollout:true}],cruise:{speed:mph(75),mpg:49,basis:'2023 Prius (related trim)',url:priusCD},economy:mpg(57,56,57,'https://www.toyota.com/content/dam/toyota/toyota-fleet-vehicles/pdf/2024_Fleet_Guide.pdf#page=47'),fuel:{idleLph:.55,efficiency:.40}}
+  checks:[{distance:402.336,seconds:15.5,trapKmh:mph(91.7),label:'¼ mile',url:priusMT,proxy:true,rollout:true},{speed:mph(100),seconds:18.8,label:'0–100 mph',url:priusCD,proxy:true,rollout:true}],cruise:{speed:mph(75),mpg:49,basis:'2023 Prius (related trim)',url:priusCD},economy:mpg(57,56,57,'https://www.toyota.com/content/dam/toyota/toyota-fleet-vehicles/pdf/2024_Fleet_Guide.pdf#page=47'),fuel:{idleLph:.55,efficiency:.40}},
+ // v3.18.0 pure-EV calibrations: no idle/rollout, battery SOC starts at 90 %, grip and brake
+ // targets are representative dry-road assumptions.
+ 'tesla-m3p':{launchRPM:0,grip:1.14,brakeMu:1.14,rolloutM:0,preboost:0,
+  accelerationBasis:'Standing-start dual-motor estimate; instant electric torque limited by tire grip and battery/motor power.',
+  brake:brake(100,34,'Representative dry 100–0 km/h estimate for a dual-motor EV (model assumption)','https://www.tesla.com/model3',true),
+  checks:[],fuel:{idleLph:0,efficiency:.90}},
+ 'tesla-ms-plaid':{launchRPM:0,grip:1.28,brakeMu:1.16,rolloutM:0,preboost:0,
+  accelerationBasis:'Standing-start tri-motor estimate; traction- and power-limited launch.',
+  brake:brake(100,32.5,'Representative dry 100–0 km/h estimate for a tri-motor EV (model assumption)','https://www.tesla.com/models',true),
+  checks:[],fuel:{idleLph:0,efficiency:.90}}
 };

@@ -32,8 +32,8 @@ test('v3.8 catalogue has eight distinct instrument cluster styles',()=>{
  assert.equal(translate('en','cluster.style.track'),'Track Telemetry');
  assert.ok(translate('en','cluster.style.sport-gt.desc').toLowerCase().includes('porsche'));
  assert.ok(translate('ko','cluster.style.jdm-amber.desc').includes('JDM'));
- assert.ok(translate('en','app.subtitle').includes('V3.17'));
- assert.ok(translate('ko','app.subtitle').includes('V3.17'));
+ assert.ok(translate('en','app.subtitle').includes('V3.18'));
+ assert.ok(translate('ko','app.subtitle').includes('V3.18'));
 });
 
 test('v3.8 cluster style selection validates, persists and cycles both ways',()=>{
@@ -91,13 +91,13 @@ test('v3.8 gauge math helpers drive the live bars, rings and arches',()=>{
  assert.deepEqual(pedalLoad(1.4,-.5),{throttle:1,brake:0});
  // gear texts: drive, manual, reverse, hybrid, stationary bench and shifting
  assert.deepEqual(gearTexts({selector:'D',gear:4}),{vehicle:'D4',cluster:'D4',suffix:'GEAR',secondary:'D4 · GEAR'});
- assert.equal(gearTexts({selector:'D',gear:4,hybrid:true}).vehicle,'D');
+ assert.equal(gearTexts({selector:'D',gear:4,hybrid:true}).vehicle,'D4');
  assert.equal(gearTexts({selector:'M',gear:2}).vehicle,'M2');
  assert.equal(gearTexts({selector:'M',gear:2}).suffix,'MANUAL');
  assert.equal(gearTexts({selector:'R',gear:1}).secondary,'R · REVERSE');
  assert.equal(gearTexts({selector:'D',gear:3,shiftTime:.2}).suffix,'SHIFT');
  assert.equal(gearTexts({selector:'D',gear:1,stationary:true}).cluster,'N');
- assert.equal(gearTexts({selector:'D',gear:1,hybrid:true}).cluster,'D');
+ assert.equal(gearTexts({selector:'D',gear:1,hybrid:true}).cluster,'D1');
 });
 
 test('v3.8 every cluster style renders the shared live test IDs and the picker lists all eight',()=>{
@@ -124,5 +124,5 @@ test('v3.8 every cluster style renders the shared live test IDs and the picker l
 
 test('v3.8 package version is bumped to 3.10.0',()=>{
  const pkg=JSON.parse(src('../package.json'));
- assert.equal(pkg.version,'3.17.0');
+ assert.equal(pkg.version,'3.18.0');
 });

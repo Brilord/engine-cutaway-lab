@@ -18,7 +18,7 @@ export function audioActive({power={},engine,ignition=true,vehicle}={}){
  if(!ignition&&!Math.abs(finite(p.motorKW,0))&&!Math.abs(finite(p.regenKW,0))&&!Math.abs(finite(v.regenKW,0)))return false;
  // v3.17.0: a hybrid with ignition on is never silent — in EV / auto-stop standby the inverter
  // ready hum (motorWhineGain/motorWhineHz) replaces the combustion layers.
- const hybrid=!!engine?.hybrid||!!engine?.vehicleProfile?.powerSplit||/hybrid/i.test(engine?.id||'');
+ const hybrid=!!engine?.hybrid||!!engine?.vehicleProfile?.powerSplit||!!engine?.ev||!!engine?.vehicleProfile?.ev||/hybrid/i.test(engine?.id||'');
  if(ignition&&hybrid)return true;
  if(p.combustion||p.fuelCut)return true;
  if(Math.abs(finite(p.motorKW,0))>.05||Math.abs(finite(p.regenKW,0))>.05||Math.abs(finite(v.regenKW,0))>.05||Math.abs(finite(v.motorAssistKW,0))>.05||Math.abs(finite(v.engineChargeKW,0))>.05)return true;
@@ -51,7 +51,7 @@ export function audioParams(input={}){
  const profile=toneProfile(engine);
  const firingHz=firingFrequency(rpm,engine),cycleHz=cycleFrequency(rpm,engine);
  const diesel=profile.diesel,twoStroke=profile.twoStroke,rotary=profile.rotary;
- const hybridArch=!!engine.hybrid||!!engine.vehicleProfile?.powerSplit||/hybrid/i.test(engine.id||'');
+ const hybridArch=!!engine.hybrid||!!engine.vehicleProfile?.powerSplit||!!engine.ev||!!engine.vehicleProfile?.ev||/hybrid/i.test(engine.id||'');
  const n=engine?.order?.length||1;
  const running=combustion&&!fuelCut;
  // v3.11: vehicle/architecture exhaust personality + procedural room space + loudness boost.
@@ -63,10 +63,11 @@ export function audioParams(input={}){
  const knockGain=knock>.55?clamp((knock-.55)*.55,0,.24):0;
  const motorPower=Math.abs(motorKW)+Math.abs(regenKW)*.7;
  // v3.17.0 EV / standby sound: a hybrid whose combustion engine is off (EV drive or auto-stop)
- // used to be silent (audioActive false, 0 Hz whine at rest, gain ≤ 0.085). Now an audible
- // inverter hum starts at 92 Hz standstill and rises with motor speed, scaling with motor load (0.18–0.6).
+ // used to be silent (audioActive false, 0 Hz whine at rest, gain ≤ 0.085). v3.18.0: the inverter
+ // hum stays softly audible (>0) but is dialled down about 15–16 dB (0.028 standby, ≤0.10 at load)
+ // after the user asked for the electric motor not to make a huge noise.
  const evMode=hybridArch&&!combustion;
- const evHumGain=evMode?clamp((.18+.34*clamp(motorPower/55,0,1))*Math.max(.6,tuning.mechScale),0,.6):0;
+ const evHumGain=evMode?clamp((.028+.050*clamp(motorPower/55,0,1))*Math.max(.6,Math.min(1.5,tuning.mechScale)),0,.10):0;
  const motorWhineHz=clamp(Math.max(motorRPM/60*6,hybridArch?92:0),0,6000);
  const turboWhistleHz=clamp(300+turboRPM*.018,220,6200);
  const fireRumble=profile.rumble>0?clamp(profile.rumble*(.4+.6*load)*tuning.exhaustScale*(character.rumble??1)*cam.idleLope,0,.55*Math.max(1,cam.idleLope)):0;
@@ -149,9 +150,9 @@ export function audioParams(input={}){
   turboWhistleGain:+(running?clamp(boost*.05*(.35+.65*load)*tuning.mechScale,0,.11*Math.max(1,tuning.mechScale)):0).toFixed(4),
   // Hybrid inverter whine: motor electrical frequency × pole pairs (floored at 92 Hz EV ready hum).
   motorWhineHz:+motorWhineHz.toFixed(1),
-  // Hybrid inverter / EV hum: at least 0.18 in EV & standby, rising with motor load to 0.6;
-  // while the combustion engine runs the motor whine stays a subtle assist layer (≤0.085).
-  motorWhineGain:+(clamp(Math.max(evHumGain,(combustion?1:0)*clamp(motorPower/70,0,1)*.085),0,.6)*tuning.mechScale).toFixed(4),
+  // Hybrid inverter / EV hum: v3.18.0 subtle background layer (≤0.10 in EV & standby, rising
+  // gently with motor load); while combustion runs the motor whine is only a faint assist (≤0.016).
+  motorWhineGain:+(clamp(Math.max(evHumGain,(combustion?1:0)*clamp(motorPower/70,0,1)*.016),0,.10)*tuning.mechScale).toFixed(4),
   evHumGain:+evHumGain.toFixed(4),
   presence:+presence.toFixed(3),
   // v3.5 exhaust tuning state exported for the player and UI.

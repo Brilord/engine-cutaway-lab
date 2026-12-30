@@ -29,16 +29,16 @@ async function pickerFits(p,label){
 async function verifyPicker(p,label){
  await openPicker(p);await pickerFits(p,label);
  // v3.7: the picker opens on stock vehicles first.
- assert.equal(await p.locator('.showroomCard').count(),7,label+' picker opens on the seven stock vehicles');
+ assert.equal(await p.locator('.showroomCard').count(),9,label+' picker opens on the nine stock vehicles');
  assert.equal(await p.locator('.enginePickerCard').count(),0,label+' engines are one tab away');
  await picker(p).getByRole('button',{name:/^Engines/}).click();
  assert.equal(await p.locator('.enginePickerCard').count(),31);
  await picker(p).getByRole('button',{name:'V / W',exact:true}).click();
  assert.ok(await p.locator('.enginePickerCard').count()<31);
  await p.getByLabel('Search engines and vehicles').fill('Chiron');assert.equal(await p.locator('.showroomCard').count(),1);assert.equal(await p.locator('.enginePickerCard').count(),0);
- await p.getByLabel('Search engines and vehicles').fill('not an engine');await picker(p).getByText('No matching powertrains').waitFor();await picker(p).getByRole('button',{name:'Show all 38'}).click();assert.equal(await p.locator('.enginePickerCard').count(),31);
+ await p.getByLabel('Search engines and vehicles').fill('not an engine');await picker(p).getByText('No matching powertrains').waitFor();await picker(p).getByRole('button',{name:'Show all 40'}).click();assert.equal(await p.locator('.enginePickerCard').count(),31);
  await p.getByLabel('Search engines and vehicles').fill('V8');assert.ok(await p.locator('.enginePickerCard').count()>=2);
- await p.getByLabel('Clear search').click();assert.equal(await p.locator('.showroomCard').count(),7);
+ await p.getByLabel('Clear search').click();assert.equal(await p.locator('.showroomCard').count(),9);
  await picker(p).getByRole('button',{name:'Close engine picker'}).click();
 }
 async function assertHeaderFits(page,label){
@@ -57,7 +57,7 @@ async function assertCockpitFits(page,label,expected=13,minWidth=0,minHeight=38)
  for(const b of result.buttons)assert.ok(b.width>=minWidth&&b.height>=minHeight&&b.left>=result.bar.left-1&&b.right<=result.bar.right+1&&b.bottom<=result.bar.bottom+1,label+' clipped or small target '+JSON.stringify(b));
 }
 async function open(page,target=url){await page.goto(target,{waitUntil:'load'});await page.locator('.workbench').waitFor({state:'visible',timeout:20000});await page.waitForFunction(()=>[...document.querySelectorAll('.analogFace')].length===2&&[...document.querySelectorAll('.analogFace')].every(x=>x.complete&&x.naturalWidth>0));}
-async function showroomImages(p){await openPicker(p);assert.equal(await p.locator('.showroomCard').count(),7);await p.waitForFunction(()=>[...document.querySelectorAll('.showroomCard img')].every(x=>x.complete&&x.naturalWidth>0));await p.locator('.powertrainPicker[open]').getByRole('button',{name:'Close engine picker'}).click();await p.locator('.powertrainPicker').waitFor({state:'hidden'});}
+async function showroomImages(p){await openPicker(p);assert.equal(await p.locator('.showroomCard').count(),9);await p.waitForFunction(()=>[...document.querySelectorAll('.showroomCard img')].every(x=>x.complete&&x.naturalWidth>0));await p.locator('.powertrainPicker[open]').getByRole('button',{name:'Close engine picker'}).click();await p.locator('.powertrainPicker').waitFor({state:'hidden'});}
 async function hold(p,selector,ms){const b=p.locator(selector);await b.waitFor();const r=await b.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(ms);await p.mouse.up();}
 async function simpleDefaults(page,label){
  assert.equal(await page.locator('.workbench').getAttribute('data-mode'),'simple',label+' starts in Simple mode');
@@ -111,7 +111,7 @@ async function simpleDefaults(page,label){
  await boxFits(page,lab,label+' lab compare');
  await lab.getByRole('tab',{name:'Drag race',exact:true}).click();const drag=lab.locator('.dragPanel');await drag.waitFor();
  assert.equal(await drag.locator('.dragPickers select').count(),2,label+' drag has A/B pickers');
- assert.equal(await drag.locator('.dragPickers select').first().locator('option').count(),7,label+' drag lists only stock vehicles');
+ assert.equal(await drag.locator('.dragPickers select').first().locator('option').count(),9,label+' drag lists only stock vehicles');
  await drag.locator('.dragPickers select').nth(0).selectOption('vehicle:chiron');await drag.locator('.dragPickers select').nth(1).selectOption('vehicle:gt3-992');
  await page.waitForFunction(()=>document.querySelectorAll('.dragTable tbody tr').length===4,null,{timeout:8000});
  assert.ok((await drag.locator('.dragTable').textContent()).includes('400 m'),label+' drag table quarter mile');
@@ -276,6 +276,34 @@ try{
  await mode(p,'Testing').click();await p.getByRole('button',{name:'Test current model'}).click();await p.getByTestId('physics-passed').waitFor();const chiron=await p.getByTestId('physics-passed').textContent();assert.equal(chiron.split('/')[0],chiron.split('/')[1]);
  await selectEngine(p,'radial');assert.equal(await p.locator('.workbench').getAttribute('data-tab'),'tests');await openPicker(p);await picker(p).getByRole('button',{name:/Switch back to Bugatti Chiron/}).waitFor();await picker(p).getByRole('button',{name:'Close engine picker'}).click();await mode(p,'Drive').click();assert.ok(await p.locator('.desktopGear').getByRole('button',{name:'D',exact:true}).isDisabled());assert.ok(await p.locator('.desktopGear').getByRole('button',{name:'R',exact:true}).isDisabled());assert.ok(await p.locator('.desktopGear').getByRole('button',{name:'M',exact:true}).isDisabled());await mode(p,'Systems').click();await p.getByRole('region',{name:'Air cooling system'}).waitFor();
  await openMore(p);const download=p.waitForEvent('download');await p.locator('.moreDialog[open] .installButton').click();await p.locator('.moreDialog[open]').waitFor({state:'detached'});await p.locator('.installDialog[open]').waitFor();await p.getByRole('link',{name:/Download full offline app/}).click();assert.equal((await download).suggestedFilename(),'Engine-Lab-Full.html');await p.locator('.installDialog[open]').getByRole('button',{name:'Close install panel'}).click();
+ // v3.18.0: hybrid stepped gearbox + Tesla-style pure EV stage
+ {
+  await selectEngine(p,'Hybrid inline');await p.waitForTimeout(300);await mode(p,'Drive').click();
+  assert.equal(await p.getByTestId('gear-count').textContent(),'6','series hybrid has a 6-speed stepped gearbox');
+  assert.ok((await p.locator('.transmissionPanel').textContent()).includes('6-speed hybrid automatic'),'hybrid gearbox label');
+  assert.equal(await p.locator('.workspacePanel').getByTestId('vehicle-gear').textContent(),'D1','hybrid drive readout shows D1');
+  await p.getByRole('button',{name:'Start engine',exact:true}).click();
+  await hold(p,'.cockpitBar .acceleratorPedal',2400);
+  assert.ok(['D1','D2','D3'].includes(await p.locator('.workspacePanel').getByTestId('vehicle-gear').textContent()),'hybrid shifts up in D');
+  await p.getByRole('button',{name:'Stop engine',exact:true}).click();
+  await p.locator('.desktopGear .gearSelector').getByRole('button',{name:'M',exact:true}).click();
+  assert.ok((await p.locator('.workspacePanel').getByTestId('vehicle-gear').textContent()).startsWith('M'),'hybrid manual mode shows M + gear number');
+  await p.locator('.desktopGear .gearSelector').getByRole('button',{name:'D',exact:true}).click();
+  await openPicker(p);await picker(p).locator('.pickerTabs button').first().click();await p.getByLabel('Search engines and vehicles').fill('Tesla');await p.waitForTimeout(250);
+  assert.equal(await p.locator('.showroomCard').count(),2,'picker lists two Tesla-style pure EVs');
+  await p.locator('.showroomCard').first().click();await p.locator('.powertrainPicker').waitFor({state:'hidden'});await p.waitForTimeout(450);
+  const hud=p.getByTestId('hybrid-hud');await hud.waitFor();
+  assert.ok((await hud.getAttribute('data-hybrid-soc')).startsWith('90'),'pure EV HUD starts at 90% SOC');
+  assert.ok((await p.locator('.stageVehicle').textContent()).includes('Electric'),'EV stage header reads Electric');
+  assert.equal(await p.getByTestId('gear-count').textContent(),'1','pure EV is a 1-speed direct drive');
+  assert.ok((await p.locator('.transmissionPanel').textContent()).includes('1-speed direct drive (EV)'),'EV transmission label');
+  await p.getByRole('button',{name:'Start engine',exact:true}).click();await p.waitForTimeout(400);
+  await hold(p,'.cockpitBar .acceleratorPedal',2000);
+  assert.ok(['ev','regen','standby'].includes(await hud.getAttribute('data-hybrid-state')),'EV HUD live state');
+  assert.ok(Number(await hud.getAttribute('data-hybrid-soc'))<90,'EV drives on the battery');
+  await p.getByRole('button',{name:'Stop engine',exact:true}).click();
+  console.log('PASS v3.18: stepped hybrid gearbox (D1→D2, M mode) and Tesla-style pure EV stage');
+ }
  // v3.10: hybrid glance HUD + charge-sustaining states (series hybrid and power-split Prius)
  {
   await selectEngine(p,'Hybrid inline');await p.waitForTimeout(350);
@@ -519,7 +547,7 @@ try{
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS '+label);
  }
  const offline=await browser.newContext({offline:true,viewport:{width:1280,height:800},serviceWorkers:'block'}),file=await offline.newPage(),offlineErrors=[];file.on('pageerror',e=>offlineErrors.push(e.message));
- const path=resolve('dist/downloads/Engine-Lab-Full.html');const offlineHtml=readFileSync(path,'utf8');assert.ok(offlineHtml.includes('V3.17'));assert.ok(offlineHtml.includes('engine-lab-tuning'));assert.ok(offlineHtml.includes('tuningWorkshop'));assert.ok(offlineHtml.includes('tuningDeltaGrid'));assert.ok(offlineHtml.includes('tuningPreset'));assert.ok(offlineHtml.includes('engine-lab-haptics'));assert.ok(offlineHtml.includes('--throttle'));assert.ok(offlineHtml.includes('data-throttle'));assert.ok(offlineHtml.includes('engine-lab-exhaust-space'));assert.ok(offlineHtml.includes('lowBodyFilter'));assert.ok(offlineHtml.includes('presenceFilter'));assert.ok(offlineHtml.includes('evHumGain'));assert.ok(offlineHtml.includes('clusterStyleLabel'));assert.ok(offlineHtml.includes('presenceGain'));assert.ok(offlineHtml.includes('engine-lab-graphics-choice'));assert.ok(offlineHtml.includes('engine-lab-combustion-fx'));assert.ok(offlineHtml.includes('combustionFx'));assert.ok(offlineHtml.includes('mechanicalDetail'));assert.ok(offlineHtml.includes('data-fx'));assert.ok(offlineHtml.includes('faultBadge'));assert.ok(offlineHtml.includes('dragTrack'));assert.ok(offlineHtml.includes('labDialog'));assert.ok(offlineHtml.includes('engineChipNext'));assert.ok(offlineHtml.includes('statusQuiet'));assert.ok(offlineHtml.includes('clusterStyleChip'));assert.ok(offlineHtml.includes('clusterDialog'));assert.ok(offlineHtml.includes('data-cluster-view'));await open(file,pathToFileURL(path).href);assert.equal(await file.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','offline standalone cinematic FX default');assert.equal(await file.locator('.workbench').getAttribute('data-quality'),'high','offline standalone maximum graphics default');assert.equal(await file.locator('.viewport').getAttribute('data-graphics'),'high');assert.equal(await file.locator('.viewport').getAttribute('data-shadows'),'soft');await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();
+ const path=resolve('dist/downloads/Engine-Lab-Full.html');const offlineHtml=readFileSync(path,'utf8');assert.ok(offlineHtml.includes('V3.18'));assert.ok(offlineHtml.includes('engine-lab-tuning'));assert.ok(offlineHtml.includes('tuningWorkshop'));assert.ok(offlineHtml.includes('tuningDeltaGrid'));assert.ok(offlineHtml.includes('tuningPreset'));assert.ok(offlineHtml.includes('engine-lab-haptics'));assert.ok(offlineHtml.includes('--throttle'));assert.ok(offlineHtml.includes('data-throttle'));assert.ok(offlineHtml.includes('engine-lab-exhaust-space'));assert.ok(offlineHtml.includes('lowBodyFilter'));assert.ok(offlineHtml.includes('presenceFilter'));assert.ok(offlineHtml.includes('evHumGain'));assert.ok(offlineHtml.includes('clusterStyleLabel'));assert.ok(offlineHtml.includes('presenceGain'));assert.ok(offlineHtml.includes('engine-lab-graphics-choice'));assert.ok(offlineHtml.includes('engine-lab-combustion-fx'));assert.ok(offlineHtml.includes('combustionFx'));assert.ok(offlineHtml.includes('mechanicalDetail'));assert.ok(offlineHtml.includes('data-fx'));assert.ok(offlineHtml.includes('faultBadge'));assert.ok(offlineHtml.includes('dragTrack'));assert.ok(offlineHtml.includes('labDialog'));assert.ok(offlineHtml.includes('engineChipNext'));assert.ok(offlineHtml.includes('statusQuiet'));assert.ok(offlineHtml.includes('clusterStyleChip'));assert.ok(offlineHtml.includes('clusterDialog'));assert.ok(offlineHtml.includes('data-cluster-view'));await open(file,pathToFileURL(path).href);assert.equal(await file.locator('.workStagePanel').getAttribute('data-fx'),'enhanced','offline standalone cinematic FX default');assert.equal(await file.locator('.workbench').getAttribute('data-quality'),'high','offline standalone maximum graphics default');assert.equal(await file.locator('.viewport').getAttribute('data-graphics'),'high');assert.equal(await file.locator('.viewport').getAttribute('data-shadows'),'soft');await file.locator(".quickGuide button").click();await toggleMode(file);await file.locator('.modeRail').waitFor();await verifyPicker(file,'offline');await showroomImages(file);await selectVehicle(file,'Bugatti Chiron');await file.getByRole('button',{name:'Start engine',exact:true}).click();await hold(file,'.cockpitBar .acceleratorPedal',400);await mode(file,'Systems').click();await file.getByRole('region',{name:'Cooling system'}).waitFor();
  await file.locator('.labButton:visible').click();const oled=file.locator('.labDialog[open]');await oled.waitFor();await oled.getByRole('tab',{name:'Faults',exact:true}).click();
  assert.equal(await oled.locator('.faultRow').count(),3);assert.ok((await oled.locator('.faultRow[data-fault="boostLeak"]').textContent()).includes('Intensity'),'offline Pro dialog uses intensity sliders');const obRange=oled.getByLabel('Boost leak Intensity');assert.equal(await obRange.isDisabled(),false,'offline Chiron has boost leak available');await obRange.fill('60');assert.ok((await oled.locator('[data-testid="fault-summary"]').textContent()).includes('Fault active'));assert.ok((await oled.locator('.faultRow[data-fault="boostLeak"]').textContent()).includes('−13%'),'offline boost leak estimated loss');await oled.getByRole('button',{name:'Reset all to healthy',exact:true}).click();await closeLab(file);
  await file.locator('.labButton:visible').click();const ol=file.locator('.labDialog[open]');await ol.waitFor();await ol.getByRole('tab',{name:'Drag race',exact:true}).click();await file.waitForFunction(()=>document.querySelectorAll('.dragTable tbody tr').length===4,null,{timeout:8000});assert.ok((await ol.locator('.dragTable').textContent()).includes('400 m'));await closeLab(file);

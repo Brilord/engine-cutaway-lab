@@ -9,7 +9,7 @@ import {camProfile} from './core/engine/tuning.js';
 import {buildCombustionFx,updateCombustionFx} from './combustionFx.js';
 import {buildMechanicalDetail,updateMechanicalDetail} from './mechanicalDetail.js';
 import {buildRenderMechanics,buildExhaustHardware,updateRenderMechanics} from './render/mechanics/index.js';
-import {buildHybrid,updateHybrid} from './hybridScene.js';
+import {buildHybrid,updateHybrid,buildEv,updateEv} from './hybridScene.js';
 import {buildTurbo,updateTurbo} from './turboScene.js';
 import {buildSystems,updateSystems,buildRotary,updateRotary} from './systemsScene.js';
 const Y=new THREE.Vector3(0,1,0), X=new THREE.Vector3(1,0,0);
@@ -43,7 +43,9 @@ export class EngineScene {
   try{this.envMap?.dispose?.();const room=new RoomEnvironment();const pmrem=new THREE.PMREMGenerator(this.renderer);this.envMap=pmrem.fromScene(room,.04).texture;room.dispose?.();pmrem.dispose();this.scene.environment=this.envMap;this.scene.environmentIntensity=GRAPHICS_PRESETS.high.environmentIntensity;}catch(e){console.warn('Environment map unavailable',e);this.envMap=null;this.scene.environment=null;}
  }
  setEngine(engine){
-  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;this.floor.visible=!engine.radial;this.hybrid=null;this.turbo=null;this.turboType='none';this.systems=null;this.rotary=null;this.thermalTargets=[];this.lastHeat=-999;this.lastHeatMap=null;this.fx=null;this.mechanics=null;this.renderMechanics=null;
+  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;this.floor.visible=!engine.radial;this.hybrid=null;this.ev=null;this.turbo=null;this.turboType='none';this.systems=null;this.rotary=null;this.thermalTargets=[];this.lastHeat=-999;this.lastHeatMap=null;this.fx=null;this.mechanics=null;this.renderMechanics=null;
+  // v3.18.0 pure EV: motor + inverter + battery stage only — no cylinders, no combustion FX.
+  if(engine.ev){this.fly=null;this.ev=buildEv(this.root,getSpec(engine).evProfile||engine.vehicleProfile?.evProfile);this.span=2.6;this.updateMeshShadows();this.resetCamera();return;}
   const cs=cylinders(engine), span=Math.max(...cs.map(c=>c.x))-Math.min(...cs.map(c=>c.x));this.span=span;this.fxSpan=span;
   if(engine.rotary){this.fly=null;this.rotary=buildRotary(this.root);this.rotary.forEach((r,i)=>{r.userData.component={part:'rotor',cylinder:i+1};r.traverse(o=>{if(o.isMesh)this.trackThermal(o.material,'block');});});this.systems=buildSystems(this.root,1.35,engine);this.systems.group.userData.component={part:'cooling'};this.span=2.5;this.fx=buildCombustionFx(this.root,engine,2.5,[]);this.updateMeshShadows();this.resetCamera();return;}
   const steel=new THREE.MeshStandardMaterial({color:0xb7c5d4,metalness:.42,roughness:.24});const dark=new THREE.MeshStandardMaterial({color:0x414c5c,metalness:.78,roughness:.32});const bright=new THREE.MeshStandardMaterial({color:0xe0e7ef,metalness:.38,roughness:.22});const brass=new THREE.MeshStandardMaterial({color:0xcaa76b,metalness:.65,roughness:.3});
@@ -158,6 +160,7 @@ export class EngineScene {
    if(this.systems)updateSystems(this.systems,s.systemState,this.angle,s.running?dt*s.speed:0);
    if(this.turbo)updateTurbo(this.turbo,s.turbo,s.running?dt*s.speed:0,this.fx?.turboHeat||0);
    if(this.hybrid)updateHybrid(this.hybrid,s.power,this.angle,s.running?dt*s.speed:0);
+   if(this.ev)updateEv(this.ev,s.power,this.angle);
    if(now-this.lastUI>100){this.lastUI=now;this.onFrame(this.angle);}}
   if(now-this.lastRender<frameIntervalFor(s.quality))return;this.lastRender=now;this.controls.update();this.renderer.render(this.scene,this.camera);
  }

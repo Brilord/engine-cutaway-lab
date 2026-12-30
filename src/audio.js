@@ -267,10 +267,12 @@ export class EngineAudio {
   smooth(this.hissGain.gain,p.boostLeakHissGain,ctx,.06);
   smooth(this.whistle.frequency,p.turboWhistleHz,ctx,.09);
   smooth(this.whistleGain.gain,p.turboWhistleGain,ctx,.08);
-  smooth(this.motorOsc.frequency,Math.max(1,p.motorWhineHz),ctx,.07);
-  smooth(this.motorOsc2.frequency,Math.max(1,p.motorWhineHz*2.02),ctx,.07);
-  smooth(this.motorFilter.frequency,Math.max(500,p.motorWhineHz*3+500),ctx,.09);
-  smooth(this.motorGain.gain,p.motorWhineGain,ctx,.08);
+  // v3.18.0: slower smoothing on the inverter whine so gear shifts and throttle changes glide
+  // (no abrupt pitch or gain jolts) and a darker low-pass keeps the electric hum soft.
+  smooth(this.motorOsc.frequency,Math.max(1,p.motorWhineHz),ctx,.18);
+  smooth(this.motorOsc2.frequency,Math.max(1,p.motorWhineHz*2.02),ctx,.18);
+  smooth(this.motorFilter.frequency,Math.max(420,p.motorWhineHz*2+420),ctx,.2);
+  smooth(this.motorGain.gain,p.motorWhineGain,ctx,.2);
   // Overrun / rev-limiter pops: modest level, natural spacing.
   if(p.popRateHz>.4)this.schedulePop();else if(this.popTimer){clearTimeout(this.popTimer);this.popTimer=null;}
   // v3.11 deceleration burbles at lower rpm during overrun.

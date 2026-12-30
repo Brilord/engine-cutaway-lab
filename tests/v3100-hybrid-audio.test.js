@@ -82,7 +82,7 @@ test('v3.10 engine start/stop hysteresis prevents chatter and EV mode keeps the 
 
 test('v3.10 cruising surplus charging and coasting regen fill the battery naturally',()=>{
  // High demand starts the engine; easing to part load keeps it running (load hysteresis) and its surplus charges.
- // v3.17.0: the base hybrid carries a stronger 88 kW motor, so part load is 30 % (at 50 % the motor draws more
+ // v3.18.0: the base hybrid carries a stronger 88 kW motor, so part load is 30 % (at 50 % the motor draws more
  // than the generator makes and the battery correctly assists instead of charging).
  let s=runHybrid(initialSimulation(HE),hconfig({throttle:1}),3);
  const before=s.power.soc;
@@ -269,7 +269,7 @@ test('v3.10 audioActive keeps hybrid EV / regen whine audible and mutes a stoppe
  assert.equal(audioActive({ignition:true,engine:HE,power:{combustion:true,phase:'running'}}),true);
  assert.equal(audioActive({ignition:true,engine:HE,power:{combustion:false,phase:'standby',motorKW:20,regenKW:0}}),true);
  assert.equal(audioActive({ignition:true,engine:HE,power:{combustion:false,phase:'standby',motorKW:0,regenKW:6}}),true);
- assert.equal(audioActive({ignition:true,engine:HE,power:{combustion:false,phase:'standby',motorKW:0,regenKW:0}}),true,'v3.17.0 hybrid EV standby keeps the inverter ready hum audible');
+ assert.equal(audioActive({ignition:true,engine:HE,power:{combustion:false,phase:'standby',motorKW:0,regenKW:0}}),true,'v3.18.0 hybrid EV standby keeps the inverter ready hum audible');
  assert.equal(audioActive({ignition:false,engine:HE,power:{combustion:false,phase:'off',motorKW:0,regenKW:0}}),false,'ignition off still mutes the hybrid');
  assert.equal(audioActive({ignition:true,engine:E('i4'),power:{combustion:false,phase:'off'}}),false);
  assert.equal(audioActive({ignition:false,engine:E('i4'),power:{combustion:false,phase:'off',fuelCut:false,motorKW:0,regenKW:0}}),false);

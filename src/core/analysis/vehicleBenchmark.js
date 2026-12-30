@@ -69,6 +69,8 @@ export function runBrakeBenchmark(profile,payloadKg=75,surface='dry',reference=p
 export function runCruiseBenchmark(profile,payloadKg=75,speedKmh=120.7008){
  const spec=getSpec(vehicleEngine(profile)),v=vehicleSpec(spec,false,payloadKg),speed=speedKmh/3.6;
  const {rolling,drag}=resistance(speed,v,1),wheelKW=(rolling+drag)*speed/1000,engineKW=wheelKW/v.efficiency;
+ // v3.18.0 pure EV: no fuel — report battery electric consumption (kWh/100 km, Wh/km).
+ if(v.ev){const rpm=shaftRPM(speed,1,v),motorKW=wheelKW/.90,batteryKW=motorKW/.90;return {speedKmh,wheelKW,engineKW:motorKW,rpm,gear:1,fuelLph:0,litersPer100:null,mpg:null,kwhPer100:batteryKW/speedKmh*100,whPerKm:batteryKW/speedKmh*1000};}
  let gear=gearCount(v),rpm=shaftRPM(speed,gear,v);
  if(v.powerSplit){rpm=clamp(1300+engineKW*28,1300,spec.maxRPM);}
  else while(gear>1&&(rpm<1100||interpolateTorque(profile,rpm)*rpmToOmega(rpm)/1000<engineKW*1.35)){gear--;rpm=shaftRPM(speed,gear,v);}
@@ -77,6 +79,7 @@ export function runCruiseBenchmark(profile,payloadKg=75,speedKmh=120.7008){
 }
 
 export function runDynoBenchmark(profile){
+ if(profile.ev){const c=profile.evProfile;return {peakKW:c.motorKW,peakNm:c.motorNm};}
  const {engine,state}=setup(profile,0);
  const points=dynoSweep(engine,profile.induction,profile.boost,defaultTune(),state.bench);
  return {peakKW:Math.max(...points.map(p=>p.hp))*HP_KW,peakNm:Math.max(...points.map(p=>p.torque))};

@@ -5,12 +5,13 @@ import {initialBench,tunedOutput,dynamics,advanceBench,shaftLimitedOutput} from 
 import {initialVehicle,vehicleSpec,advanceVehicle,governorFactor,PS_SOC} from '../drivetrain/vehicle.js';
 import {planTransmission,couplingState,shaftRPM,isDriving} from '../drivetrain/transmission.js';
 import {hybridPower,hybridMotorAvailableKW} from '../drivetrain/hybrid.js';
+import {evMotorAvailableKW,evPower} from '../drivetrain/ev.js';
 import {clamp,rpmToOmega} from '../math/physicsMath.js';
 import {sanitizeFaults,boostLeakFactor,misfireEffect,limpScale} from '../engine/faults.js';
 import {boostTarget,boostSpoolScale,camProfile,idleRpmScale} from '../engine/tuning.js';
 
 export const zeroOutput=()=>({kw:0,hp:0,torque:0,availableKW:0});
-export function initialSimulation(engine){const power=initialPower();return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle()};}
+export function initialSimulation(engine){const power=initialPower();if(engine.ev)power.soc=90;return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle()};}
 function fuelRates(c,p,turbo,throttle){return consumption(c.engine,p,throttle,c.engine.twoStroke?.02:.001,turbo.boost*(c.tune.intercooler?1:.88),c.tune);}
 function estimateOutput(c,p,turbo,throttle,spec,bench){const rates=fuelRates(c,p,turbo,throttle);return tunedOutput(c.engine,p,rates,throttle,spec,c.tune,bench,c.turboType);}
 // v3.6 fault & diagnostics: scale an output record by a torque multiplier. A factor of 1 returns the record untouched.
@@ -18,7 +19,7 @@ function scaleOutput(o,scale){if(!(scale<1))return o;const kw=Math.max(0,(o.kw||
 function faultMultiply(s,faults,spec){const m=misfireEffect(faults.misfire,s.meter.seconds,!!s.power.combustion),l=limpScale(faults.overheat,s.bench?.coolant,s.bench?.thermal?.blockTemp,spec.coolingType);return {scale:clamp(m.torqueScale*l.scale,.02,1),misfire:m,limp:l};}
 function stepOnce(s,c,dt){
  const spec=getSpec(c.engine),v=vehicleSpec(spec,c.engine.hybrid,c.tune?.payloadKg,c.tune?.aeroMode),selector=v.transmission.bench?'N':c.selector||'N';
- const driving=isDriving(selector),hybrid=!!c.engine.hybrid;
+ const driving=isDriving(selector),hybrid=!!c.engine.hybrid,ev=!!c.engine.ev;
  const pedal=c.brake>.02?0:clamp(c.throttle||0,0,1),revCeiling=clamp(c.targetRPM||spec.maxRPM,spec.idleRPM,spec.maxRPM);
  const throttle=driving?pedal*governorFactor(s.vehicle.speed,v):pedal;
  // v3.10 power-split (Prius) auto charge: while the SOC latch is active the engine is
@@ -36,6 +37,25 @@ function stepOnce(s,c,dt){
  const coupling=couplingState(s.vehicle,v,shiftSpec,engineThrottle,selector,tx.gear,dt,tx.shiftTime);
  const driveRPM=coupling.target;
  const shaft=shaftRPM(Math.abs(s.vehicle.speed),tx.gear,v);
+ // v3.18.0 pure EV branch: no combustion engine at all — the battery feeds the motor
+ // through the single-speed reduction and regen returns energy on braking / coasting.
+ if(ev){
+  const evP=spec.evProfile,powered=driving&&c.ignition&&!s.bench.thermal?.shutdown;
+  const motorDemand=powered?Math.min(evP.motorKW*throttle,evP.motorNm*throttle*Math.max(45,rpmToOmega(shaft))/1000):0;
+  const base={...s.power,rpm:0,phase:c.ignition?'ev':'off',combustion:false,fuelCut:false,wantsEngine:false,engineHold:0,engineKW:0,generatorKW:0,starterKW:0,motorAssistKW:0,systemInputKW:0,engineChargeKW:0,psCharging:false};
+  const motorAvailableKW=evMotorAvailableKW(s.power,{evProfile:evP,ignition:c.ignition,motorDemand},dt);
+  const interim={...base,motorAvailableKW,motorKW:motorAvailableKW,motorTorque:powered?Math.min(evP.motorNm*throttle,motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
+  const vehicle=advanceVehicle(s.vehicle,{spec,power:interim,output:zeroOutput(),selector,ignition:c.ignition,hybrid:false,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true},dt);
+  const actualMotorKW=powered?vehicle.wheelKW/v.efficiency:0;
+  const electric=evPower(s.power,{evProfile:evP,ignition:c.ignition,motorDemand,actualMotorKW,regenKW:vehicle.regenKW,motorShaftRPM:driving?vehicle.shaftRPM:undefined},dt);
+  const motorTorque=powered?Math.min(evP.motorNm*throttle,electric.motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft||1))):0;
+  const output={kw:electric.motorKW,hp:electric.motorKW/.745699872,torque:motorTorque,availableKW:electric.motorAvailableKW};
+  const power={...interim,...electric,motorTorque,phase:c.ignition?'ev':'off',rpm:electric.motorRPM};
+  const rates=consumption(c.engine,power,throttle,.001,0,tune);
+  const turbo=advanceTurbo(s.turbo,{...power,rpm:0},throttle,spec,c.turboType,0,dt,1,1);
+  const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
+  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt)};
+ }
  const hp=spec.hybridProfile;
  const hybridLoad=driving?throttle:Math.max(c.load||0,throttle);
  const motorDemand=hybrid&&driving?Math.min(hp.motorKW*throttle,hp.motorNm*throttle*Math.max(45,rpmToOmega(shaft))/1000):undefined;

@@ -40,5 +40,5 @@ test('Prius uses combined power cap, finite battery energy and recoverable brake
  const c={engine,ignition:true,selector:'D',targetRPM:6000,throttle:1,brake:0,mode:'auto',load:.2,turboType:'none',boostLimit:0,tune:{...defaultTune(),payloadKg:75}};
  let s=initialSimulation(engine),assist=0,regen=0;
  for(let i=0;i<1600;i++){const previous=s;s=stepSimulation(s,{...c,brake:i>=1100?1:0},dt);const x=s.vehicle;assert.ok(x.systemInputKW<=p.powerSplit.systemKW+1e-6);assert.ok(x.batterySOC>=30&&x.batterySOC<=80);assert.ok(x.motorAssistKW<=p.powerSplit.dischargeKW+1e-6);assert.ok(x.regenKW+x.engineChargeKW<=p.powerSplit.chargeKW+1e-6);assert.ok(x.wheelKW<=(s.output.kw+x.motorAssistKW)*v.efficiency+1e-5);near(x.batterySOC,Math.min(80,Math.max(30,previous.vehicle.batterySOC+(x.regenKW+x.engineChargeKW-x.motorAssistKW/.9)*dt/(3600*p.powerSplit.batteryKWh)*100)),1e-6);assist+=x.motorAssistKW;regen+=x.regenKW;}
- assert.ok(assist>0&&regen>0);assert.equal(v.transmission.kind,'ecvt');assert.equal(s.vehicle.gear,1);
+ assert.ok(assist>0&&regen>0);assert.equal(v.transmission.kind,'converter');assert.equal(gearCount(v),6);assert.ok(s.vehicle.gear>=1&&s.vehicle.gear<=6);
 });

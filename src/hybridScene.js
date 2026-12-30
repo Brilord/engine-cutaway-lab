@@ -42,3 +42,27 @@ export function updateHybrid(h,p,crank,dt){
  h.b.color.set(p.regenKW>.01?0x55e5b2:p.motorKW>.01?0x52d4ff:0x314d59);
  h.cells.forEach((cell,i)=>{const filled=p.soc/100*h.cells.length>i;cell.material.color.set(filled?0x6bd6b0:0x33444b);cell.material.emissiveIntensity=filled?.65:.08;});
 }
+// v3.18.0 pure EV stage: one spinning traction motor (rotor + stator coils), an inverter
+// box and a battery pack with live SOC cells. No pistons, no combustion FX, no exhaust.
+export function buildEv(root,profile){
+ const steel=material(0xaebdd0),copper=material(0xc77b3c,.55),blue=material(0x59bff0,.3),glass=new THREE.MeshStandardMaterial({color:0xa2d9ee,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});
+ const motor=machine(root,-.25,0,0,steel,copper,blue,glass);
+ axial(root,.085,1.5,steel,-.25,0,0);
+ const pack=new THREE.Group();root.add(pack);pack.position.set(-.1,-.47,0);
+ mesh(pack,new THREE.BoxGeometry(2.15,.42,.92),glass);
+ const cells=[],count=(profile?.batteryKWh||75)>=90?16:12,pitch=1.95/count;
+ for(let i=0;i<count;i++)cells.push(mesh(pack,new THREE.BoxGeometry(pitch*.8,.30,.64),new THREE.MeshStandardMaterial({color:0x5aa8a0,emissive:0x183c35,emissiveIntensity:.35}),-.975+pitch*(i+.5),0,0));
+ const inverter=mesh(root,new THREE.BoxGeometry(.95,.3,.72),material(0x3b4856,.6,.3),.52,.66,0);
+ const leadA=new THREE.MeshBasicMaterial({color:0x314d59}),leadB=new THREE.MeshBasicMaterial({color:0x314d59});
+ wire(root,[[-.6,-.26,.3],[-.4,.1,.52],[.2,.5,.34]],leadA);
+ wire(root,[[inverter.position.x,.6,.3],[.45,.15,.5],[.05,0,.56]],leadB);
+ return {motor,cells,a:leadA,b:leadB};
+}
+export function updateEv(e,p,angle=0){
+ if(!e||!p)return;
+ e.motor.rotor.rotation.x=angle;
+ e.motor.lamp.material.color.set(p.regenKW>.01?0x55e5b2:p.motorKW>.01?0x52d4ff:0x415466);
+ e.a.color.set(p.regenKW>.01?0x55e5b2:p.motorKW>.01?0x52d4ff:0x314d59);
+ e.b.color.set(p.regenKW>.01?0x55e5b2:p.motorKW>.01?0x52d4ff:0x314d59);
+ e.cells.forEach((cell,i)=>{const filled=(p.soc||0)/100*e.cells.length>i;cell.material.color.set(filled?0x6bd6b0:0x33444b);cell.material.emissiveIntensity=filled?.65:.08;});
+}

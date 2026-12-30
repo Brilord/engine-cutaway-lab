@@ -4,11 +4,14 @@ import {cycleParameters,peakPressure,knockRisk} from '../engine/combustion.js';
 import {stockTorque} from '../data/vehicleProfiles.js';
 import {initialCooling,stepCooling,thermalDerate} from '../engine/cooling.js';
 import {tuningTorqueFactor,timingTorqueTrim,tuningHeatOffset,boostTarget,boostSpoolScale} from '../engine/tuning.js';
+import {evMotorCurve} from '../drivetrain/ev.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const defaultTune=()=>({brake:0,cooling:1,fanMode:"auto",ambientC:25,pumpEfficiency:1,thermostatMode:"auto",oilLevel:100,timing:0,valveTiming:0,mixture:0,intercooler:true,labels:true,systems:true,roadSurface:"dry",roadGrade:0,driveLayout:"auto",tractionControl:true,abs:true,regen:true,payloadKg:0,aeroMode:"top"});
 export const initialBench=(ambient=25)=>({coolant:ambient,thermal:initialCooling(ambient),oilTemp:ambient,exhaust:ambient,oilPressure:0,health:100,co2:0,peakHP:0,peakTorque:0,efficiency:0,pressure:0,fuelPressure:0,loadKW:0,cycle:null,bsfc:0,bmep:0,knock:0});
 export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
  const tcfg=tune||{};
+ // v3.18.0 pure EV: no combustion engine — output is the electric motor itself.
+ if(spec.evProfile){const kw=Math.max(0,power.motorKW||0),rpm=Math.max(0,power.rpm||0),tr=clamp(throttle,0,1),torque=Math.min(spec.evProfile.motorNm*tr,kw*1000/Math.max(45,rpm*Math.PI/30));return {kw,hp:kw/.745699872,torque,availableKW:Math.max(kw,power.motorAvailableKW||0)};}
  const o=engineOutput(engine,power,rates,throttle,spec);
  if(spec.vehicleProfile&&power.combustion&&power.rpm>0){
   const p=spec.vehicleProfile,omega=power.rpm*Math.PI/30;
@@ -39,6 +42,12 @@ export function shaftLimitedOutput(output,power){const kw=Math.min(output.availa
 export function dynamics(spec,output,bench,tune){return {torque:Math.max(0,output.torque)+spec.liters*(2+bench.oilTemp*.008),friction:spec.liters*(2+bench.oilTemp*.008),brake:spec.liters*160*tune.brake,inertia:.045+spec.liters*.09};}
 export function advanceBench(s,p,r,o,spec,t,dt){
  dt=clamp(dt,0,.25);const running=p.combustion,spin=clamp(p.rpm/spec.maxRPM,0,1);
+ // v3.18.0 pure EV: no cylinder cycle, no knock, no exhaust; only battery/motor thermal margin.
+ if(spec.evProfile){
+  const ambient=clamp(Number.isFinite(t.ambientC)?t.ambientC:25,-15,45);
+  const thermal=stepCooling(s.thermal,s.coolant,{...p,rpm:0,combustion:false},r,o,spec,{...t,roadSpeed:t.roadSpeed||0},dt);
+  return {...s,thermal,cycle:{map:0,tdc:0,heatRise:0,advance:0,duration:0,knock:0,spinning:false},knock:0,bsfc:0,bmep:0,coolant:thermal.coolant,oilTemp:thermal.coolant,exhaust:ambient,oilPressure:0,health:s.health,co2:0,peakHP:Math.max(s.peakHP,o.hp||0),peakTorque:Math.max(s.peakTorque,o.torque||0),efficiency:0,pressure:0,fuelPressure:0,loadKW:0};
+ }
  const thermal=stepCooling(s.thermal,s.coolant,p,r,o,spec,t,dt),coolant=thermal.coolant;
  const oilTemp=spec.coolingType==="air"?coolant:s.oilTemp+((coolant+(thermal.blockTemp-coolant)*.25+10*spin)-s.oilTemp)*(1-Math.exp(-dt/28));
  const oilPressure=p.rpm>0?clamp((1+spin*5)*clamp(1.4-oilTemp/170,.25,1.3)*clamp(t.oilLevel/35,0,1),0,7):0;
@@ -53,6 +62,8 @@ export function advanceBench(s,p,r,o,spec,t,dt){
 }
 export function dynoSweep(engine,type,limit,tune,bench){
  const spec=getSpec(engine),points=[],rpms=new Set([spec.maxRPM]);
+ // v3.18.0 pure EV: constant-torque then constant-power motor curve.
+ if(spec.evProfile)return evMotorCurve(spec.evProfile).map(p=>({rpm:p.rpm,hp:p.hp,kw:p.kw,torque:p.torque,boost:0,thermalKW:0,bsfc:0}));
  for(let rpm=spec.idleRPM;rpm<=spec.maxRPM;rpm+=Math.max(25,Math.floor((spec.maxRPM-spec.idleRPM)/24/25)*25))rpms.add(rpm);
  if(spec.vehicleProfile){rpms.add(spec.vehicleProfile.ratedRPM);for(const [rpm] of spec.vehicleProfile.curve)rpms.add(rpm);}
  const boostAllowed=!!type&&type!=='none'&&limit>0;

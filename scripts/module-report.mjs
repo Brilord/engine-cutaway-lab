@@ -1,4 +1,4 @@
-// v3.17.0 module guard report (warn mode for legacy files, enforced for the new module folders including render/).
+// v3.18.0 module guard report (warn mode for legacy files, enforced for the new module folders including render/).
 // Usage: node scripts/module-report.mjs [--json] [--strict]
 //   default : prints a Markdown report; exits 1 only if an enforced (new) module breaks a cap
 //   --json  : machine-readable summary
@@ -54,7 +54,7 @@ if(isMain){
  const args=new Set(process.argv.slice(2)),r=buildReport(SRC);
  if(args.has('--json')){console.log(JSON.stringify({total:r.total,totalLines:r.totalLines,enforcedCount:r.enforcedCount,enforcedViolations:r.enforcedViolations,legacyViolations:r.legacyViolations.map(x=>({path:x.path,lines:x.lines,bytes:x.bytes}))},null,1));}
  else{
-  console.log('# Engine Cutaway Lab — module report (v3.17.0)\n');
+  console.log('# Engine Cutaway Lab — module report (v3.18.0)\n');
   console.log(`- src files: **${r.total}** · total lines: **${r.totalLines}** · enforced new-module files: **${r.enforcedCount}**`);
   console.log(`- enforced violations (new modules): **${r.enforcedViolations.length}** · legacy over-cap files (pending stages 2–3): **${r.legacyViolations.length}**\n`);
   console.log('| path | lines | bytes | fan-in | status | scope |');console.log('|---|---:|---:|---:|---|---|');

@@ -214,6 +214,14 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
 
+## V3.18 — Stepped hybrid gearboxes, Tesla-style EVs, quieter electric motor & smooth torque
+
+- **Hybrids now have real gears**: the 7 series-hybrid presets move from a 1-speed electric reduction to **6-speed / 8-speed / 10-speed hybrid automatics** (design top speeds derived from motor redline) and the **Prius LE** replaces its e-CVT equivalent with a **6-speed stepped hybrid automatic** (0–60 mph 7.24 s vs 7.2 target). Clusters and drive readout show **D1→D2→… / M1…M6**, manual paddles and over-rev protection work on hybrids, R uses first gear.
+- **Pure EVs (Tesla-style)**: **Model 3 Performance** (dual motor, 75 kWh, 380 kW, 0–100 3.29 s) and **Model S Plaid** (tri-motor, 100 kWh, 760 kW, 0–100 2.33 s, 322 km/h), both authentic **1-speed direct drive (EV)**. No fuel/combustion/exhaust, battery/motor power limits, strong regen (braking + lift-off), live SOC HUD, motor curve in Compare/Dyno, Wh/km cruise energy, and a dedicated 3D motor + inverter + battery stage with no combustion FX.
+- **Quieter electric motor**: inverter hum cut **~16 dB** (0.028 standby / ≤0.10 loaded vs 0.18–0.52; combustion assist 0.085→0.016) with a darker filter and slower pitch smoothing — softly audible, never loud.
+- **Smooth motor torque**: slew-limited launch ramp (160 ms), shift hand-off (90 ms) and lift-off regen fade-in (200 ms) remove abrupt torque jolts on hybrids and EVs (max acceleration step 0.25–2.35 m/s² per 10 ms).
+- **Tested**: 361 Node tests (10 new in `tests/v3180-hybrid-gears-ev.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.18.0 / subtitle V3.18.
+
 ## V3.17 — Every engine audible, mobile analog cluster, hybrid punch & thumb pedals
 
 - **All 38 powertrains audible**: hybrids in EV/auto-stop standby keep a 92 Hz inverter ready hum (were silent); rotary/two-stroke ring oscillators moved from sub-bass (50–85 Hz) into the audible band; 256 harmonics + single/diesel harmonic tilt + a 200–800 Hz phone-presence layer give slow engines (single, marine, truck, diesels) ≥ 33 % of their idle energy above 100 Hz where phone speakers can play it.

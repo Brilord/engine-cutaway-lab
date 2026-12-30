@@ -37,10 +37,10 @@ export function summary(entry,payloadKg=75){
  if(entry.profile){
   const a=runVehicleBenchmark(entry.profile,payloadKg),c=runCruiseBenchmark(entry.profile,payloadKg);
   accel={label:entry.profile.benchmark.label,seconds:a.seconds,checks:(a.checkpoints||[]).map(x=>({label:x.label,seconds:x.seconds,simulated:x.simulated}))};
-  fuel={mpg:c.mpg,litersPer100:c.litersPer100,fuelLph:c.fuelLph};
+  fuel={mpg:c.mpg,litersPer100:c.litersPer100,fuelLph:c.fuelLph,whPerKm:c.whPerKm??null,kwhPer100:c.kwhPer100??null};
   topKmh=entry.profile.topKmh??null;
  }
- return {key:entry.key,name:entry.name,engineId:engine.id,cylinders:engine?.order?.length||0,fuelType:spec.fuel,maxRPM:spec.maxRPM,curve,peakKW,peakNm,accel,fuel,topKmh};
+ return {key:entry.key,name:entry.name,engineId:engine.id,cylinders:engine?.order?.length||0,fuelType:spec.fuel,isEv:!!spec.evProfile,maxRPM:spec.maxRPM,curve,peakKW,peakNm,accel,fuel,topKmh};
 }
 export function buildComparison(entryA,entryB,payloadKg=75){
  return {a:summary(entryA,payloadKg),b:summary(entryB,payloadKg)};

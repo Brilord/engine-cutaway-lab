@@ -3,6 +3,7 @@
 // that each profile may override. Pure math (no DOM) so every rule is unit-tested.
 import {clamp} from '../math/physicsMath.js';
 import {DEFAULT_HYBRID} from './hybridPresets.js';
+import {evBands} from './ev.js';
 export const BATTERY_KWH=DEFAULT_HYBRID.batteryKWh;
 export const RESERVE_SOC=1;
 const MOTOR_EFF=.90,GEN_EFF=.90;
@@ -125,6 +126,8 @@ export function isHybridPowertrain(engine,spec){return !!(engine?.hybrid||spec?.
 // Adapter from the live lab state to hybridHudModel() for both the series hybrid
 // powertrains (power fields) and the power-split stock vehicle (vehicle fields).
 export function hybridHudInput({engine,spec,power,vehicle,ignition}={}){
+ // v3.18.0 pure EV: reuse the battery/flow HUD with engineOn=false and EV SOC bands.
+ if(engine?.ev||spec?.evProfile||spec?.vehicleProfile?.ev){const p=power||{},v=vehicle||{};return {kind:'series',ignition:!!ignition,soc:p.soc??90,engineOn:false,motorKW:p.motorKW||0,generatorKW:0,batteryKW:p.batteryKW||0,regenKW:p.regenKW||v.regenKW||0,moving:Math.abs(v.speed||0)>.1,bands:evBands(spec?.evProfile||spec?.vehicleProfile?.evProfile)};}
  if(engine?.hybrid){const p=power||{};return {kind:'series',ignition:!!ignition,soc:p.soc??65,engineOn:!!p.combustion||((p.rpm||0)>50&&(p.phase==='running'||p.phase==='cranking')),motorKW:p.motorKW||0,generatorKW:p.generatorKW||0,batteryKW:p.batteryKW||0,regenKW:p.regenKW||0,moving:Math.abs(vehicle?.speed||0)>.1,bands:hybridBands(spec?.hybridProfile)};}
  if(spec?.vehicleProfile?.powerSplit||vehicle?.powerSplit){const v=vehicle||{};return {kind:'powerSplit',ignition:!!ignition,soc:v.batterySOC??65,engineOn:!!power?.combustion,motorAssistKW:v.motorAssistKW||0,engineChargeKW:v.engineChargeKW||0,regenKW:v.regenKW||0,moving:Math.abs(v.speed||0)>.1,bands:{...HYBRID_SOC,target:65,ceiling:80}};}
  return null;

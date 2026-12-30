@@ -12,13 +12,13 @@ const engine=id=>ENGINES.find(e=>e.id===id);
 const config=e=>({engine:e,ignition:true,selector:'D',targetRPM:getSpec(e).maxRPM,throttle:1,brake:0,mode:'auto',load:.2,turboType:'single',boostLimit:1,tune:defaultTune()});
 
 test('all engine applications select the appropriate number of gears',()=>{
- const expected={single:6,i2:6,i3:5,i4:6,i5:8,i6:8,v6:8,v8c:8,v8f:7,diesel4:8,diesel6:10,ethanol4:6,lpg4:5,boxer4:7,boxer6:7,v10:7,v12:8,w16:7,rotary:7,two250:6,truck13:12,marine100:1,radial9:1,hydrogen4:6};
+ const expected={single:6,i2:6,i3:5,i4:6,i5:8,i6:8,v6:8,v8c:8,v8f:7,diesel4:8,diesel6:10,ethanol4:6,lpg4:5,boxer4:7,boxer6:7,v10:7,v12:8,w16:7,rotary:7,two250:6,truck13:12,marine100:1,radial9:1,hydrogen4:6,hybrid:6,hybrid_i3:6,hybrid_i4_25:6,hybrid_v6:8,hybrid_v8:8,hybrid_diesel:6,hybrid_truck:10};
  for(const e of ENGINES){
   const s=getSpec(e),v=vehicleSpec(s,e.hybrid);
-  assert.equal(gearCount(v),e.hybrid?1:expected[e.id],e.id);
+  assert.equal(gearCount(v),expected[e.id],e.id);
   assert.ok(v.gears.every((r,i)=>r>0&&(i===0||r<v.gears[i-1])),e.id);
   assert.ok(v.finalDrive>0);
-  if(e.hybrid)near(gearRatio(1,v),s.hybridProfile.motorRatio);
+  if(e.hybrid){assert.ok(gearCount(v)>=6,e.id+' stepped hybrid gearbox');assert.notEqual(v.transmission.kind,'ecvt');assert.notEqual(v.transmission.kind,'electric');near(speedAtRPM(s.hybridProfile.motorMaxRPM,gearCount(v),v),v.transmission.designKmh);}
   else if(!v.transmission.bench)near(speedAtRPM(s.maxRPM,gearCount(v),v),v.transmission.designKmh);
  }
 });
@@ -49,7 +49,7 @@ test('shift thresholds work across all gearboxes without immediate reverse shift
      const planned=planTransmission(state,v,s,throttle,'D',.01);
      assert.equal(planned.gear,next);assert.ok(planned.shiftCooldown>0);
      assert.notEqual(selectGear({...state,gear:next},v,s,throttle),g,e.id);
-     if(next<g)assert.ok(shaftRPM(speed,next,v)<s.maxRPM);
+     if(next<g)assert.ok(shaftRPM(speed,next,v)<(e.hybrid?s.hybridProfile.motorMaxRPM:s.maxRPM));
     }
    }
   }
@@ -64,11 +64,17 @@ test('each multi-speed representative upshifts and brakes back to first gear',()
   assert.equal(state.vehicle.speed,0,id);assert.equal(state.vehicle.gear,1,id);
  }
 });
-test('fixed reductions remain one speed and hybrid gearing is independent of crankshaft redline',()=>{
+test('fixed bench reductions remain one speed and hybrids use stepped multi-speed gearboxes',()=>{
  for(const e of ENGINES.filter(x=>x.hybrid||['marine100','radial9'].includes(x.id))){
   const s=getSpec(e),v=vehicleSpec(s,e.hybrid);
-  assert.equal(selectGear({...initialVehicle(),speed:30,gear:8},v,s,1),1);
-  assert.equal(gearCount(v),1);
-  if(e.hybrid){const changed=vehicleSpec({...s,maxRPM:2000},true);near(gearRatio(1,v),gearRatio(1,changed));}
+  if(e.hybrid){
+   assert.ok(gearCount(v)>=6,e.id+' gears');
+   assert.ok(gearRatio(2,v)<gearRatio(1,v),e.id+' stepped ratios');
+   // ratios are independent of the generator engine crankshaft redline; shift points use the motor redline
+   const changed=vehicleSpec({...s,maxRPM:2000},true);near(gearRatio(1,v),gearRatio(1,changed));
+  }else{
+   assert.equal(selectGear({...initialVehicle(),speed:30,gear:8},v,s,1),1);
+   assert.equal(gearCount(v),1);
+  }
  }
 });

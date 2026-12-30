@@ -16,15 +16,31 @@ const P=Object.freeze({
  heavy:profile('10-speed heavy-duty automatic',[6.0,4.45,3.32,2.50,1.89,1.44,1.12,.89,.73,.61],150,.52,.86,.30,.45,.28,.65),
  truck:profile('12-speed automated truck gearbox',[14.94,11.73,9.04,7.09,5.54,4.35,3.44,2.70,2.08,1.63,1.27,1],115,.54,.88,.31,.46,.32,.7),
  marine:profile('Fixed marine reduction (bench)',[2.5],35,.6,.9,.25,.4,0,0),
- radial:profile('Fixed aircraft reduction (bench)',[1.6],150,.6,.9,.25,.4,0,0)
+ radial:profile('Fixed aircraft reduction (bench)',[1.6],150,.6,.9,.25,.4,0,0),
+ // v3.18.0: stepped hybrid / electric-drive gearboxes replace the old 1-speed electric reduction.
+ hybrid6:profile('6-speed hybrid automatic',[3.8,2.25,1.52,1.14,.86,.68],200,.55,.90,.24,.42,.20,.55),
+ hybrid8:profile('8-speed hybrid automatic',[4.56,2.97,2.08,1.69,1.27,1,.84,.66],250,.52,.90,.23,.42,.18,.5),
+ hybrid10:profile('10-speed hybrid heavy-duty automatic',[6.0,4.45,3.32,2.50,1.89,1.44,1.12,.89,.73,.61],115,.52,.86,.28,.44,.18,.12)
 });
 const byEngine=Object.freeze({
  single:'moto',two250:'moto',i2:'twin',i3:'city',i4:'compact',i5:'touring',i6:'touring',v6:'touring',v8c:'performance',v8f:'sport',
  diesel4:'diesel',diesel6:'heavy',ethanol4:'compact',lpg4:'city',boxer4:'sport',boxer6:'sport',v10:'sport',v12:'performance',w16:'hyper',rotary:'sport',
  truck13:'truck',marine100:'marine',radial9:'radial',hydrogen4:'compact'
 });
+// Each series-hybrid preset gets an application-matched stepped gearbox and a design
+// top speed at the motor redline; final drive is derived from that target so every
+// ratio stays a real wheel-speed calculation.
+const hybridGear=Object.freeze({
+ hybrid:['hybrid6',200],hybrid_i3:['hybrid6',175],hybrid_i4_25:['hybrid6',215],hybrid_diesel:['hybrid6',195],
+ hybrid_v6:['hybrid8',250],hybrid_v8:['hybrid8',295],hybrid_truck:['hybrid10',115]
+});
 export function transmissionProfile(spec,radius,hybridProfile=null){
- if(hybridProfile)return {kind:'electric',label:'Single-speed electric reduction',ratios:[1],finalDrive:hybridProfile.motorRatio,designKmh:null,shiftSeconds:0,cooldown:0};
+ if(hybridProfile){
+  const [key,designKmh]=hybridGear[spec.id]||['hybrid6',200],p=P[key],top=p.ratios[p.ratios.length-1];
+  const redline=hybridProfile.motorMaxRPM||spec.maxRPM;
+  const finalDrive=redline*(2*Math.PI*radius)*.06/(designKmh*top);
+  return {...p,designKmh,finalDrive,kind:'clutch',bench:false,hybrid:true};
+ }
  const p=P[byEngine[spec.id]]||P.compact;
  const top=p.ratios[p.ratios.length-1];
  // Fixed-ratio marine/aircraft examples represent shaft reduction, not a calibrated road vehicle.

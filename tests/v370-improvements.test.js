@@ -37,8 +37,8 @@ test('v3.7 ignition starts engine sound unless the user has muted it',()=>{
  assert.equal(shouldStartAudioOnIgnition({ignition:true,sound:false,userMuted:true}),false);
 });
 
-test('v3.7 one-tap engine quick switch cycles the seven stock vehicles and wraps',()=>{
- assert.equal(STOCK_VEHICLE_IDS.length,7);
+test('v3.7 one-tap engine quick switch cycles every stock vehicle and wraps',()=>{
+ assert.equal(STOCK_VEHICLE_IDS.length,9);
  for(const id of STOCK_VEHICLE_IDS)assert.ok(CATALOG.some(x=>x.key==='vehicle:'+id),'catalog has '+id);
  assert.equal(nextStockVehicleId(null),'elantra-n');
  assert.equal(nextStockVehicleId('unknown'),'elantra-n');
@@ -46,8 +46,8 @@ test('v3.7 one-tap engine quick switch cycles the seven stock vehicles and wraps
  assert.equal(nextStockVehicleId('chiron'),'prius-le');
  const last=STOCK_VEHICLE_IDS[STOCK_VEHICLE_IDS.length-1];
  assert.equal(nextStockVehicleId(last),STOCK_VEHICLE_IDS[0],'wrap around to first vehicle');
- const seen=new Set();let id=null;for(let i=0;i<7;i++){id=nextStockVehicleId(id);seen.add(id);}
- assert.equal(seen.size,7,'seven taps visit all seven vehicles');
+ const seen=new Set();let id=null;for(let i=0;i<9;i++){id=nextStockVehicleId(id);seen.add(id);}
+ assert.equal(seen.size,9,'nine taps visit all nine vehicles');
 });
 
 test('v3.7 bottom engine chip labels stay short',()=>{
@@ -70,7 +70,7 @@ test('v3.7 UI strings are complete in Korean and English',()=>{
   'lab.button','lab.aria','lab.title','lab.sub','lab.close','lab.tabsAria','lab.tab.cutaway','lab.tab.compare','lab.tab.drag','lab.tab.fault','lab.faultDot',
   'cutaway.note','part.title','part.sub','part.close','stage.hint.tap'];
  for(const k of keys){assert.ok(STRINGS.en[k]&&STRINGS.en[k].length>0,'en '+k);assert.ok(STRINGS.ko[k]&&STRINGS.ko[k].length>0,'ko '+k);}
- assert.ok(translate('en','app.subtitle').includes('V3.17'));assert.ok(translate('ko','app.subtitle').includes('V3.17'));
+ assert.ok(translate('en','app.subtitle').includes('V3.18'));assert.ok(translate('ko','app.subtitle').includes('V3.18'));
  assert.equal(translate('ko','lab.tab.fault'),'고장');
  assert.equal(translate('ko','lab.tab.cutaway'),'단면');
  assert.equal(translate('ko','status.quiet'),'정상');

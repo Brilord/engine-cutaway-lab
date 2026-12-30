@@ -1,6 +1,6 @@
-// data-only — English UI strings (672 keys). Edit together with ko.js; the key sets must match (tests/architecture.test.js).
+// data-only — English UI strings (681 keys). Edit together with ko.js; the key sets must match (tests/architecture.test.js).
 export const EN={
-  'app.subtitle':'V3.17 · Sound for every engine · analog cluster on mobile · hybrid punch · thumb pedals · Maximum graphics',
+  'app.subtitle':'V3.18 · Stepped hybrid gearboxes · Tesla-style EVs · quieter electric motor · smooth torque · Maximum graphics',
   'cluster.button':'Cluster','cluster.title':'Instrument cluster style','cluster.sub':'Pick a look for the live gauges','cluster.close':'Close cluster style picker','cluster.listAria':'Instrument cluster styles','cluster.switchAria':'Instrument cluster style — current: {name}. Tap to change.','cluster.next':'Next cluster style','cluster.nextAria':'Switch to the next instrument cluster style','cluster.note':'The style only changes how the gauges look — every value comes from the same live simulation.',
   'cluster.speed':'SPEED','cluster.rpm':'RPM','cluster.power':'POWER','cluster.delta':'Δ 0–100','cluster.throttle':'THROTTLE','cluster.brake':'BRAKE','cluster.gearLabel':'GEAR','cluster.limit':'limit','cluster.redline':'REDLINE','cluster.tempShort':'TEMP','cluster.boostShort':'BOOST','cluster.oilShort':'OIL','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'Classic Analog','cluster.style.classic.short':'Classic','cluster.style.classic.desc':'Twin analog dials with red needles and a classic centre gear',
@@ -193,4 +193,11 @@ export const EN={
   'tuning.health.idleBump':'idle +{n}% RPM',
   'tuning.health.boostNa':'No forced induction',
   'common.resetTotals':'Reset totals','common.dismiss':'Dismiss',
+  'phase.ev':'EV DRIVE',
+  'spec.electric':'Pure electric',
+  'ev.title':'ELECTRIC ENERGY FLOW',
+  'ev.desc':'Pure electric drive: the battery feeds the motor through a single-speed reduction. There is no combustion engine, no fuel and no exhaust.',
+  'ev.batteryNote':'Lifting off or braking recovers energy into the battery; regen stops at the {ceiling}% guard and the {reserve}% floor protects the pack.',
+  'ev.flow.battery':'Battery','ev.flow.regen':'Regen','ev.flow.motor':'Motor',
+  'ev.hud.aria':'Electric {state} · battery {soc}% · {flow}',
 };

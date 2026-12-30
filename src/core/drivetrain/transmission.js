@@ -1,19 +1,22 @@
 // Transmission kinematics. All road velocities are in m/s (magnitude; direction is a separate selector).
 import {clamp} from '../math/physicsMath.js';
 export const GEARS=Object.freeze([3.8,2.25,1.52,1.14,.86,.68]); // legacy fallback
-export const gearCount=v=>v.hybrid?1:(v.gears||GEARS).length;
+export const gearCount=v=>(v.gears||GEARS).length;
+// Shift schedule ceiling: series hybrids shift on their motor redline (the combustion
+// generator speed is independent of road speed); combustion vehicles use engine redline.
+export const shiftCeiling=(v,spec)=>v.hybrid?(v.motorMaxRPM??spec.maxRPM):spec.maxRPM;
 export const wheelRPM=(speed,v)=>Math.max(0,speed)*60/(2*Math.PI*v.radius);
-export const gearRatio=(gear,v)=>{if(v.hybrid)return v.motorRatio;const i=clamp(Math.round(gear)||1,1,gearCount(v))-1;return (v.gears||GEARS)[i]*(v.transmission?.finalDrives?.[i]??v.finalDrive);};
+export const gearRatio=(gear,v)=>{const i=clamp(Math.round(gear)||1,1,gearCount(v))-1;return (v.gears||GEARS)[i]*(v.transmission?.finalDrives?.[i]??v.finalDrive);};
 export const shaftRPM=(speed,gear,v)=>wheelRPM(speed,v)*gearRatio(gear,v);
 export const speedAtRPM=(rpm,gear,v)=>rpm/gearRatio(gear,v)*(2*Math.PI*v.radius)*.06;
 export const DRIVING=Object.freeze(['D','M','R']);
 export const isDriving=selector=>selector==='D'||selector==='M'||selector==='R';
 // Reverse uses the first-gear reduction (representative assumption) with a low speed limit.
-export const reverseRatio=v=>v.hybrid?v.motorRatio:gearRatio(1,v);
+export const reverseRatio=v=>gearRatio(1,v);
 export const REVERSE_LIMIT_KMH=20;
 export const MAX_ROAD_GRADE=15;
 export function shiftThresholds(v,spec,throttle){
- const p=v.transmission||{},t=clamp(throttle,0,1),cap=spec.maxRPM;
+ const p=v.transmission||{},t=clamp(throttle,0,1),cap=shiftCeiling(v,spec);
  return {up:cap*((p.upLow??.53)+((p.upHigh??.87)-(p.upLow??.53))*t),down:cap*((p.downLow??.23)+((p.downHigh??.41)-(p.downLow??.23))*t)};
 }
 // Road grade modifies the automatic shift schedule. Uphill the engine must work
@@ -29,7 +32,7 @@ export function selectGear(s,v,spec,throttle,grade=0){
  if(count===1||speed<.6)return 1;
  const gear=clamp(Math.round(s.gear)||1,1,count);
  if(s.shiftTime>0||s.shiftCooldown>0)return gear;
- const cap=spec.maxRPM,bias=gradeShiftBias(speed,grade);
+ const cap=shiftCeiling(v,spec),bias=gradeShiftBias(speed,grade);
  const {up,down}=shiftThresholds(v,spec,clamp(clamp(throttle,0,1)+Math.max(0,bias),0,1));
  let upAdj=up,downAdj=down;
  const margin=cap*.035*(1+2*Math.abs(bias));
@@ -55,7 +58,7 @@ export function planTransmission(s,v,spec,throttle,selector,dt,grade=0){
   if(request>0){if(current<count)gear=current+1;request=0;}
   else if(current>1){
    // Over-rev protection: refuse a downshift that would exceed the redline.
-   if(shaftRPM(Math.abs(s.speed),current-1,v)<=spec.maxRPM){gear=current-1;}
+   if(shaftRPM(Math.abs(s.speed),current-1,v)<=shiftCeiling(v,spec)){gear=current-1;}
    request=0;
   }else request=0;
  }
@@ -75,9 +78,11 @@ export function converterCoupling(speedRatio,stallRatio=CONVERTER.stallRatio,cou
 }
 // Approximate launch clutch / converter coupling. Lock factor ramps from 0 to 1.
 export function couplingState(s,v,spec,throttle,selector,gear,dt,shiftTime=0){
- if(!(selector==='D'||selector==='M'||selector==='R')||v.hybrid)return {lock:0,target:null,multiplier:1,efficiency:1,slipping:false};
+ // Series hybrids and pure EVs use a directly coupled electric motor reduction: no
+ // torque converter or launch clutch slip is modelled. Power-split (Prius) now has a
+ // stepped gearbox and goes through the normal converter/clutch launch model.
+ if(!(selector==='D'||selector==='M'||selector==='R')||v.hybrid||v.ev)return {lock:0,target:null,multiplier:1,efficiency:1,slipping:false};
  const idle=spec.idleRPM??800,shaft=shaftRPM(Math.abs(s.speed),gear,v),type=v.transmission?.kind||'converter';
- if(type==='ecvt')return {lock:0,target:800+throttle*(spec.maxRPM-800)*clamp(.5+Math.abs(s.speed)/20,0,1),multiplier:1,efficiency:1,slipping:false};
  const stall=Math.min(spec.maxRPM,idle+throttle*((v.transmission?.stallRPM??(idle+Math.min(type==='converter'?1800:1250,spec.maxRPM*.29)))-idle));
  const lockTarget=shiftTime>0?0:clamp((shaft-(idle+50))/(v.realProfile?Math.max(type==='converter'?1150:650,stall-idle-50):(type==='converter'?1150:650)),0,1);
  const lock=(s.converterLock||0)+(lockTarget-(s.converterLock||0))*(1-Math.exp(-dt/(lockTarget>(s.converterLock||0)?.3:.12)));
@@ -92,6 +97,6 @@ export function couplingState(s,v,spec,throttle,selector,gear,dt,shiftTime=0){
  return {lock,target,multiplier,efficiency,speedRatio:slipRatio,slipping:lock<.999&&slipRatio<.99};
 }
 export function coupledRPM(s,v,spec,throttle,selector,gear=selector==='M'||selector==='R'?1:selectGear(s,v,spec,throttle)){
- if(!(selector==='D'||selector==='M'||selector==='R')||v.hybrid)return null;
+ if(!(selector==='D'||selector==='M'||selector==='R')||v.hybrid||v.ev)return null;
  return couplingState(s,v,spec,throttle,selector,gear,.01).target;
 }

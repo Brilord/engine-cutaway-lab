@@ -1,7 +1,7 @@
-# Engine Cutaway Lab — Architecture (v3.17.0)
+# Engine Cutaway Lab — Architecture (v3.18.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
-v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을, v3.14.0은 파일 이동·리팩터링 없이 버그 감사 3차 수정과 회귀 테스트만 더했다. v3.15.0은 점진적 가속 페달(`ui/accelPedal.js`·`ui/useProgressivePedal.js`)과 햅틱(`platform/haptics.js`, `ui/prefs.js`의 `engine-lab-haptics`)을 더했다. v3.16.0은 **Tuning Workshop** — 부스트 트림·캠 프로파일·점화 시기·배기 셋업을 Lab 탭으로 통합하고 `core/engine/tuning.js`(순수)와 `ui/tuningPrefs.js`(엔진별 저장)를 더했다. v3.17.0은 **모든 엔진 소리(하이브리드 EV 상시 험·로터리/2행정 링·저회전 프레즌스 밴드)**, **모바일 클래식 아날로그 계기판 노출과 계기판 스타일 칩 라벨**, **하이브리드 출력 강화(7종 프리셋)**, **썸존 가속·브레이크 페달 개편**(`styles/v317-mobile.css`)을 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
+v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을, v3.14.0은 파일 이동·리팩터링 없이 버그 감사 3차 수정과 회귀 테스트만 더했다. v3.15.0은 점진적 가속 페달(`ui/accelPedal.js`·`ui/useProgressivePedal.js`)과 햅틱(`platform/haptics.js`, `ui/prefs.js`의 `engine-lab-haptics`)을 더했다. v3.16.0은 **Tuning Workshop** — 부스트 트림·캠 프로파일·점화 시기·배기 셋업을 Lab 탭으로 통합하고 `core/engine/tuning.js`(순수)와 `ui/tuningPrefs.js`(엔진별 저장)를 더했다. v3.17.0은 **모든 엔진 소리(하이브리드 EV 상시 험·로터리/2행정 링·저회전 프레즌스 밴드)**, **모바일 클래식 아날로그 계기판 노출과 계기판 스타일 칩 라벨**, **하이브리드 출력 강화(7종 프리셋)**, **썸존 가속·브레이크 페달 개편**(`styles/v317-mobile.css`)을 더했다. v3.18.0은 **하이브리드 다단 기어박스**(7종 시리즈 하이브리드 6/8/10속 + Prius 6속, e-CVT 제거), **테슬라식 순수 전기차**(`core/drivetrain/ev.js`, `EV_VEHICLE_PROFILES` 2종, 1속 직결), **전동 모터/인버터 휘슬 ~16 dB 감소**, **전동 토크 슬루율 램프**(런치·변속·회생)**를 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
 전체 설계 배경과 2~4단계 로드맵은 `docs/` 밖의 설계 문서(v3.12 착수 기준)와 `CHANGELOG.md`를 참고한다.
 
 ## 1. 레이어 (한 장)
@@ -34,7 +34,8 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 |---|---|---|---|---|
 | `core/math/physicsMath.js` | 클램프·각속도 등 수치 유틸 | `clamp`·`rpmToOmega`… | core | `tests/physics-audit.test.js` |
 | `core/engine/*` | 엔진 기하·연소·냉각·터보·고장 | `ENGINES`·`cylinders`·`stepCooling`… | core | `tests/engine.test.js` 등 |
-| `core/drivetrain/*` | 변속기·구동·차량·하이브리드·동력 | `initialVehicle`·`advanceVehicle`·`hybridPower`… | core | `tests/vehicle.test.js` 등 |
+| `core/drivetrain/*` | 변속기·구동·차량·하이브리드·순수 EV·동력 | `initialVehicle`·`advanceVehicle`·`hybridPower`·`evPower`·`evMotorCurve`… | core | `tests/vehicle.test.js` 등 |
+| `core/drivetrain/ev.js` | v3.18.0 순수 전기차: 전기 프로필(`EV_PROFILES`·`EV_ENGINES`)·SOC 밴드·모터 가용 전력·배터리 결산·모터 토크 곡선 | `EV_PROFILES`·`EV_ENGINES`·`evProfile`·`evBands`·`evMotorAvailableKW`·`evPower`·`evMotorCurve`·`EV_SOC` | core(math) | `tests/v3180-hybrid-gears-ev.test.js` |
 | `core/data/*` | 실차 7종·엔진 31종 카탈로그·연료 | `VEHICLE_PROFILES`·`findVehicle`·`CATALOG`… | core | `tests/vehicle-profiles.test.js` 등 |
 | `core/engine/tuning.js` | v3.16.0 Tuning Workshop 순수 모델: 부스트 트림·캠 프로파일·점화 시기·배기 유동·체감 경고 | `TUNING_DEFAULTS`·`TUNING_PRESETS`·`CAM_PROFILES`·`EXHAUST_FLOW`·`normalizeTuning`·`matchTuningPreset`·`boostFactor`/`boostTarget`/`boostSpoolScale`·`camVeFactor`·`exhaustFlowFactor`·`timingTorqueTrim`·`tuningTorqueFactor`·`tuningHeatOffset`·`tuningPopFactor`·`applyTuningToTune`·`estimateTuningHealth` | core | `tests/v3160-tuning-workshop.test.js` |
 | `core/sim/*` | 100Hz 결정론 스텝·다이노·소비·모니터 | `initialSimulation`·`stepSimulation`·`defaultTune`… | core | `tests/all-powertrains.test.js` 등 |
@@ -152,6 +153,13 @@ node scripts/module-report.mjs --strict  # 4단계부터: 레거시 포함 전�
 `npm run modules`는 v3.12.0에서 **경고 모드**다: 새 모듈 폴더(`core/`, `audio/model/`, `audio/prefs.js`, `ui/`, `platform/`, `features/cluster/`, `render/`, `app/`, `styles/`)는 위반 시 실패하고, 레거시 루트 파일(`audio.js`·`combustionFx.js`·`InstrumentCluster.jsx`·`styles/base.css`의 바이트)은 2~3단계 이관 예정 목록으로만 표시한다.
 
 ## 7. 마이그레이션 이력
+
+### v3.18.0 (하이브리드 다단 기어·테슬라식 순수 EV·조용한 모터음·부드러운 토크)
+
+- 새 모듈 `src/core/drivetrain/ev.js`(EV 프로필·전력 결산·모터 곡선, core 순수). `transmissionPresets.js`에 `hybrid6/hybrid8/hybrid10` 스텝 기어박스와 `hybridGear` 설계 최고속도표, `transmission.js`에 `shiftCeiling`(하이브리드는 모터 상한)을 더하고 `v.hybrid` 단축(1속) 분기를 제거했다. `vehicleProfiles.js` Prius LE를 6속 하이브리드 오토(`kind:'converter'`, 5.83:1)로 교체, `EV_VEHICLE_PROFILES`(Tesla Model 3 Performance·Model S Plaid, `kind:'ev'` 1속 직결)와 `vehicleCalibration.js` EV 캘리브레이션을 더했다.
+- `simulation.js` 순수 EV 분기, `vehicle.js` `v.ev` + `motorRamp`/`shiftEase`/`regenEase` 슬루율 램프, `bench.js`·`consumption.js`·`powertrainChecks.js`·`vehicleBenchmark.js`·`compare.js`·`powertrainCatalog.js` EV 대응, `hybrid.js` `hybridHudInput` EV 분기.
+- `audio/model/params.js`: `evHumGain` 0.18–0.52 → 0.028–0.078, 전동 어시스트 휘슬 0.085 → 0.016, `audio.js` 모터 필터/평활 완화. `scene.js`/`hybridScene.js`에 `buildEv`/`updateEv` EV 3D 스테이지(연소 FX 없음).
+- UI: 기어 텍스트 `D1..`(하이브리드 포함), `TransmissionPanel` 공통 비율표, `DriveControls` 수동 시프트 하이브리드 지원, `EngineStage`/`EngineControls`/`HybridHud`/`RealismDrivePanel`/`Monitor`/`Showroom`/`CompareDialog`/`Workbench` EV 대응, i18n 681키(EN=KO, +9 EV 키), 버전 3.18.0 / 부제 V3.18, 테스트 361개(신규 `tests/v3180-hybrid-gears-ev.test.js` 10개).
 
 ### v3.17.0 (모든 엔진 소리·모바일 아날로그 계기판·하이브리드 출력·썸 페달)
 

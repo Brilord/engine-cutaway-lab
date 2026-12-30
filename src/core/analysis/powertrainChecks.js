@@ -31,12 +31,12 @@ export function runPowertrainChecks(engine){
    finite&&=finiteTree(s);bounds&&=s.power.rpm>=0&&s.power.rpm<=spec.maxRPM+1e-5&&x.speed>=0&&x.distance>=prev.vehicle.distance-1e-7&&s.bench.health>=0&&s.bench.health<=100;
    gears&&=Number.isInteger(x.gear)&&x.gear>=1&&x.gear<=gearCount(v);
    thermal&&=Math.abs(s.bench.thermal.energyResidualKJ)<1e-6&&s.bench.thermal.rejectedKW>=0;
-   const available=engine.hybrid?s.power.motorAvailableKW:p?.powerSplit?p.powerSplit.systemKW:s.output.kw;
-   energy&&=x.wheelKW<=available*v.efficiency+1e-4&&x.wheelKW>=0&&s.output.kw>=0&&s.output.kw<=s.rates.thermalKW+1e-4;
+   const available=engine.ev?s.power.motorAvailableKW:engine.hybrid?s.power.motorAvailableKW:p?.powerSplit?p.powerSplit.systemKW:s.output.kw;
+   energy&&=engine.ev?(x.wheelKW<=s.power.motorAvailableKW*v.efficiency+1e-4&&x.wheelKW>=0&&s.output.kw>=0&&s.output.kw<=s.power.motorAvailableKW+1e-4):(x.wheelKW<=available*v.efficiency+1e-4&&x.wheelKW>=0&&s.output.kw>=0&&s.output.kw<=s.rates.thermalKW+1e-4);
    oxygen&&=s.rates.oxygenKgph<=s.rates.oxygenInKgph+1e-6&&s.rates.fuelKgph>=0&&s.meter.fuelKg>=prev.meter.fuelKg-1e-9;
-   battery&&=s.power.soc>=0&&s.power.soc<=100&&x.batterySOC>=30&&x.batterySOC<=80;
+   battery&&=engine.ev?(s.power.soc>=1&&s.power.soc<=100):(s.power.soc>=0&&s.power.soc<=100&&x.batterySOC>=30&&x.batterySOC<=80);
    peakRPM=Math.max(peakRPM,s.power.rpm);peakSpeed=Math.max(peakSpeed,x.speed*3.6);peakKW=Math.max(peakKW,s.output.kw);peakCoolant=Math.max(peakCoolant,spec.coolingType==='air'?s.bench.thermal.blockTemp:s.bench.coolant);maximumGear=Math.max(maximumGear,x.gear);regen+=x.regenKW*DT/3600;
-   started||=s.power.combustion;
+   started||=s.power.combustion||(engine.ev&&(s.power.phase==='ev'||s.power.motorKW>0));
   }
  };
  advance({...c,mode:engine.hybrid?'charge':'auto',load:engine.hybrid?.7:0},4);
@@ -51,7 +51,7 @@ export function runPowertrainChecks(engine){
  advance({...c,ignition:false,selector:'P',brake:1},5);
  const dyno=p?null:runEngineDynoAudit(engine);
  const checks=[
-  ['Cold start / combustion',started&&idleRPM>100],
+  ['Cold start / combustion',engine.ev?started:started&&idleRPM>100],
   ['Finite solver state',finite],
   ['RPM, distance & condition bounds',bounds],
   ['Gear range',gears],

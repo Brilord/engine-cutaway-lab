@@ -1,5 +1,5 @@
 // 모듈: audio/prefs — 책임: 배기 튜닝·공간/부스트 설정 저장(키 소유). 의존: audio/model, platform/storage. 테스트: tests/v350-improvements.test.js, tests/v3110-exhaust-bugs.test.js
-import {EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning,EXHAUST_ROOMS,EXHAUST_SPACE_DEFAULTS,exhaustSpace} from '../audio/model/index.js';
+import {EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning,EXHAUST_ROOMS,EXHAUST_SPACE_DEFAULTS,exhaustSpace} from './model/index.js';
 import {readJSON,writeJSON} from '../platform/storage.js';
 
 export const EXHAUST_STORAGE_KEY='engine-lab-exhaust-tuning';

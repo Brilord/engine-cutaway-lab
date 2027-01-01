@@ -13,9 +13,10 @@ import {CLUSTER_STYLE_IDS,readClusterStyle,writeClusterStyle,nextClusterStyle} f
 import {EN} from '../src/ui/i18n/en.js';
 import {KO} from '../src/ui/i18n/ko.js';
 import {translate} from '../src/ui/i18n/index.js';
+import {readSrc,readRoot} from './source-reader.js';
 
-const src=p=>readFileSync(new URL('../src/'+p,import.meta.url),'utf8');
-const root=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const src=p=>readSrc(p);
+const root=p=>readRoot(p);
 const ALL=[...ENGINES.map(e=>({key:'engine:'+e.id,engine:e,vehicle:null})),...[...VEHICLE_PROFILES,...EV_VEHICLE_PROFILES].map(p=>({key:'vehicle:'+p.id,engine:vehicleEngine(p),vehicle:p}))];
 const run=(s,c,n)=>{for(let i=0;i<n;i++)s=stepSimulation(s,c,.01);return s;};
 function config(engine,vehicle,overrides={}){
@@ -166,9 +167,9 @@ test('v3.17 cluster: the style chip is labelled ("Cluster · Classic") and opens
 
 test('v3.17 docs/version: 3.19.0 metadata, EN/KO subtitle and changelog',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'3.19.0');assert.equal(lock.version,'3.19.0');assert.equal(lock.packages[''].version,'3.19.0');
- assert.ok(EN['app.subtitle'].includes('V3.19')&&EN['app.subtitle'].includes('Maximum graphics'));
- assert.ok(KO['app.subtitle'].includes('V3.19')&&KO['app.subtitle'].includes('최고 화질'));
- assert.ok(root('CHANGELOG.md').includes('## v3.19.0'));assert.ok(root('README.md').includes('## V3.19'));
- assert.ok(root('ARCHITECTURE.md').includes('v3.19.0'));
+ assert.equal(pkg.version,'3.20.0');assert.equal(lock.version,'3.20.0');assert.equal(lock.packages[''].version,'3.20.0');
+ assert.ok(EN['app.subtitle'].includes('V3.20')&&EN['app.subtitle'].includes('Maximum graphics'));
+ assert.ok(KO['app.subtitle'].includes('V3.20')&&KO['app.subtitle'].includes('최고 화질'));
+ assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V3.20'));
+ assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
 });

@@ -7,8 +7,9 @@ import {
  readClusterStyle,writeClusterStyle,clamp01,rpmRatio,shiftLightState,segmentedRpmBar,ringProgress,polarPoint,arcPath,
  temperatureGauge,boostGauge,oilGauge,pedalLoad,gearTexts,formatRpm,formatSpeed,
 } from '../src/clusterStyles.js';
+import {readSrc,readRoot} from './source-reader.js';
 
-const src=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
+const src=p=>readSrc(p);
 const styles=()=>['base.css','layout.css','picker.css','controls.css','panels.css','cockpit.css','clusters.css','clusters-styles.css','responsive.css'].map(n=>src('styles/'+n)).join('\n');
 const memory=(initial={})=>{const data={...initial};return {data,getItem:k=>Object.prototype.hasOwnProperty.call(data,k)?data[k]:null,setItem:(k,v)=>{data[k]=String(v);}};};
 
@@ -32,8 +33,8 @@ test('v3.8 catalogue has eight distinct instrument cluster styles',()=>{
  assert.equal(translate('en','cluster.style.track'),'Track Telemetry');
  assert.ok(translate('en','cluster.style.sport-gt.desc').toLowerCase().includes('porsche'));
  assert.ok(translate('ko','cluster.style.jdm-amber.desc').includes('JDM'));
- assert.ok(translate('en','app.subtitle').includes('V3.19'));
- assert.ok(translate('ko','app.subtitle').includes('V3.19'));
+ assert.ok(translate('en','app.subtitle').includes('V3.20'));
+ assert.ok(translate('ko','app.subtitle').includes('V3.20'));
 });
 
 test('v3.8 cluster style selection validates, persists and cycles both ways',()=>{
@@ -124,5 +125,5 @@ test('v3.8 every cluster style renders the shared live test IDs and the picker l
 
 test('v3.8 package version is bumped to 3.10.0',()=>{
  const pkg=JSON.parse(src('../package.json'));
- assert.equal(pkg.version,'3.19.0');
+ assert.equal(pkg.version,'3.20.0');
 });

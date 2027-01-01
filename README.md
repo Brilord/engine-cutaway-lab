@@ -214,6 +214,14 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
 
+## V3.20 — Modular stages 2–4 (audio player · render adapters · UI/controller slices · all-layer guards)
+
+- **Audio player** (`src/audio/player/*`): `EngineAudio` + graph mixins (`masterChain`, `exhaustSources`, `exhaustBus`, `noiseLayers`, `motorLayer`), `voices`, `roomImpulse`. Rotary wing/brap, V12 sheen, motor whine and every pop/burble voice are unchanged; offline renderer moved to `src/audio/offline/audioOffline.js`.
+- **Render adapters** (`src/render/*`): `EngineScene` (+ `mechanics/sceneKit.js`, `sceneParts.js`), `fx/*` (combustion FX effects/textures/particles/manifold/popVoices with `disposeCombustionFx`), `mechanics/*` (mechanical detail → valvetrain/hardware), `model/*` (fxModel, mechanicalModel, quality), `assemblies/*` (hybrid/EV, systems, turbo, rotary).
+- **UI & controller** (`src/features/*`, `src/app/*`): instrument cluster split into 8 style files + telemetry/parts/phone-layout hook; engine controls, drive controls, Workbench shell/workspaces/dialogs and the lab controller (`useEngineLab` → `useLabPrefs`/`usePedalRamp`/`useLabRuntime`/`sceneUpdate`) are separate modules with the same public contract and shortcuts; all storage goes through `platform/storage.js`; dead panels removed.
+- **Guards**: `tests/architecture.test.js` + `npm run modules` enforce every layer, file-size caps, i18n 684-key parity, zero orphans and thin shims.
+- **Tested**: **382 Node tests**, production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.20.0 / subtitle V3.20.
+
 ## V3.19 — Rotary Wankel 3D cutaway, high-rev V12 & Mazda RX-7 Spirit R
 
 - **Rotary Wankel engine, done properly**: new **2002 Mazda RX-7 Spirit R Type A** (13B-REW twin-rotor, sequential twin turbo, 280 PS / 314 Nm, 1,270 kg, 5-speed manual) with its own 3D stage — epitrochoid housings, Reuleaux-triangle rotors orbiting the eccentric shaft, and **three live chambers per rotor** painted by intake · compression · power · exhaust phase with a spark at the top pinch.

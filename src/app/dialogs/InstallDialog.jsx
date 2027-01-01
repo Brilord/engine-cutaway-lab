@@ -1,7 +1,7 @@
-// 모듈: app/dialogs/InstallDialog — 책임: 설치/다운로드 안내 대화상자(PWA 설치 프롬프트·Full HTML·릴리즈 링크). 의존: ui/i18n(useUi), platform/install, app/dialogs/dialogUtils.
+// 모듈: app/dialogs/InstallDialog — 책임: 설치/다운로드 안내 대화상자(PWA 설치 프롬프트·Full HTML·릴리즈 링크). 의존: ui/i18n(useUi), platform/install, ui/dialogUtils.
 import React,{useEffect,useState} from 'react';
-import {useUi} from '../../UiContext.jsx';
-import {closeOnBackdropClick} from '../../dialogUtils.js';
+import {useUi} from '../../ui/UiContext.jsx';
+import {closeOnBackdropClick} from '../../ui/dialogUtils.js';
 import {isNativeApp} from '../../platform/install.js';
 // v3.7.0: the install/download dialog is rendered once at the top level (outside the
 // More menu) and opened from the More menu's Install row.

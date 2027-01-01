@@ -9,6 +9,7 @@ import {findVehicle,vehicleEngine} from '../src/core/data/vehicleProfiles.js';
 import {hybridBands,HYBRID_SOC,HYBRID_ENGINE_HOLD,hybridWantsEngine,hybridHudModel,hybridHudInput,hybridStateKey,isHybridPowertrain} from '../src/core/drivetrain/hybrid.js';
 import {PS_SOC,vehicleSpec} from '../src/core/drivetrain/vehicle.js';
 import {formantBands,idleLope,softClip,exhaustBandEnergy,audioParams,audioActive,AUDIO_MIX} from '../src/audioModel.js';
+import {readSrc,readRoot} from './source-reader.js';
 const E=id=>ENGINES.find(e=>e.id===id);
 const HE=E('hybrid'),hspec=getSpec(HE);
 const hconfig=(overrides={})=>({engine:HE,ignition:true,selector:'D',targetRPM:hspec.maxRPM,throttle:0,brake:0,mode:'auto',load:0,turboType:'single',boostLimit:1,tune:defaultTune(),...overrides});
@@ -278,12 +279,12 @@ test('v3.10 audioActive keeps hybrid EV / regen whine audible and mutes a stoppe
 });
 
 test('v3.10 audio player graph wires formants, intake, lope, sub-sonic high-pass, soft clip and smooth ramps',()=>{
- const src=readFileSync(new URL('../src/audio.js',import.meta.url),'utf8');
+ const src=readSrc('audio.js');
  for(const token of ['punchFilter','growlFilter','intakeFilter','lope','subHP','highpass','makeDriveCurve','oversample=\'4x\'','limiter','setTargetAtTime','mechTick','audioParams'])assert.ok(src.includes(token),'audio.js missing '+token);
  assert.ok(src.includes('smooth(this.punchGain.gain,p.punchGain'),'formant gains are smoothed');
  assert.ok(src.includes('smooth(this.motorGain.gain,p.motorWhineGain'),'motor whine smoothed');
  assert.ok(!/osc\.frequency\.value=p\./.test(src),'no instant parameter jumps');
- const hook=readFileSync(new URL('../src/useEngineLab.js',import.meta.url),'utf8');
+ const hook=readSrc('useEngineLab.js');
  assert.ok(hook.includes('audioActive('),'volume gate uses audioActive for EV whine');
  assert.ok(hook.includes('audioTelemetryInput(s,c,curSpec)')&&hook.includes('getSpec(c.engine)'),'power-split motor telemetry feeds the whine with the current engine spec');
 });

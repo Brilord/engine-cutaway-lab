@@ -1,0 +1,33 @@
+import React from 'react';
+import {thermalDerate,initialCooling} from '../../core/engine/cooling.js';
+import {useUi} from '../../ui/UiContext.jsx';
+const num=(x,d=0)=>Number(x||0).toFixed(d);
+const pct=x=>num(x*100)+'%';
+function Stat({label,value,tone}){return <div><small>{label}</small><b className={tone||''}>{value}</b></div>;}
+function TemperatureChart({history}){
+ const lo=Math.min(0,...history.map(x=>x.coolant??25)),hi=Math.max(120,...history.map(x=>x.blockTemp??25),...history.map(x=>x.coolant??25));
+ const coords=key=>history.map((x,i)=>`${(300*(60-history.length+i)/59).toFixed(1)},${(74-64*((x[key]??25)-lo)/(hi-lo)).toFixed(1)}`).join(' ');
+ return <div className="thermalChart"><svg viewBox="0 0 300 86" role="img" aria-label="Engine block, coolant and radiator outlet temperature trends"><path d="M0 10H300 M0 42H300 M0 74H300" stroke="#35404a" strokeWidth=".8" fill="none"/>{[['blockTemp','#ff8a6c'],['coolant','#f3ba65'],['radiatorOutlet','#72cee8']].map(([k,c])=><polyline key={k} points={coords(k)} fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round"/>)}<text x="2" y="8" fill="#96a5b2" fontSize="8">{Math.round(hi)}°C</text><text x="2" y="85" fill="#96a5b2" fontSize="8">{Math.round(lo)}°C</text><text x="298" y="85" textAnchor="end" fill="#96a5b2" fontSize="8">30 s</text></svg><div className="thermalLegend"><span>● Block</span><span>● Coolant</span><span>● Radiator out</span></div></div>;
+}
+export function CoolingPanel({bench,tune,setTune,history,spec}){
+ const {t}=useUi();
+ const th=bench.thermal||initialCooling(bench.coolant),derate=th.shutdown?0:thermalDerate(bench.coolant,th.blockTemp,spec.coolingType),patch=(key,value)=>setTune(v=>({...v,[key]:value}));
+ const air=spec.coolingType==="air",marine=spec.coolingType==="marine";
+ if(air)return <section className="coolingPanel" aria-label="Air cooling system"><div className="panelTitle"><span>{t('cool.airRadial')}</span><span>{th.shutdown?t('cool.shutdown'):derate<.999?t('cool.derating'):'FIN COOLING'}</span></div><div className="benchStats"><Stat label="ENGINE METAL" value={num(th.blockTemp)+"°C"}/><Stat label="OIL RESERVOIR" value={num(th.coolant)+"°C"}/><Stat label="FIN HEAT LOSS" value={num(th.blockLossKW,1)+" kW"}/><Stat label="OIL COOLER" value={num(th.rejectedKW,1)+" kW"}/><Stat label="PROPELLER AIRFLOW" value={pct(th.fan)}/><Stat label="POWER AVAILABLE" value={pct(derate)}/></div><label className="benchRange">Fin airflow effectiveness <b>{pct(tune.cooling??1)}</b><input type="range" min="0" max="1" step=".05" value={tune.cooling??1} onChange={e=>patch("cooling",+e.target.value)}/></label><label className="benchRange">Ambient temperature <b>{num(tune.ambientC??25)}°C</b><input type="range" min="-15" max="45" step="1" value={tune.ambientC??25} onChange={e=>patch("ambientC",+e.target.value)}/></label><p className="consoleNote">Estimated propeller wash and oil heat rejection. No liquid coolant, radiator, or water pump is simulated for this radial.</p></section>;
+ const hot=derate<.999,warning=bench.coolant>=105||th.blockTemp>=135;
+ const label=t(th.shutdown?'cool.shutdown':hot?'cool.derating':warning?'cool.highTemp':bench.coolant<80?'cool.warming':'cool.normal');
+ return <section className="coolingPanel" aria-label="Cooling system">
+ <div className="panelTitle"><span>{t(marine?'cool.marine':'cool.circuit')}</span><span className={'thermalStatus '+(hot?'thermalDanger':warning?'thermalWarning':'')}>{label}</span></div>
+ <div className="thermalCircuit"><div className="thermalNode hot"><small>ENGINE BLOCK</small><strong>{num(th.blockTemp)}°C</strong><span>+{num(th.heatKW,1)} kW heat</span></div><div className="thermalArrow">→<small>{pct(th.thermostat)} valve</small></div><div className="thermalNode"><small>{marine?"EXCHANGER IN":"RADIATOR IN"}</small><strong>{num(bench.coolant)}°C</strong><span>{num(th.radiatorLpm,1)} L/min</span></div><div className="thermalArrow">→<small>−{num(th.rejectedKW,1)} kW</small></div><div className="thermalNode cold"><small>{marine?"EXCHANGER OUT":"RADIATOR OUT"}</small><strong>{num(th.radiatorOutlet)}°C</strong><span>{num(th.ambient)}°C ambient</span></div></div>
+ <div className="thermalReturn"><span>↶ Return to block • pump {num(th.pumpLpm,1)} L/min</span><span>{th.afterRun?'AFTER-RUN':''}</span></div>
+ <div className="benchStats"><Stat label={marine?"SEAWATER FLOW SETTING":"FAN SPEED"} value={pct(th.fan)}/><Stat label={marine?"COOLANT FLOW":"RADIATOR FLOW"} value={num(th.radiatorLpm,1)+' L/min'}/><Stat label="POWER AVAILABLE" value={pct(derate)} tone={hot?'thermalDanger':''}/><Stat label="NET HEAT STORAGE" value={num(th.heatKW-th.rejectedKW-th.blockLossKW,1)+' kW'}/></div>
+ <TemperatureChart history={history||[]}/>
+ <div className="panelTitle"><span>{t('cool.controls')}</span></div>
+ <label className="label">{marine?"Seawater cooling control":t('cool.fanControl')}<select aria-label="Fan control" value={tune.fanMode||'auto'} onChange={e=>patch('fanMode',e.target.value)}><option value="auto">{t('cool.auto')}</option><option value="manual">{t('cool.manual')}</option></select></label>
+ <label className="benchRange">{marine?'Seawater cooling effectiveness':tune.fanMode==='manual'?t('cool.fanSpeed'):t('cool.fanSpeedLimit')}<b>{pct(tune.cooling??1)}</b><input aria-label="Cooling fan setting" type="range" min="0" max="1" step=".05" value={tune.cooling??1} onChange={e=>patch('cooling',+e.target.value)}/></label>
+ <label className="benchRange">{marine?'Seawater temperature':t('cool.ambient')}<b>{num(tune.ambientC??25)}°C</b><input aria-label="Ambient temperature" type="range" min="-15" max="45" step="1" value={tune.ambientC??25} onChange={e=>patch('ambientC',+e.target.value)}/></label>
+ <label className="benchRange">{t('cool.pumpEff')}<b>{pct(tune.pumpEfficiency??1)}</b><input aria-label="Coolant pump efficiency" type="range" min="0" max="1" step=".05" value={tune.pumpEfficiency??1} onChange={e=>patch('pumpEfficiency',+e.target.value)}/></label>
+ <label className="label">{t('cool.thermostat')}<select aria-label="Thermostat" value={tune.thermostatMode||'auto'} onChange={e=>patch('thermostatMode',e.target.value)}><option value="auto">{t('cool.autoShort')}</option><option value="closed">{t('cool.closed')}</option><option value="open">{t('cool.open')}</option></select></label>
+ <p className="consoleNote">Estimated coupled block/coolant heat balance. Thermostat, fan and pump respond with inertia; {marine?"Seawater exchanger replaces road airflow.":"Road airflow helps the radiator."} Faults may reduce power and trigger simulated shutdown; Repair / cool resets protection. Not an OEM cooling-system model.</p>
+ </section>;
+}

@@ -11,8 +11,9 @@ import {
  CAMSHAFT_RATIO,VALVE_EVENTS,camAngle,valveEventCenter,camLobePhaseOffset,valveSpringScale,butterflyAngle,beltOffset,jacketColor,
  RING_GEAR_TEETH,mainCapPositions,mechanicalSystems,
 } from '../src/mechanicalModel.js';
+import {readSrc,readRoot} from './source-reader.js';
 
-const src=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
+const src=p=>readSrc(p);
 const memory=(initial={})=>{const data={...initial};return {data,getItem:k=>Object.prototype.hasOwnProperty.call(data,k)?data[k]:null,setItem:(k,v)=>{data[k]=String(v);}};};
 const cycle={advance:19,duration:55,heatRise:50};
 const baseSpec={fuel:'Gasoline',maxRPM:7000,coolingType:'liquid'};
@@ -42,8 +43,8 @@ test('v3.9 combustion effect mode defaults to cinematic and persists safely',()=
  for(const lang of ['en','ko'])for(const key of ['settings.fx','settings.fx.enhanced','settings.fx.basic','settings.fx.note'])assert.ok(STRINGS[lang][key]&&STRINGS[lang][key].length>2,lang+' '+key);
  assert.ok(STRINGS.en['settings.fx.enhanced'].includes('Cinematic'));
  assert.ok(STRINGS.ko['settings.fx.enhanced'].includes('화려하게'));
- assert.ok(translate('en','app.subtitle').includes('V3.19'));
- assert.ok(translate('ko','app.subtitle').includes('V3.19'));
+ assert.ok(translate('en','app.subtitle').includes('V3.20'));
+ assert.ok(translate('ko','app.subtitle').includes('V3.20'));
 });
 
 test('v3.9 flame palettes differentiate fuel, lean mixture and boost',()=>{
@@ -201,7 +202,7 @@ test('v3.9 mechanical timing helpers: half-speed cams, springs, throttle, belt, 
 
 test('v3.9 scene wires combustion FX and concrete mechanical detail; UI toggle is wired',()=>{
  const scene=src('scene.js'),fx=src('combustionFx.js'),mech=src('mechanicalDetail.js'),turbo=src('turboScene.js'),lab=src('useEngineLab.js'),wb=src('Workbench.jsx'),stage=src('EngineStage.jsx'),sys=src('systemsScene.js');
- for(const t of ["import {buildCombustionFx,updateCombustionFx} from './combustionFx.js'","import {buildMechanicalDetail,updateMechanicalDetail} from './mechanicalDetail.js'",'this.mechanics=buildMechanicalDetail(','this.fx=buildCombustionFx(','updateMechanicalDetail(this.mechanics','updateCombustionFx(this.fx','effects:s.effects','turboType:this.turboType'])assert.ok(scene.includes(t),'scene.js has '+t);
+ for(const t of ["import {buildCombustionFx,updateCombustionFx,disposeCombustionFx} from './fx/index.js'","import {buildMechanicalDetail,updateMechanicalDetail} from './mechanics/mechanicalDetail.js'",'this.mechanics=buildMechanicalDetail(','this.fx=buildCombustionFx(','updateMechanicalDetail(this.mechanics','updateCombustionFx(this.fx','effects:s.effects','turboType:this.turboType'])assert.ok(scene.includes(t),'scene.js has '+t);
  assert.ok(scene.includes("effects:'enhanced'"),'scene default effects enhanced');
  // combustion FX: shader point sprites, procedural canvas textures, additive flames + soft smoke, afterfire, steam, intake
  for(const t of ['ShaderMaterial','CanvasTexture','AdditiveBlending','NormalBlending','tonemapping_fragment','colorspace_fragment','gl_PointSize','spawnPop','steamAcc','mistPhase','unburnedAcc','tipDir','manifoldCenter','haloColor','misfireFlame','flamePhase'])assert.ok(fx.includes(t),'combustionFx has '+t);
@@ -216,5 +217,5 @@ test('v3.9 scene wires combustion FX and concrete mechanical detail; UI toggle i
 
 test('v3.9 package version is bumped to 3.10.0 with matching build metadata',()=>{
  const pkg=JSON.parse(src('../package.json'));
- assert.equal(pkg.version,'3.19.0');
+ assert.equal(pkg.version,'3.20.0');
 });

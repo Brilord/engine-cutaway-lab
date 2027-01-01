@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {statusBadges,statusSummary,shouldStartAudioOnIgnition,quickTips,STRINGS,translate} from '../src/uiPrefs.js';
 import {CATALOG,STOCK_VEHICLE_IDS,nextStockVehicleId,compactPowertrainName,vehicleChipName,engineChipName} from '../src/core/data/powertrainCatalog.js';
+import {readSrc,readRoot} from './source-reader.js';
 
 const calmState={spec:{coolingType:'liquid',fuel:'Gasoline'},bench:{coolant:90,thermal:{blockTemp:95},knock:.1},power:{combustion:true,fuelCut:false},turbo:{boost:0},vehicle:{brakeFade:0},boostLimit:1.5};
-const src=name=>readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
+const src=p=>readSrc(p);
 
 test('v3.7 quiet status: normal readings fold into one chip, only problems or active boost surface',()=>{
  const calm=statusSummary(statusBadges(calmState));
@@ -70,7 +71,7 @@ test('v3.7 UI strings are complete in Korean and English',()=>{
   'lab.button','lab.aria','lab.title','lab.sub','lab.close','lab.tabsAria','lab.tab.cutaway','lab.tab.compare','lab.tab.drag','lab.tab.fault','lab.faultDot',
   'cutaway.note','part.title','part.sub','part.close','stage.hint.tap'];
  for(const k of keys){assert.ok(STRINGS.en[k]&&STRINGS.en[k].length>0,'en '+k);assert.ok(STRINGS.ko[k]&&STRINGS.ko[k].length>0,'ko '+k);}
- assert.ok(translate('en','app.subtitle').includes('V3.19'));assert.ok(translate('ko','app.subtitle').includes('V3.19'));
+ assert.ok(translate('en','app.subtitle').includes('V3.20'));assert.ok(translate('ko','app.subtitle').includes('V3.20'));
  assert.equal(translate('ko','lab.tab.fault'),'고장');
  assert.equal(translate('ko','lab.tab.cutaway'),'단면');
  assert.equal(translate('ko','status.quiet'),'정상');

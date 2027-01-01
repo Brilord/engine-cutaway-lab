@@ -11,10 +11,11 @@ import {HAPTICS_PATTERN, HAPTICS_MIN_GAP_MS, hapticsSupported, vibratePattern, c
 import {HAPTICS_STORAGE_KEY, readHapticsEnabled, writeHapticsEnabled} from '../src/ui/prefs.js';
 import {EN} from '../src/ui/i18n/en.js';
 import {KO} from '../src/ui/i18n/ko.js';
+import {readSrc,readRoot} from './source-reader.js';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const root = p => readFileSync(resolve(rootDir, p), 'utf8');
-const src = p => readFileSync(resolve(rootDir, 'src', p), 'utf8');
+const root=p=>readRoot(p);
+const src=p=>readSrc(p);
 const run = (state, ms, dt = 16) => { let s = state; for (let t = 0; t < ms; t += dt) s = stepPedal(s, dt); return s; };
 
 // ===================== progressive accelerator ramp =====================
@@ -199,7 +200,7 @@ test('v3.15 progressive pedal and haptics are wired through the architecture lay
   const lab = src('useEngineLab.js'), acc = src('EngineControls.jsx'), drive = src('DriveControls.jsx'), wb = src('Workbench.jsx');
   const hook = src('ui/useProgressivePedal.js'), haptics = src('platform/haptics.js'), css = src('styles/base.css');
   // useEngineLab advances the ramp on the fixed 25 ms simulation clock for touch, drag and keyboard alike
-  for (const token of ['from \'./platform/haptics.js\'', 'from \'./ui/accelPedal.js\'', 'advancePedal(dt*1000)', 'const next=stepPedal(st,ms)', 'pedalRef.current=pressPedal(st)', 'pedalRef.current=dragPedal', 'pedalRef.current=releasePedal(st)', 'pressAccelerator', 'dragAccelerator', 'releaseAccelerator', 'crossedMilestones(st.value,next.value)', 'isFullDetent(st.value,next.value)', 'const hp=hapticsRef.current', 'hp.step()', 'hp.detent()', 'pressing.current=false', 'hapticsRef.current?.tap()', 'hapticsRef.current?.release()', 'hapticsRef.current?.shift()', 'hapticsRef.current?.cancel()', 'accelerate:v=>{if(v>0)pressAccelerator();}', 'releaseThrottle:releaseAccelerator'])
+  for (const token of ['from \'../../platform/haptics.js\'', 'from \'../../ui/accelPedal.js\'', 'advancePedal(dt*1000)', 'const next=stepPedal(st,ms)', 'pedalRef.current=pressPedal(st)', 'pedalRef.current=dragPedal', 'pedalRef.current=releasePedal(st)', 'pressAccelerator', 'dragAccelerator', 'releaseAccelerator', 'crossedMilestones(st.value,next.value)', 'isFullDetent(st.value,next.value)', 'const hp=hapticsRef.current', 'hp.step()', 'hp.detent()', 'pressing.current=false', 'hapticsRef.current?.tap()', 'hapticsRef.current?.release()', 'hapticsRef.current?.shift()', 'hapticsRef.current?.cancel()', 'accelerate:v=>{if(v>0)pressAccelerator();}', 'releaseThrottle:releaseAccelerator'])
     assert.ok(lab.includes(token), 'useEngineLab missing ' + token);
   assert.ok(!lab.includes('requestAnimationFrame(step'), 'ramp does not depend on rAF pacing (headless/low-FPS devices still ramp in real time)');
   assert.ok(!lab.includes('navigator.vibrate'), 'old ad-hoc navigator.vibrate calls replaced by the haptics helper');
@@ -245,15 +246,15 @@ test('v3.15 i18n has the haptics strings in EN and KO with matching key sets', (
     assert.ok(EN[k] && EN[k].length > 1, 'EN ' + k); assert.ok(KO[k] && KO[k].length > 1, 'KO ' + k);
     assert.notEqual(EN[k], KO[k], k + ' is translated');
   }
-  assert.ok(EN['app.subtitle'].includes('V3.19') && KO['app.subtitle'].includes('V3.19'));
+  assert.ok(EN['app.subtitle'].includes('V3.20') && KO['app.subtitle'].includes('V3.20'));
   assert.ok(EN['app.subtitle'].includes('Maximum graphics') && KO['app.subtitle'].includes('최고 화질'));
 });
 
 test('v3.15 version metadata and docs are bumped', () => {
-  const pkg = JSON.parse(root('package.json')); assert.equal(pkg.version, '3.19.0');
-  const lock = JSON.parse(root('package-lock.json')); assert.equal(lock.version, '3.19.0'); assert.equal(lock.packages[''].version, '3.19.0');
+  const pkg = JSON.parse(root('package.json')); assert.equal(pkg.version, '3.20.0');
+  const lock = JSON.parse(root('package-lock.json')); assert.equal(lock.version, '3.20.0'); assert.equal(lock.packages[''].version, '3.20.0');
   assert.ok(root('CHANGELOG.md').includes('## v3.15.0'));
   assert.ok(root('README.md').includes('## V3.15'));
   assert.ok(root('ARCHITECTURE.md').includes('v3.15.0'));
-  assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.19')"));
+  assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.20')"));
 });

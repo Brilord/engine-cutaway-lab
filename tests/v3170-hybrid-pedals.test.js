@@ -7,8 +7,9 @@ import {initialSimulation,stepSimulation} from '../src/core/sim/simulation.js';
 import {defaultTune} from '../src/core/sim/bench.js';
 import {HYBRID_PRESETS} from '../src/core/drivetrain/hybridPresets.js';
 import {vehicleSpec} from '../src/core/drivetrain/vehicle.js';
+import {readSrc,readRoot} from './source-reader.js';
 
-const src=p=>readFileSync(new URL('../src/'+p,import.meta.url),'utf8');
+const src=p=>readSrc(p);
 const E=id=>ENGINES.find(e=>e.id===id);
 function launch(engine,{mode='auto',soc=65,seconds=20}={}){
  const spec=getSpec(engine);

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {readFileSync,readdirSync,statSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {dirname,resolve,relative,extname} from 'node:path';
+import {dirname,resolve,extname} from 'node:path';
 import * as audioModel from '../src/audio/model/index.js';
 import * as audioModelShim from '../src/audioModel.js';
 import * as uiPrefsShim from '../src/uiPrefs.js';
@@ -17,9 +17,10 @@ import * as clusterRegistry from '../src/features/cluster/registry.js';
 import * as clusterMath from '../src/features/cluster/clusterMath.js';
 import {EN} from '../src/ui/i18n/en.js';
 import {KO} from '../src/ui/i18n/ko.js';
+import {buildReport,limitsFor,SHIMS} from '../scripts/module-report.mjs';
 
-// v3.12.0: the flat v3.11 physics files moved into src/core/{math,engine,drivetrain,data,sim,analysis}.
-// Same 26-module purity rule as before, plus monitor.js and powertrainChecks.js (28 core modules in total).
+// v3.20.0: all src modules are migrated into the six-layer layout (platform → core → {audio, render} → features → ui → app).
+// The 30 pure core modules keep the original restriction: core-only dependencies, acyclic, no React/DOM/audio/three.
 const coreModules=['math/physicsMath.js','data/engineOperatingProfiles.js','engine/cooling.js','data/vehicleProfiles.js','data/vehicleCalibration.js','data/stockFuel.js','engine/combustion.js','engine/tuning.js','drivetrain/traction.js','drivetrain/hybridPresets.js','drivetrain/transmission.js','drivetrain/transmissionPresets.js','drivetrain/longitudinal.js','drivetrain/vehicle.js','engine/engineDynamics.js','drivetrain/hybrid.js','drivetrain/ev.js','drivetrain/power.js','engine/engine.js','sim/consumption.js','engine/turbo.js','sim/bench.js','sim/simulation.js','engine/faults.js','analysis/compare.js','data/powertrainCatalog.js','analysis/drag.js','analysis/vehicleBenchmark.js','sim/monitor.js','analysis/powertrainChecks.js'];
 const srcRoot=resolve(dirname(fileURLToPath(import.meta.url)),'../src');
 const readSrc=p=>readFileSync(resolve(srcRoot,p),'utf8');
@@ -43,92 +44,120 @@ test('physics dependency graph is acyclic',()=>{
 });
 test('entry point remains a thin composition layer',()=>{const source=readSrc('main.jsx');assert.ok(source.length<2500);assert.ok(!source.includes('setInterval'));assert.ok(!source.includes('advancePower'));});
 
-// ---------- v3.12.0 module guards (stage 1: enforced for the new module folders) ----------
-const layers=[
- ['core',/^core\//],
- ['audio-model',/^audio\/model\//],
- ['audio-prefs',/^audio\/prefs\.js$/],
- ['ui',/^ui\//],
- ['platform',/^platform\//],
- ['features-cluster',/^features\/cluster\//],
- ['render',/^render\//],
- ['app',/^app\//],
-];
-const layerOf=p=>{const hit=layers.find(([,re])=>re.test(p));return hit?hit[0]:null;};
+// ---------- v3.20.0 all-layer module guards ----------
+const layerOf=p=>{
+ if(p==='main.jsx')return 'entry';
+ if(SHIMS.includes(p))return 'shim';
+ if(/^core\//.test(p))return 'core';
+ if(/^platform\//.test(p))return 'platform';
+ if(/^audio\/model\//.test(p))return 'audio-model';
+ if(p==='audio/prefs.js')return 'audio-prefs';
+ if(/^audio\/player\//.test(p))return 'audio-player';
+ if(/^audio\/offline\//.test(p))return 'audio-offline';
+ if(/^render\//.test(p))return 'render';
+ if(/^ui\//.test(p))return 'ui';
+ if(/^features\//.test(p))return 'features';
+ if(/^app\//.test(p))return 'app';
+ if(/^styles\//.test(p))return 'styles';
+ return null;
+};
 const ALLOWED={
  core:['core'],
+ platform:['platform'],
  'audio-model':['core','audio-model'],
  'audio-prefs':['core','audio-model','platform'],
+ 'audio-player':['core','audio-model','audio-prefs','platform','audio-player'],
+ 'audio-offline':['core','audio-model','audio-offline'],
+ render:['core','render','platform'],
  ui:['core','platform','ui'],
- platform:['platform'],
- 'features-cluster':['core','ui','platform','features-cluster'],
- render:['core','render'],
- app:['core','audio-model','audio-prefs','ui','platform','features-cluster','render','app'],
+ features:['core','ui','platform','features'],
+ app:['core','platform','audio-model','audio-prefs','audio-player','audio-offline','render','ui','features','app'],
+ entry:['core','platform','audio-model','audio-prefs','audio-player','audio-offline','render','ui','features','app','styles','entry'],
 };
-const EXTERNAL={core:[],'audio-model':[],'audio-prefs':[],ui:['react'],platform:['react'],'features-cluster':['react'],render:['three'],app:['react']};
-// Documented exception: the recovery boundary in platform/AppRecovery.jsx renders translated error text.
+const EXTERNAL={core:[],platform:['react'],'audio-model':[],'audio-prefs':[],'audio-player':[],'audio-offline':[],render:['three'],ui:['react'],features:['react'],app:['react'],entry:['react','react-dom/client']};
+// Documented exceptions: the recovery boundary in platform/AppRecovery.jsx renders translated error text.
 const PLATFORM_UI_EXCEPTION='platform/AppRecovery.jsx';
-const newModuleFiles=walk('').filter(p=>layerOf(p)&&extname(p)!=='.css'&&!p.startsWith('core/'));
+const codeFiles=walk('').filter(p=>/\.(js|jsx)$/.test(p)&&layerOf(p)!=='shim');
+const ASSET=/\.(webp|png|jpg|svg|css)$/;
 
-test('v3.12 module layers: new modules import only their allowed layers and never form cycles',()=>{
+test('v3.20 module layers: every src module imports only its allowed layers, never forms cycles and respects external deps',()=>{
  const moduleGraph=new Map();
- for(const file of newModuleFiles){
-  const layer=layerOf(file),deps=[];
+ for(const file of codeFiles){
+  const layer=layerOf(file);assert.ok(layer,`${file} is not assigned to a layer`);
+  const deps=[];
   for(const spec of specifiers(readSrc(file))){
-   if(!spec.startsWith('.')){assert.ok(EXTERNAL[layer].includes(spec),`${file} (${layer}) may not import external ${spec}`);continue;}
+   if(!spec.startsWith('.')){assert.ok(EXTERNAL[layer].includes(spec)||(layer==='render'&&spec.startsWith('three')),`${file} (${layer}) may not import external ${spec}`);continue;}
    const target=normalize(file.split('/').slice(0,-1).join('/')+'/'+spec);
+   if(ASSET.test(target))continue;
+   assert.ok(existsSync(resolve(srcRoot,target)),`${file} imports missing ${target}`);
    const targetLayer=layerOf(target);
-   if(!targetLayer){ // legacy root file, e.g. app/dialogs/InstallDialog → UiContext/dialogUtils (stage 3 will move them)
-    assert.ok(layer==='app',`${file} (${layer}) may not import legacy file ${target}`);
-    continue;
-   }
+   if(targetLayer==='shim'){assert.ok(['app','entry'].includes(layer),`${file} (${layer}) must import the canonical module, not shim ${target}`);continue;}
+   assert.ok(targetLayer,`${file} imports unmapped ${target}`);
    const allowed=ALLOWED[layer].includes(targetLayer)||(file===PLATFORM_UI_EXCEPTION&&targetLayer==='ui');
    assert.ok(allowed,`${file} (${layer}) may not import ${target} (${targetLayer})`);
    deps.push(target);
   }
   moduleGraph.set(file,deps);
  }
- // core graph (28 files) participates in the cycle check as one layer
- for(const name of coreModules)moduleGraph.set('core/'+name,(graph.get(name)||[]).filter(d=>graph.has(d)).map(d=>'core/'+d));
  const done=new Set(),active=new Set();
  function visit(node){
   if(done.has(node))return;assert.ok(!active.has(node),'circular import at '+node);active.add(node);
-  const deps=moduleGraph.has(node)?moduleGraph.get(node):(layerOf(node)==='core'?moduleGraph.get(node)||[]:[]);
-  for(const dep of deps)visit(dep);
+  for(const dep of moduleGraph.get(node)||[])visit(dep);
   active.delete(node);done.add(node);
  }
  for(const node of moduleGraph.keys())visit(node);
 });
 
-test('v3.12 file size limits: new modules stay within the 300-line JS / 400-line CSS caps and 32KB',()=>{
- const js=walk('').filter(p=>layerOf(p)&&extname(p)!=='.css'),css=walk('styles').filter(p=>p.endsWith('.css'));
- assert.ok(js.length>=20&&css.length>=8);
- for(const p of js){
-  const text=readSrc(p),lines=text.split('\n').length-(text.endsWith('\n')?1:0),bytes=Buffer.byteLength(text),dataOnly=text.split('\n')[0].includes('data-only');
-  assert.ok(lines<=(dataOnly?450:300),`${p} has ${lines} lines`);
-  if(!dataOnly)assert.ok(bytes<=32*1024,`${p} is ${bytes} bytes`);
+test('v3.20 module layers: purity boundaries stay hard (core/audio-model/audio-offline pure, render no react/audio, ui no render/audio, features no three/render/audio-player)',()=>{
+ const files=walk('').filter(p=>/\.(js|jsx)$/.test(p)&&layerOf(p)&&layerOf(p)!=='shim');
+ const BANNED={
+  core:["from 'react'","from 'three'",'document.','window.','localStorage','AudioContext','requestAnimationFrame'],
+  'audio-model':["from 'react'","from 'three'",'document.','window.','localStorage','AudioContext'],
+  'audio-offline':["from 'react'","from 'three'",'document.','window.','localStorage','AudioContext'],
+  'audio-prefs':['document.','AudioContext'],
+  render:["from 'react'","from 'react-dom'",'AudioContext'],
+  ui:["from 'three'",'AudioContext'],
+  features:["from 'three'","audio/player",'AudioContext'],
+ };
+ for(const file of files){const layer=layerOf(file);for(const token of BANNED[layer]||[]){if(token==='audio/player'||token.includes('AudioContext')){assert.ok(!readSrc(file).includes(token),`${file} (${layer}) must not reference ${token}`);continue;}assert.ok(!readSrc(file).includes(token),`${file} (${layer}) contains ${token}`);}}
+ // every core module listed is present and no extra core file slipped in
+ const actualCore=walk('core').filter(p=>!p.endsWith('.css')).map(p=>p.replace(/^core\//,''));
+ assert.deepEqual(actualCore.sort(),[...coreModules].sort());
+});
+
+test('v3.20 file size limits: every src file stays within the 300-line JS/400-line CSS caps and byte caps; module report has 0 violations',()=>{
+ const report=buildReport(srcRoot);
+ assert.deepEqual(report.enforcedViolations.map(v=>({p:v.path,why:v.status==='FAIL'?'size':v.orphan?'orphan':'shim'})),[],'module report violations');
+ assert.ok(report.enforcedCount>=150,'all src files are enforced ('+report.enforcedCount+')');
+ for(const row of report.rows){
+  const lim=limitsFor(row.path,readSrc(row.path));
+  assert.ok(row.lines<=lim.fail,`${row.path} has ${row.lines} lines`);
+  assert.ok(row.bytes<=lim.byteFail,`${row.path} is ${row.bytes} bytes`);
+  if(row.path.endsWith('.css')&&row.path!=='styles/base.css')assert.ok(row.bytes<=32*1024,'css bytes '+row.path);
  }
- for(const p of css){
-  const text=readSrc(p),lines=text.split('\n').length-(text.endsWith('\n')?1:0);
-  assert.ok(lines<=400,`${p} has ${lines} lines`);
-  if(p!=='styles/base.css')assert.ok(Buffer.byteLength(text)<=32*1024,`${p} is too large`); // base.css = style.css moved unchanged (legacy bytes)
-  else assert.ok(Buffer.byteLength(text)<=40*1024,'base.css exceeds 40KB');
- }
- // styles entry imports every split file in the original workbench.css order (cascade parity — see v3.12 test in tests/v3120-modules.test.js)
+ // the styles entry imports every split file in the original workbench.css order (cascade parity)
  const index=readSrc('styles/index.css');
  const order=['./base.css','./layout.css','./picker.css','./controls.css','./panels.css','./cockpit.css','./clusters.css','./clusters-styles.css','./responsive.css'].map(x=>index.indexOf(x));
  assert.ok(order.every((v,i)=>v>=0&&(i===0||v>order[i-1])),'styles/index.css keeps the original cascade order');
 });
 
-test('v3.12 storage: only platform/storage.js touches localStorage directly; new prefs survive missing/throwing storage',()=>{
- const legacyMention=walk('').filter(p=>readSrc(p).includes('localStorage'));
- // Legacy files keep their direct access until their stage (3) — new modules must all go through platform/storage.js.
- for(const p of legacyMention){
-  const isNew=layerOf(p)&&p!=='platform/storage.js';
-  assert.ok(!isNew,`${p} touches localStorage directly (use platform/storage.js)`);
+test('v3.20 no dead code or orphans: deprecated panels are gone, every non-entry file is imported, compat shims are thin re-exports',()=>{
+ for(const dead of ['DesktopPanels.jsx','MobileConsole.jsx','Navigation.jsx','cockpit.css'])assert.ok(!existsSync(resolve(srcRoot,dead)),dead+' should be deleted');
+ const report=buildReport(srcRoot);
+ const orphans=report.rows.filter(r=>r.orphan).map(r=>r.path);
+ assert.deepEqual(orphans,[],'orphan src files: '+orphans.join(', '));
+ const rootFiles=readdirSync(srcRoot).filter(n=>/\.(js|jsx)$/.test(n));
+ assert.deepEqual(rootFiles.filter(n=>n!=='main.jsx').sort(),[...SHIMS].sort(),'root src files are exactly main.jsx plus documented compat shims');
+ for(const shim of SHIMS){
+  const text=readSrc(shim),lines=text.split('\n').filter(Boolean);
+  assert.ok(lines.length<12,shim+' is a thin shim ('+lines.length+' lines)');
+  assert.ok(text.includes('export')&&!text.includes('function ')&&!text.includes('=>'),shim+' only re-exports');
  }
- const allowedLegacy=['platform/storage.js','useEngineLab.js','Workbench.jsx','BenchPanel.jsx','Showroom.jsx','UiContext.jsx'];
- for(const p of legacyMention)assert.ok(allowedLegacy.includes(p),'unexpected direct storage user '+p);
+});
+
+test('v3.20 storage: only platform/storage.js touches localStorage directly; prefs survive missing/throwing storage',()=>{
+ const legacyMention=walk('').filter(p=>/\.(js|jsx)$/.test(p)&&readSrc(p).includes('localStorage'));
+ assert.deepEqual(legacyMention,['platform/storage.js'],'only platform/storage.js may mention localStorage');
  const bad={getItem(){throw new Error('denied');},setItem(){throw new Error('denied');}};
  assert.deepEqual(uiPrefs.readUiPrefs(bad,'ko-KR'),{mode:'simple',lang:'ko',tipsDismissed:false});
  assert.doesNotThrow(()=>uiPrefs.writeUiPref(bad,'mode','pro'));
@@ -141,7 +170,7 @@ test('v3.12 storage: only platform/storage.js touches localStorage directly; new
  assert.deepEqual(uiPrefs.readUiPrefs(null,'en'),{mode:'simple',lang:'en',tipsDismissed:false});
 });
 
-test('v3.12 i18n: en.js and ko.js have identical key sets and translate falls back to English',()=>{
+test('v3.20 i18n: en.js and ko.js have identical key sets (684 keys) and translate falls back to English',()=>{
  const enKeys=Object.keys(EN),koKeys=Object.keys(KO);
  assert.equal(enKeys.length,684);assert.equal(koKeys.length,684);
  assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
@@ -160,8 +189,7 @@ test('v3.12 barrels and shims: audio/model/index.js exposes the 35 public names 
  assert.deepEqual(shimKeys,union);
  assert.equal(Object.keys(clusterShim).length,25);
  assert.ok(clusterShim.arcPath===clusterMath.arcPath&&clusterShim.CLUSTER_STYLES===clusterRegistry.CLUSTER_STYLES&&clusterShim.readClusterStyle===uiPrefs.readClusterStyle);
- // the shims stay thin (re-export only — no logic copied back)
- for(const [p,marker] of [['uiPrefs.js',"from './ui/prefs.js'"],['audioModel.js',"from './audio/model/index.js'"],['clusterStyles.js',"from './features/cluster/clusterMath.js'"],['runtime.js',"from './platform/clock.js'"],['InstallControl.jsx',"from './app/dialogs/InstallDialog.jsx'"]])assert.ok(readSrc(p).includes(marker)&&readSrc(p).split('\n').filter(Boolean).length<12,p+' is a thin shim');
+ for(const [p,marker] of [['uiPrefs.js',"from './ui/prefs.js'"],['audioModel.js',"from './audio/model/index.js'"],['clusterStyles.js',"from './features/cluster/clusterMath.js'"],['runtime.js',"from './platform/clock.js'"],['InstallControl.jsx',"from './app/dialogs/InstallDialog.jsx'"],['audio.js',"from './audio/player/index.js'"],['scene.js',"from './render/EngineScene.js'"],['combustionFx.js',"from './render/fx/index.js'"],['mechanicalDetail.js',"from './render/mechanics/mechanicalDetail.js'"],['InstrumentCluster.jsx',"from './features/cluster/InstrumentCluster.jsx'"],['EngineControls.jsx',"from './features/engine/EngineControls.jsx'"],['DriveControls.jsx',"from './features/drive/DriveControls.jsx'"],['Workbench.jsx',"from './app/Workbench.jsx'"],['useEngineLab.js',"from './app/controller/useEngineLab.js'"]])assert.ok(readSrc(p).includes(marker)&&readSrc(p).split('\n').filter(Boolean).length<12,p+' is a thin shim');
 });
 
 test('v3.12 core modules are pure: no React/DOM/THREE/WebAudio/storage tokens in src/core',()=>{
@@ -170,4 +198,40 @@ test('v3.12 core modules are pure: no React/DOM/THREE/WebAudio/storage tokens in
   for(const banned of ["from 'react'","from 'three'",'document.','window.','localStorage','AudioContext','requestAnimationFrame'])
    assert.ok(!source.includes(banned),`core/${name} contains ${banned}`);
  }
+});
+
+// ---------- v3.20.0: split module contracts ----------
+test('v3.20 audio player split: EngineAudio lives in audio/player, graph layers keep every voice layer and the public API',async()=>{
+ const player=await import('../src/audio/player/index.js');
+ assert.equal(typeof player.EngineAudio,'function');
+ const mods=walk('audio/player').filter(p=>p.endsWith('.js'));
+ assert.ok(mods.length>=10,'player modules '+mods.length);
+ for(const m of ['audio/player/EngineAudio.js','audio/player/graph/masterChain.js','audio/player/graph/exhaustSources.js','audio/player/graph/exhaustBus.js','audio/player/graph/noiseLayers.js','audio/player/graph/motorLayer.js','audio/player/voices.js','audio/player/roomImpulse.js','audio/player/util.js','audio/player/index.js'])assert.ok(mods.includes(m),'missing '+m);
+ const proto=player.EngineAudio.prototype;
+ for(const m of ['start','stop','setEngine','update','setVolume','dispose','buildGraph','buildMasterChain','buildExhaustSources','buildExhaustBus','buildNoiseLayers','buildMotorLayer','schedulePop','scheduleBurble','scheduleMisfire','emitBurst','makeRoomImpulse','resumeIfNeeded'])assert.ok(m==='stop'||typeof proto[m]==='function',m+' missing on EngineAudio');
+ const all=mods.map(p=>readSrc(p)).join('\n');
+ for(const token of ['wingOsc','wingGain','sheenOsc','sheenGain','brapOsc','brapGain','motorLayer','rotaryWingHz','v12SheenHz','rotaryBrapHz','presenceFilter','punchFilter','growlFilter','subHP','makeRoomImpulse','scheduleMisfire','emitBurst'])assert.ok(all.includes(token),'audio player bundle missing '+token);
+ for(const m of mods){const t=readSrc(m);assert.ok(t.split('\n').length<=300,m+' too long');}
+});
+
+test('v3.20 render split: FX, EngineScene, mechanical detail and assemblies live under render/ with stable public API',async()=>{
+ for(const p of ['render/EngineScene.js','render/fx/combustionFx.js','render/fx/effects.js','render/fx/textures.js','render/fx/particleSystem.js','render/fx/manifold.js','render/fx/popVoices.js','render/fx/index.js','render/mechanics/mechanicalDetail.js','render/mechanics/valvetrain.js','render/mechanics/hardware.js','render/mechanics/sceneKit.js','render/mechanics/sceneParts.js','render/model/fxModel.js','render/model/mechanicalModel.js','render/model/quality.js','render/assemblies/hybridScene.js','render/assemblies/systemsScene.js','render/assemblies/turboScene.js','render/assemblies/rotaryScene.js'])assert.ok(existsSync(resolve(srcRoot,p)),'missing '+p);
+ const fx=await import('../src/render/fx/index.js');
+ assert.equal(typeof fx.buildCombustionFx,'function');assert.equal(typeof fx.updateCombustionFx,'function');assert.equal(typeof fx.disposeCombustionFx,'function');
+ const mech=await import('../src/render/mechanics/mechanicalDetail.js');assert.equal(typeof mech.buildMechanicalDetail,'function');assert.equal(typeof mech.updateMechanicalDetail,'function');
+ const scene=readSrc('render/EngineScene.js');
+ for(const token of ['disposeCombustionFx(this.fx)','buildPistonAssembly(this,engine,cs,span,getSpec)','buildRotaryStage(this.root,engine)','buildEv(this.root','this.renderMechanics=null'])assert.ok(scene.includes(token),'EngineScene missing '+token);
+ assert.ok(readSrc('render/fx/combustionFx.js').includes('disposeCombustionFx')&&readSrc('render/fx/textures.js').includes('disposeTextures'),'FX exposes GPU disposal');
+});
+
+test('v3.20 UI/controller split: cluster styles, engine/drive controls, Workbench sections and controller hooks are individual modules',()=>{
+ const cluster=walk('features/cluster').filter(p=>p.endsWith('.jsx'));
+ for(const s of ['ClassicCluster','DigitalBarCluster','F1ShiftCluster','SportGTCluster','JdmAmberCluster','CyberNeonCluster','MinimalCluster','TrackCluster'])assert.ok(cluster.includes('features/cluster/styles/'+s+'.jsx'),'cluster style '+s);
+ for(const p of ['features/cluster/InstrumentCluster.jsx','features/cluster/telemetry.js','features/cluster/parts/meters.jsx','ui/hooks/usePhoneLayout.js'])assert.ok(existsSync(resolve(srcRoot,p)),'missing '+p);
+ assert.ok(readSrc('features/cluster/InstrumentCluster.jsx').split('\n').length<=80,'cluster switcher stays small');
+ for(const p of ['features/engine/EngineControls.jsx','features/engine/Accelerator.jsx','features/engine/HybridPanel.jsx','features/engine/SpecPanel.jsx','features/engine/FuelPanel.jsx','features/engine/TurboControls.jsx','features/engine/CustomBuilder.jsx','features/shared/Icon.jsx','features/drive/DriveControls.jsx','features/drive/GearSelector.jsx','features/drive/Pedals.jsx','features/drive/DrivePanel.jsx','app/Workbench.jsx','app/constants.js','app/shell/EngineChip.jsx','app/shell/MobileGear.jsx','app/shell/ModeButtons.jsx','app/shell/SoundToggle.jsx','app/workspaces/DriveWorkspace.jsx','app/workspaces/EngineeringWorkspace.jsx','app/workspaces/TestingWorkspace.jsx','app/workspaces/SystemsWorkspace.jsx','app/workspaces/RevControl.jsx','app/dialogs/PreferencesDialog.jsx','app/controller/useEngineLab.js','app/controller/useLabPrefs.js','app/controller/usePedalRamp.js','app/controller/useLabRuntime.js','app/controller/sceneUpdate.js'])assert.ok(existsSync(resolve(srcRoot,p)),'missing '+p);
+ const lab=readSrc('app/controller/useEngineLab.js');
+ for(const token of ['useLabPrefs(','usePedalRamp(','useLabRuntime(','applySceneUpdate','return {heatMap','crankDegrees'])assert.ok(lab.includes(token),'useEngineLab missing '+token);
+ assert.ok(lab.split('\n').length<=170,'useEngineLab is a thin orchestrator ('+lab.split('\n').length+' lines)');
+ for(const p of ['features/stage/EngineStage.jsx','features/dyno/BenchPanel.jsx','features/garage/Showroom.jsx','features/lab/TuningWorkshop.jsx','features/shared/UiWidgets.jsx','app/dialogs/LabDialog.jsx','ui/UiContext.jsx'])assert.ok(existsSync(resolve(srcRoot,p)),'missing '+p);
 });

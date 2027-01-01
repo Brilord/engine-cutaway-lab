@@ -15,9 +15,10 @@ import {EN} from '../src/ui/i18n/en.js';
 import {KO} from '../src/ui/i18n/ko.js';
 import {translate} from '../src/ui/i18n/index.js';
 import {journalPositions,crankLayout,pistonDetailSpec,valvetrainDetailSpec,intakeDetailSpec,exhaustDetailSpec,turboDetailSpec,blockRibXs,accessorySpec,exhaustHeatTint,beltScrollPerRadian,DRIVE_RATIOS,COUNTERWEIGHT} from '../src/render/mechanics/model.js';
+import {readSrc,readRoot} from './source-reader.js';
 
-const src=p=>readFileSync(new URL('../src/'+p,import.meta.url),'utf8');
-const root=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const src=p=>readSrc(p);
+const root=p=>readRoot(p);
 const E=id=>ENGINES.find(e=>e.id===id);
 
 // ===================== bug fixes =====================
@@ -101,7 +102,7 @@ test('v3.13 clustered main-bearing journals fix V/W/boxer bearing caps',()=>{
  assert.equal(v6.length,4,'V6 → 4 main journals (was 7)');assert.equal(boxer4.length,3,'boxer four → 3 mains (was 5)');assert.equal(boxer6.length,4,'boxer six → 4 mains (was 7)');
  // every consecutive journal is at least half a bore apart → no overlapping cap pairs
  for(const list of [v8,w16,v6,boxer4,boxer6])for(let i=1;i<list.length;i++)assert.ok(list[i]-list[i-1]>=.9,'journals apart '+list.join(','));
- assert.ok(src('mechanicalDetail.js').includes("import {journalPositions} from './render/mechanics/model.js'")&&src('mechanicalDetail.js').includes('for(const x of journalPositions(parts.map(p=>p.c.x)))'));
+ assert.ok(src('mechanicalDetail.js').includes("import {journalPositions} from './model.js'")&&src('mechanicalDetail.js').includes('for(const x of journalPositions(parts.map(p=>p.c.x)))'));
 });
 
 test('v3.13 crankLayout derives throw pins and counterweight mass from the firing order',()=>{
@@ -157,7 +158,7 @@ test('v3.13 mechanical detail specs cover pistons, valvetrain, intake, exhaust, 
 
 test('v3.13 scene/turboScene wire the new render module, dispose GPU resources, and cap embers',()=>{
  const scene=src('scene.js'),turbo=src('turboScene.js'),build=src('render/mechanics/build.js'),upd=src('render/mechanics/update.js'),fx=src('combustionFx.js');
- for(const t of ["import {buildRenderMechanics,buildExhaustHardware,updateRenderMechanics} from './render/mechanics/index.js'","this.renderMechanics=buildRenderMechanics(this.root","buildExhaustHardware(this.renderMechanics,this.fx,engine)","updateRenderMechanics(this.renderMechanics","this.renderMechanics=null"])assert.ok(scene.includes(t),'scene.js missing '+t);
+ for(const t of ["import {buildRenderMechanics,buildExhaustHardware,updateRenderMechanics} from './mechanics/index.js'","this.renderMechanics=buildRenderMechanics(this.root","buildExhaustHardware(this.renderMechanics,this.fx,engine)","updateRenderMechanics(this.renderMechanics","this.renderMechanics=null"])assert.ok(scene.includes(t),'scene.js missing '+t);
  // disposal: textures + environment map + RoomEnvironment scene are released; a context restore rebuilds the PMREM env map
  assert.ok(scene.includes("tex.forEach(t=>t.dispose())")&&scene.includes("this.envMap?.dispose?.()")&&scene.includes("room.dispose?.()"),'GPU resources disposed');
  assert.ok(scene.includes('this.buildEnvironment();this.applyQuality(this.quality);this.rebuildFx()')&&scene.includes('rebuildFx(){'),'restored handler rebuilds the environment map and the FX point-sprite layer');
@@ -166,7 +167,7 @@ test('v3.13 scene/turboScene wire the new render module, dispose GPU resources, 
  assert.ok(!scene.includes('this.rotary=buildRotary(this.root);this.rotary.forEach')||scene.includes('this.fly=null;this.rotary='),'rotary switch clears the stale flywheel reference');
  for(const t of ['counterweightGeometry','oilRailGeo','COUNTERWEIGHT.radius','M.forged','InstancedMesh','buildExhaustHardware','throttleFlange','waterPump','oilCooler','gasketGeo','coilGeo'])assert.ok(build.includes(t),'build.js missing '+t);
  for(const t of ['beltScrollPerRadian','exhaustHeatTint','md.exhaust.mat.emissive','sprayMat.opacity'])assert.ok(upd.includes(t),'update.js missing '+t);
- for(const t of ["import {turboDetailSpec} from './render/mechanics/model.js'",'spec?.intercooler','spec?.wastegate','spec?.downpipeFlange','flangeGeo','fins.setMatrixAt'])assert.ok(turbo.includes(t),'turboScene missing '+t);
+ for(const t of ["import {turboDetailSpec} from '../mechanics/model.js'",'spec?.intercooler','spec?.wastegate','spec?.downpipeFlange','flangeGeo','fins.setMatrixAt'])assert.ok(turbo.includes(t),'turboScene missing '+t);
  assert.ok(!fx.includes('emberAlive'),'undefined emberAlive counter removed');
  assert.ok(fx.includes('let emberLive=0')&&fx.includes('if(emberLive>=budget.embers)break')&&fx.includes('emberLive++'),'ember budget cap enforced with a counted live total');
 });
@@ -198,8 +199,8 @@ test('v3.13 overheat steam plume is bold enough to read over the hot head (and o
 });
 
 test('v3.13 version metadata and docs are bumped',()=>{
- const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.19.0');
- assert.ok(EN['app.subtitle'].includes('V3.19')&&KO['app.subtitle'].includes('V3.19'));
+ const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.20.0');
+ assert.ok(EN['app.subtitle'].includes('V3.20')&&KO['app.subtitle'].includes('V3.20'));
  assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  assert.ok(root('ARCHITECTURE.md').includes('render/mechanics'));
  assert.ok(existsSync(new URL('../src/render/mechanics/model.js',import.meta.url)));

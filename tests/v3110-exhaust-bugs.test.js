@@ -7,8 +7,9 @@ import {findVehicle,vehicleEngine} from '../src/core/data/vehicleProfiles.js';
 import {audioParams,exhaustCharacter,exhaustSpace,EXHAUST_ROOMS,EXHAUST_SPACE_DEFAULTS,richExhaustHarmonics,richExhaustSamples,shiftCutEvent,cycleFrequency,MAX_HARMONICS,softClip} from '../src/audioModel.js';
 import {readExhaustSpace,writeExhaustSpace,readExhaustTuning,writeExhaustTuning,EXHAUST_SPACE_STORAGE_KEY,EXHAUST_STORAGE_KEY,STRINGS,translate} from '../src/uiPrefs.js';
 import {sweepExhaustScenario,renderExhaustOffline,buildBankTables,signalStats,windowRms,bandShares} from '../src/audioOffline.js';
+import {readSrc,readRoot} from './source-reader.js';
 const E=id=>ENGINES.find(e=>e.id===id);
-const src=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const src=p=>readSrc(p);
 const STOCK=['elantra-n','m340i','mustang-gt','gt3-992','chiron','g70-33t','prius-le'];
 const memoryStorage=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),data:m};};
 
@@ -225,13 +226,13 @@ test('v3.11 bug fixes are wired: lift-off volume floor, fuel-cut input, audio re
  assert.ok(wb.includes("t('tuning.movedNote')")&&!wb.includes('className="exhaustTuning"'),'settings dialog points to the Tuning Workshop instead of duplicating exhaust controls');
  // Translations complete in both languages.
  for(const lang of ['en','ko'])for(const k of ['sound.room','sound.room.off','sound.room.street','sound.room.tunnel','sound.room.dyno','sound.boost','sound.characterNote',...STOCK.map(id=>'sound.character.'+id)])assert.ok(STRINGS[lang][k]&&STRINGS[lang][k].length>1,lang+' '+k);
- assert.ok(translate('en','app.subtitle').includes('V3.19')&&translate('ko','app.subtitle').includes('V3.19'));
+ assert.ok(translate('en','app.subtitle').includes('V3.20')&&translate('ko','app.subtitle').includes('V3.20'));
 });
 
 test('v3.11 version metadata is bumped to 3.11.0 with matching subtitle',()=>{
  const pkg=JSON.parse(src('package.json'));
- assert.equal(pkg.version,'3.19.0');
+ assert.equal(pkg.version,'3.20.0');
  const lock=JSON.parse(src('package-lock.json'));
- assert.equal(lock.version,'3.19.0');assert.equal(lock.packages[''].version,'3.19.0');
- const en=src('src/ui/i18n/en.js'),ko=src('src/ui/i18n/ko.js');assert.ok(en.includes('V3.19')&&ko.includes('V3.19'));
+ assert.equal(lock.version,'3.20.0');assert.equal(lock.packages[''].version,'3.20.0');
+ const en=src('src/ui/i18n/en.js'),ko=src('src/ui/i18n/ko.js');assert.ok(en.includes('V3.20')&&ko.includes('V3.20'));
 });

@@ -14,9 +14,10 @@ import {vehicleSpec} from '../src/core/drivetrain/vehicle.js';
 import {gearCount,gearRatio,speedAtRPM} from '../src/core/drivetrain/transmission.js';
 import {audioParams,audioActive,exhaustCharacter,bankPattern,harmonicSpectrum} from '../src/audioModel.js';
 import * as rotary from '../src/rotaryScene.js';
+import {readSrc,readRoot} from './source-reader.js';
 
-const src=p=>readFileSync(new URL('../src/'+p,import.meta.url),'utf8');
-const root=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const src=p=>readSrc(p);
+const root=p=>readRoot(p);
 const E=id=>ENGINES.find(e=>e.id===id);
 const RX7=findVehicle('rx7-fd'),F812=findVehicle('ferrari-812');
 const RX7_ENGINE=vehicleEngine(RX7),F812_ENGINE=vehicleEngine(F812);
@@ -138,7 +139,7 @@ test('v3.19 rotary 3D: each rotor shows intake · compression · power · exhaus
 });
 test('v3.19 rotary 3D wiring: scene builds the dedicated stage (no old placeholder) and inspection targets rotors/chambers',()=>{
  const scene=src('scene.js'),sys=src('systemsScene.js'),rot=src('rotaryScene.js');
- assert.ok(scene.includes("import {buildRotaryStage,updateRotaryStage} from './rotaryScene.js'"));
+ assert.ok(scene.includes("import {buildRotaryStage,updateRotaryStage} from './assemblies/rotaryScene.js'"));
  for(const t of ['buildRotaryStage(this.root,engine)','updateRotaryStage(this.rotary,this.angle,s)','this.rotary?.rotors?.[number-1]',"part:'chamber'","part:'rotor'"])assert.ok(scene.includes(t),'scene.js '+t);
  assert.ok(!sys.includes('buildRotary')&&!sys.includes('updateRotary'),'placeholder rotary builders removed');
  assert.ok(!scene.includes('buildRotary('),'scene no longer calls the placeholder');
@@ -180,12 +181,12 @@ function rotaryHalf(f){return Math.max(4,Math.min(40,f*.5));}
 test('v3.19 i18n/UI: new sound characters translated in EN and KO; showroom details; 684 keys; version 3.19.0',()=>{
  const en=root('src/ui/i18n/en.js'),ko=root('src/ui/i18n/ko.js');
  for(const k of ['sound.character.v12','sound.character.ferrari-812','sound.character.rx7-fd'])assert.ok(en.includes(k)&&ko.includes(k),'i18n key '+k);
- assert.ok(en.includes("'V3.19")&&ko.includes("'V3.19"));
+ assert.ok(en.includes("'V3.20")&&ko.includes("'V3.20"));
  const show=src('Showroom.jsx');assert.ok(show.includes("'rx7-fd':")&&show.includes("'ferrari-812':"),'showroom detail rows');
  const stage=src('EngineStage.jsx');assert.ok(stage.includes("engine.rotary?'rotors':'cyl'"),'rotary header says rotors');
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'3.19.0');assert.equal(lock.version,'3.19.0');assert.equal(lock.packages[''].version,'3.19.0');
- assert.ok(root('CHANGELOG.md').includes('## v3.19.0'));assert.ok(root('README.md').includes('## V3.19'));assert.ok(root('ARCHITECTURE.md').includes('v3.19.0'));
+ assert.equal(pkg.version,'3.20.0');assert.equal(lock.version,'3.20.0');assert.equal(lock.packages[''].version,'3.20.0');
+ assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V3.20'));assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
  assert.ok(root('ARCHITECTURE.md').includes('rotaryScene.js'));
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.19')"));
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.20')"));
 });

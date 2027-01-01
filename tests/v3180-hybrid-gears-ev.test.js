@@ -15,9 +15,10 @@ import {runTopSpeedBenchmark,runVehicleBenchmark,runCruiseBenchmark,runBrakeBenc
 import {runDrag} from '../src/core/analysis/drag.js';
 import {audioParams,audioActive,audioTelemetryInput} from '../src/audioModel.js';
 import {EV_SOC,evMotorCurve} from '../src/core/drivetrain/ev.js';
+import {readSrc,readRoot} from './source-reader.js';
 
-const src=p=>readFileSync(new URL('../src/'+p,import.meta.url),'utf8');
-const root=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const src=p=>readSrc(p);
+const root=p=>readRoot(p);
 const E=id=>ENGINES.find(e=>e.id===id);
 const PRIUS=findVehicle('prius-le'),PRIUS_ENGINE=vehicleEngine(PRIUS);
 const HYBRIDS=[...ENGINES.filter(e=>e.hybrid).map(e=>({id:e.id,engine:e,spec:getSpec(e),vehicleProfile:null})),{id:'prius-le',engine:PRIUS_ENGINE,spec:getSpec(PRIUS_ENGINE),vehicleProfile:PRIUS}];
@@ -271,11 +272,11 @@ test('v3.18 audio: electric motor / inverter whine is >12 dB quieter than v3.17 
 
 test('v3.18 metadata: version 3.19.0, changelog, README, architecture and catalog counts',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'3.19.0');assert.equal(lock.version,'3.19.0');assert.equal(lock.packages[''].version,'3.19.0');
- assert.ok(root('CHANGELOG.md').includes('## v3.19.0'));assert.ok(root('README.md').includes('## V3.19'));assert.ok(root('ARCHITECTURE.md').includes('v3.19.0'));
+ assert.equal(pkg.version,'3.20.0');assert.equal(lock.version,'3.20.0');assert.equal(lock.packages[''].version,'3.20.0');
+ assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V3.20'));assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
  assert.ok(root('ARCHITECTURE.md').includes('drivetrain/ev.js'));
  const engines=CATALOG.filter(x=>x.kind==='engines').length,vehicles=CATALOG.filter(x=>x.kind==='vehicles').length;
  assert.equal(engines,31);assert.equal(vehicles,11);assert.equal(CATALOG.length,42);
  const en=root('src/ui/i18n/en.js'),ko=root('src/ui/i18n/ko.js');
- assert.ok(en.includes('V3.19')&&ko.includes('V3.19'));
+ assert.ok(en.includes('V3.20')&&ko.includes('V3.20'));
 });

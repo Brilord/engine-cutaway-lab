@@ -22,10 +22,11 @@ import {popRatePerSecond, combustionFxState} from '../src/fxModel.js';
 import {audioParams, audioTelemetryInput} from '../src/audio/model/params.js';
 import {EN} from '../src/ui/i18n/en.js';
 import {KO} from '../src/ui/i18n/ko.js';
+import {readSrc,readRoot} from './source-reader.js';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const root = p => readFileSync(resolve(rootDir, p), 'utf8');
-const src = p => readFileSync(resolve(rootDir, 'src', p), 'utf8');
+const root=p=>readRoot(p);
+const src=p=>readSrc(p);
 const i4 = ENGINES.find(e => e.id === 'i4'), spec = getSpec(i4);
 const T = (over = {}, ex = { preset: 'stock', popIntensity: .35, balance: .5 }) => applyTuningToTune(defaultTune(), { preset: 'custom', boostPct: 0, cam: 'stock', timing: 0, ...over }, ex);
 const peak = (pts, key) => Math.max(...pts.map(p => p[key]));
@@ -286,7 +287,7 @@ test('v3.16 tuning prefs persist per engine through platform storage and survive
 test('v3.16 Tuning Workshop is wired into the Lab tab; main screen stays clean and exhaust controls are unified', () => {
   const lab = src('LabDialog.jsx'), tw = src('TuningWorkshop.jsx'), wb = src('Workbench.jsx'), hook = src('useEngineLab.js'), bench = src('BenchPanel.jsx');
   assert.ok(lab.includes("LAB_TABS=['cutaway','tuning','compare','drag','fault']"), 'five Lab tabs');
-  assert.ok(lab.includes("tab==='tuning'&&<TuningWorkshop lab={lab}/>") && lab.includes("from './TuningWorkshop.jsx'"));
+  assert.ok(lab.includes("tab==='tuning'&&<TuningWorkshop lab={lab}/>") && lab.includes("from '../../features/lab/TuningWorkshop.jsx'"));
   for (const token of ["data-testid=\"tuning-workshop\"", "TUNING_PRESET_IDS.map", "lab.applyTuningPreset(id)", 'data-testid="tuning-reset"', 'lab.setTuningField(\'boostPct\'', "lab.setTuningField('cam'", "lab.setTuningField('timing'", 'lab.setExhaustPreset(p)', 'lab.setPopIntensity', 'lab.setBalance', 'lab.setExhaustRoom', 'lab.setExhaustBoost', 'dynoSweep', 'estimateTuningHealth', 'tuning-delta-hp', 'tuning-knock', 'tuning-heat', 'tuning-rough-idle'])
     assert.ok(tw.includes(token), 'TuningWorkshop missing ' + token);
   assert.ok(tw.includes('boostApplicable') && tw.includes("lab.turboType!=='none'") && tw.includes('disabled={!boostApplicable}'), 'boost disabled on NA');
@@ -296,7 +297,7 @@ test('v3.16 Tuning Workshop is wired into the Lab tab; main screen stays clean a
   assert.ok(wb.includes("t('tuning.movedNote')"), 'settings dialog points to the Tuning tab');
   assert.ok(!bench.includes("t('bench.timing')") && !bench.includes("t('bench.valveTiming')") && bench.includes("t('tuning.movedNote')"), 'timing controls unified into Tuning Workshop');
   // hook wiring: per-engine persistence, effective tune merged into solver, presets update exhaust too
-  for (const token of ["from './ui/tuningPrefs.js'", 'readTuningStore', 'tuningForEngine', 'applyTuningToTune', 'effectiveTune', 'setTuningField', 'applyTuningPreset', 'tuningPreset', 'TUNING_PRESETS', 'matchTuningPreset', 'writeTuningStore', 'turboType!==\'none\'&&boostLimit>0'])
+  for (const token of ["from '../../ui/tuningPrefs.js'", 'readTuningStore', 'tuningForEngine', 'applyTuningToTune', 'effectiveTune', 'setTuningField', 'applyTuningPreset', 'tuningPreset', 'TUNING_PRESETS', 'matchTuningPreset', 'writeTuningStore', 'turboType!==\'none\'&&boostLimit>0'])
     assert.ok(hook.includes(token), 'useEngineLab missing ' + token);
   assert.ok(hook.includes('tune:effectiveTune') && hook.includes("camProfile(effectiveTune.camProfile)") && hook.includes("timing:c.tune?.timing||0"));
   // renderer & audio carry cam/timing into valve motion and sound
@@ -315,13 +316,13 @@ test('v3.16 i18n strings are complete in EN and KO and version/docs are bumped',
   for (const k of ['lab.tab.tuning', 'tuning.title', 'tuning.sub', 'tuning.reset', 'tuning.boost', 'tuning.boost.na', 'tuning.cam', 'tuning.cam.race', 'tuning.cam.desc.race', 'tuning.timing', 'tuning.timing.retard', 'tuning.timing.advance', 'tuning.exhaust.note', 'tuning.delta.title', 'tuning.delta.hp', 'tuning.delta.torque', 'tuning.delta.low', 'tuning.health.knock', 'tuning.health.heat', 'tuning.health.roughIdle', 'tuning.preset.stock', 'tuning.preset.drag', 'tuning.saveNote', 'tuning.movedNote']) {
     assert.ok(EN[k] && EN[k].length > 1, 'EN ' + k); assert.ok(KO[k] && KO[k].length > 1, 'KO ' + k); assert.notEqual(EN[k], KO[k], k + ' translated');
   }
-  assert.ok(EN['app.subtitle'].includes('V3.19') && KO['app.subtitle'].includes('V3.19'));
+  assert.ok(EN['app.subtitle'].includes('V3.20') && KO['app.subtitle'].includes('V3.20'));
   assert.ok(EN['app.subtitle'].includes('Maximum graphics') && KO['app.subtitle'].includes('최고 화질'));
   assert.ok(EN['lab.aria'].includes('tuning') && KO['lab.aria'].includes('튜닝'));
-  const pkg = JSON.parse(root('package.json')); assert.equal(pkg.version, '3.19.0');
-  const lock = JSON.parse(root('package-lock.json')); assert.equal(lock.version, '3.19.0'); assert.equal(lock.packages[''].version, '3.19.0');
-  assert.ok(root('CHANGELOG.md').includes('## v3.19.0')); assert.ok(root('README.md').includes('## V3.19')); assert.ok(root('ARCHITECTURE.md').includes('v3.16.0'));
-  assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.19')"));
+  const pkg = JSON.parse(root('package.json')); assert.equal(pkg.version, '3.20.0');
+  const lock = JSON.parse(root('package-lock.json')); assert.equal(lock.version, '3.20.0'); assert.equal(lock.packages[''].version, '3.20.0');
+  assert.ok(root('CHANGELOG.md').includes('## v3.20.0')); assert.ok(root('README.md').includes('## V3.20')); assert.ok(root('ARCHITECTURE.md').includes('v3.16.0'));
+  assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.20')"));
   assert.ok(root('ARCHITECTURE.md').includes('engine/engine/tuning.js') || root('ARCHITECTURE.md').includes('core/engine/tuning.js'));
 });
 

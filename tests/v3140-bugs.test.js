@@ -8,9 +8,10 @@ import {camAngle,valveEventCenter,camLobePhaseOffset} from '../src/mechanicalMod
 import {EngineAudio} from '../src/audio.js';
 import {EN} from '../src/ui/i18n/en.js';
 import {KO} from '../src/ui/i18n/ko.js';
+import {readSrc,readRoot} from './source-reader.js';
 
-const src=p=>readFileSync(new URL('../src/'+p,import.meta.url),'utf8');
-const root=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const src=p=>readSrc(p);
+const root=p=>readRoot(p);
 const E=id=>ENGINES.find(e=>e.id===id);
 
 // ===================== v3.14.0 bug fixes =====================
@@ -154,11 +155,11 @@ test('v3.14 smoke keeps the throttle held while tapping the boost badge and wait
 });
 
 test('v3.14 version metadata and docs are bumped',()=>{
- const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.19.0');
- const lock=JSON.parse(root('package-lock.json'));assert.equal(lock.version,'3.19.0');assert.equal(lock.packages[''].version,'3.19.0');
- assert.ok(EN['app.subtitle'].includes('V3.19')&&KO['app.subtitle'].includes('V3.19'));
+ const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.20.0');
+ const lock=JSON.parse(root('package-lock.json'));assert.equal(lock.version,'3.20.0');assert.equal(lock.packages[''].version,'3.20.0');
+ assert.ok(EN['app.subtitle'].includes('V3.20')&&KO['app.subtitle'].includes('V3.20'));
  assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  assert.ok(root('ARCHITECTURE.md').includes('v3.14.0'));
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.19')"));
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.20')"));
  assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());assert.equal(Object.keys(EN).length,684);
 });

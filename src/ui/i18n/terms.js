@@ -18,6 +18,7 @@ export const TERMS={
  thermal:{en:['Temperature','How hot the engine is. Overheating cuts power and can trigger protection.'],ko:['온도','엔진이 얼마나 뜨거운지. 과열되면 출력이 줄고 보호 기능이 걸려요.']},
  boostleak:{en:['Boost leak','Pressurised intake air escapes before the cylinders, so the turbo cannot reach its target boost.'],ko:['부스트 리크','과급된 흡기 공기가 실린더 전에 빠져나가 터보가 목표 부스트에 못 미치는 현상.']},
  limp:{en:['Limp mode','When the engine is too hot, the ECU cuts power to protect it.'],ko:['림프 모드','엔진이 너무 뜨거울 때 보호를 위해 ECU가 출력을 줄이는 상태.']},
+ battery:{en:['Battery charge','How much energy is left in the high-voltage battery. A low charge cuts motor power and regen stops at the top guard.'],ko:['배터리 충전량','고전압 배터리에 남은 에너지. 낮으면 모터 출력이 줄고, 회생 충전은 상한에서 멈춰요.']},
 };
 
 export function termInfo(lang,key){

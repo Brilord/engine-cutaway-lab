@@ -61,7 +61,7 @@ export function buildRotaryStage(root,engine){
    for(let j=1;j<NV-1;j++)idx.push(0,j,j+1);
    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setIndex(idx);
    const material=new THREE.MeshBasicMaterial({color:CHAMBER_COLORS.intake,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide});
-   const mesh=new THREE.Mesh(geo,material);mesh.position.set(x,0,0);mesh.renderOrder=2;group.add(mesh);
+   geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,CY,0),2.6);const mesh=new THREE.Mesh(geo,material);mesh.frustumCulled=false;mesh.position.set(x,0,0);mesh.renderOrder=2;group.add(mesh);
    chambers.push({geo,pos,material,mesh,rotor:i,k,phase:0});
   }
  }
@@ -81,13 +81,14 @@ export function updateRotaryStage(stage,angle,settings={}){
   stage.lobes[i].position.set(x,CY+E*sn,-E*cs);
   for(let k=0;k<3;k++){
    const ch=stage.chambers[i*3+k],tk=sp+k*TAU/3,o=ch.pos;
-   for(let j=0;j<NH;j++){const th=tk+j/(NH-1)*(TAU/3),[u,v]=epitrochoid(th);o[j*3]=0;o[j*3+1]=CY+v;o[j*3+2]=-u;}
+   // v4.0.0: inlined epitrochoid avoids 2 temporary arrays per sample (96/frame on a twin rotor).
+   for(let j=0;j<NH;j++){const th=tk+j/(NH-1)*(TAU/3),u=E*Math.cos(3*th)+R*Math.cos(th),v=E*Math.sin(3*th)+R*Math.sin(th);o[j*3]=0;o[j*3+1]=CY+v;o[j*3+2]=-u;}
    const a0=k*TAU/3,cx=R*Math.cos(a0+4*Math.PI/3),cy=R*Math.sin(a0+4*Math.PI/3);
    for(let j=0;j<NF;j++){
     const phi=a0+Math.PI/2-j/(NF-1)*(Math.PI/3),lu=cx+CHORD*Math.cos(phi),lv=cy+CHORD*Math.sin(phi);
     const u=E*cs+lu*sc-lv*ss,v=E*sn+lu*ss+lv*sc,q=(NH+j)*3;o[q]=0;o[q+1]=CY+v;o[q+2]=-u;
    }
-   ch.geo.attributes.position.needsUpdate=true;ch.geo.computeBoundingSphere();
+   ch.geo.attributes.position.needsUpdate=true;
    const p=chamberPhase(tk+Math.PI/3),stroke=chamberStroke(p);ch.phase=p;
    let op;
    if(stroke===0){ch.material.color.setHex(CHAMBER_COLORS.intake);op=.34+.16*(p/.25);}

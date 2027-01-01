@@ -16,9 +16,9 @@ test('v3.5 adds the Porsche 911 GT3 (PDK) and Genesis G70 3.3T AWD with cited pu
  assert.ok(gt&&g70);
  assert.equal(gt.engineId,'boxer6');assert.equal(g70.engineId,'v6');
  assert.equal(gt.peakKW,375);assert.equal(gt.peakNm,470);assert.equal(gt.dimensions.maxRPM,9000);assert.equal(gt.dimensions.compression,13.3);
- assert.equal(gt.benchmark.seconds,3.4);assert.equal(gt.topKmh,318);assert.equal(gt.transmission.ratios.length,7);assert.equal(gt.transmission.finalDrive,4.19);
+ assert.equal(gt.benchmark.seconds,3.4);assert.equal(gt.topKmh,318);assert.equal(gt.transmission.ratios.length,7);assert.equal(gt.transmission.finalDrive,4.54);
  assert.ok(Math.abs(g70.peakKW-365*HP_KW)<1e-9);assert.ok(Math.abs(g70.peakNm-376*.45359237*2.2046226218)<.01||Math.abs(g70.peakNm-376*1.355817948)<1e-6);
- assert.equal(g70.benchmark.seconds,4.5);assert.equal(g70.transmission.ratios.length,8);assert.equal(g70.transmission.finalDrive,3.54);
+ assert.equal(g70.benchmark.seconds,4.5);assert.equal(g70.transmission.ratios.length,8);assert.equal(g70.transmission.finalDrive,3.538);
  for(const p of [gt,g70]){assert.ok(p.sources.length>=2);assert.ok(p.sources.every(([,url])=>url.startsWith('https://')));assert.ok(p.calibration.brake.meters>30);assert.ok(p.calibration.brake.url.startsWith('https://'));assert.ok(p.calibration.cruise.mpg>0);}
 });
 

@@ -214,6 +214,14 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
 
+## V4.00 — Gear ratio audit, EV interface, mobile frame & memory optimization
+
+- **Gear ratios corrected**: Elantra N 8DCT expressed as effective ratios on the 3.800 axle (no more 0.767→0.878 inversion; overall ratios unchanged), 911 GT3 PDK axle 4.19→4.54 (321 km/h at redline vs 318 claimed), G70 3.3T exact A8TR1 ratios with 3.538 final drive; Chiron, RX-7, 812, M340i, Mustang and both Teslas re-verified against published data.
+- **Generic engine gearboxes** (`transmissionPresets.js`): progressive steps ≥ 1.19 with real overdrives (moto/twin/sport/performance/touring/diesel/truck/hybrid8) and per-engine design speeds so final drives stay realistic (2.6–4.7) with 100 km/h cruise at 22–67 % of redline.
+- **EV UI**: Power on/Power off, TAP POWER TO DRIVE, POWER OFF/EV DRIVE states, EV quick-start tip and Temperature·Battery·Brakes badges replace combustion-only wording on pure EVs (694 i18n keys, EN = KO).
+- **Optimization**: zero per-cylinder vector allocation in the EngineScene frame loop, rotary chamber geometry no longer allocates arrays or recomputes bounding spheres each frame, frozen FX budgets, `forceContextLoss()` on scene dispose.
+- **Tested**: Node tests (388 + new), `npm run modules` 0 violations, production build, Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 4.0.0 / subtitle V4.00.
+
 ## V3.20 — Modular stages 2–4 (audio player · render adapters · UI/controller slices · all-layer guards)
 
 - **Audio player** (`src/audio/player/*`): `EngineAudio` + graph mixins (`masterChain`, `exhaustSources`, `exhaustBus`, `noiseLayers`, `motorLayer`), `voices`, `roomImpulse`. Rotary wing/brap, V12 sheen, motor whine and every pop/burble voice are unchanged; offline renderer moved to `src/audio/offline/audioOffline.js`.

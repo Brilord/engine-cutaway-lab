@@ -155,11 +155,11 @@ test('v3.14 smoke keeps the throttle held while tapping the boost badge and wait
 });
 
 test('v3.14 version metadata and docs are bumped',()=>{
- const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.20.0');
- const lock=JSON.parse(root('package-lock.json'));assert.equal(lock.version,'3.20.0');assert.equal(lock.packages[''].version,'3.20.0');
- assert.ok(EN['app.subtitle'].includes('V3.20')&&KO['app.subtitle'].includes('V3.20'));
+ const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'4.0.0');
+ const lock=JSON.parse(root('package-lock.json'));assert.equal(lock.version,'4.0.0');assert.equal(lock.packages[''].version,'4.0.0');
+ assert.ok(EN['app.subtitle'].includes('V4.00')&&KO['app.subtitle'].includes('V4.00'));
  assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  assert.ok(root('ARCHITECTURE.md').includes('v3.14.0'));
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.20')"));
- assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());assert.equal(Object.keys(EN).length,684);
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.00')"));
+ assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());assert.equal(Object.keys(EN).length,694);
 });

@@ -5,6 +5,7 @@ const clamp01=n=>Math.max(0,Math.min(1,Number.isFinite(+n)?+n:0));
 // severity: ok | warn | danger | active | idle | na
 export function statusBadges(state){
  const {spec={},bench={},power={},turbo={},vehicle={},boostLimit=0}=state||{};
+ const ev=!!spec.evProfile;
  const thermal=bench.thermal||{},air=spec.coolingType==='air';
  const rawTemp=air?(thermal.blockTemp??bench.coolant):bench.coolant;
  const temp=Number.isFinite(rawTemp)?rawTemp:0;
@@ -29,11 +30,15 @@ export function statusBadges(state){
  const boostSev=power.combustion&&boost>.05?'active':'idle';
  const boostStatus=boost<=.05?'badge.boost.idle':boostPct>=.85?'badge.boost.high':boostPct>=.3?'badge.boost.spool':'badge.boost.low';
 
+ const tempBadge={id:'temp',term:'thermal',labelKey:'badge.temp',statusKey:tempStatus,sev:tempSev,value:Math.round(temp)+'°C',pct:clamp01(temp/(dangerT+15))};
+ const fadeBadge={id:'brakeFade',term:'fade',labelKey:'badge.brakeFade',statusKey:fadeStatus,sev:fadeSev,value:Math.round(fade*100)+'%',pct:fade};
+ // v4.0.0: pure EVs have no knock, fuel cut or boost — show temperature, battery charge and brakes instead.
+ if(ev){const soc=clamp01((Number(power.soc??65))/100);const low=soc<.25;return [tempBadge,{id:'battery',term:'battery',labelKey:'badge.battery',statusKey:low?'badge.battery.low':'badge.battery.ok',sev:low?'warn':'ok',value:Math.round(soc*100)+'%',pct:soc},fadeBadge];}
  return [
-  {id:'temp',term:'thermal',labelKey:'badge.temp',statusKey:tempStatus,sev:tempSev,value:Math.round(temp)+'°C',pct:clamp01(temp/(dangerT+15))},
+  tempBadge,
   {id:'knock',term:'knock',labelKey:'badge.knock',statusKey:knockStatus,sev:knockSev,value:knock==null?'—':Math.round(knock*100)+'%',pct:knock??0},
   {id:'fuelCut',term:'fuelcut',labelKey:'badge.fuelCut',statusKey:fuelStatus,sev:fuelSev,value:fuelCut?'':'',pct:fuelCut?1:0},
-  {id:'brakeFade',term:'fade',labelKey:'badge.brakeFade',statusKey:fadeStatus,sev:fadeSev,value:Math.round(fade*100)+'%',pct:fade},
+  fadeBadge,
   {id:'boost',term:'boost',labelKey:'badge.boost',statusKey:boostStatus,sev:boostSev,value:boost.toFixed(2)+' bar',pct:boostPct},
  ];
 }

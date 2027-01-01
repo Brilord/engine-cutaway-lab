@@ -22,7 +22,7 @@ test('power limit conserves work even from standstill',()=>{
  for(const speed of [0,.2,10,40]){const F=powerLimitedForce(50000,50000,speed,1500,.1);const k=integrateLongitudinal(speed,F,1500,.1);assert.ok(F*k.distance<=5000+1e-7);}
 });
 test('wheel torque is not multiplied by accelerator twice',()=>{
- const spec=getSpec(i4),s={...initialVehicle(),speed:8},base={spec,power:{rpm:3500,combustion:true},output:{kw:50,torque:150},selector:'D',ignition:true,brake:0};
+ const spec=getSpec(i4),s={...initialVehicle(),speed:12},base={spec,power:{rpm:3500,combustion:true},output:{kw:50,torque:150},selector:'D',ignition:true,brake:0};
  const tx={gear:2,shiftTime:0,shiftCooldown:0};
  const half=advanceVehicle(s,{...base,throttle:.5,transmission:tx},.01),full=advanceVehicle(s,{...base,throttle:1,transmission:tx},.01);
  approx(half.driveForce,full.driveForce);

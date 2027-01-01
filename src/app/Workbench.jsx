@@ -62,10 +62,10 @@ export function Workbench({lab}){
    </div></section></>}
   </div>
   <nav className="cockpitBar" aria-label="Engine controls">
-   <div className="desktopStatus"><span className={lab.power.combustion||lab.power.phase==='ev'?'statusDot running':'statusDot'}/><span>{lab.paused?t('cockpit.paused'):lab.engine.ev?t('phase.ev'):lab.power.combustion?t('cockpit.running'):t('cockpit.off')}</span><small>{t('cockpit.educational')}</small></div>
+   <div className="desktopStatus"><span className={lab.power.combustion||lab.power.phase==='ev'?'statusDot running':'statusDot'}/><span>{lab.paused?t('cockpit.paused'):lab.engine.ev?t(lab.power.phase==='ev'?'phase.ev':'ev.state.off'):lab.power.combustion?t('cockpit.running'):t('cockpit.off')}</span><small>{t('cockpit.educational')}</small></div>
    <div className="cockpitCore">
     <EngineChip lab={lab} onOpen={openPicker}/>
-    <button type="button" className={'taskIgnition '+(lab.ignition?'ignitionOn':'')} onClick={lab.toggleIgnition} aria-pressed={lab.ignition}><Icon name="power"/><span className="ignitionLong">{lab.ignition?t('cockpit.stopEngine'):t('cockpit.startEngine')}</span><span className="ignitionShort">{lab.ignition?t('cockpit.stop'):t('cockpit.start')}</span></button>
+    <button type="button" className={'taskIgnition '+(lab.ignition?'ignitionOn':'')} onClick={lab.toggleIgnition} aria-pressed={lab.ignition}><Icon name="power"/><span className="ignitionLong">{lab.engine.ev?t(lab.ignition?'ev.powerOff':'ev.powerOn'):lab.ignition?t('cockpit.stopEngine'):t('cockpit.startEngine')}</span><span className="ignitionShort">{lab.engine.ev?t(lab.ignition?'ev.powerOffShort':'ev.powerOnShort'):lab.ignition?t('cockpit.stop'):t('cockpit.start')}</span></button>
     <SoundToggle lab={lab}/>
     <button type="button" className={'quickToggle labButton'+(faultActive?' hasFault':'')} onClick={()=>openLab()} aria-label={t('lab.aria')} title={t('lab.button')} aria-haspopup="dialog"><Icon name="flask"/><span className="quickLabel">{t('lab.button')}</span>{faultActive&&<i className="labFaultDot" aria-hidden="true"/>}</button>
    </div>
@@ -73,7 +73,7 @@ export function Workbench({lab}){
     <div className="desktopGear"><GearSelector selector={lab.selector} vehicle={lab.vehicle} onChange={lab.changeSelector} benchOnly={benchOnly}/>{lab.selector==='M'&&!benchOnly&&<ShiftPaddles onShift={lab.shiftManual} disabled={lab.paused}/>}</div>
     <MobileGear lab={lab} open={gearOpen} setOpen={setGearOpen}/>
     <BrakePedal value={lab.brake} onChange={lab.changeBrake} onRelease={lab.releaseBrake} disabled={lab.paused}/>
-    <Accelerator compact value={lab.throttle} onChange={lab.changeThrottle} onPress={lab.pressAccelerator} onDrag={lab.dragAccelerator} onRelease={lab.releaseAccelerator} onCancel={lab.releaseThrottle} disabled={!lab.ignition||lab.paused}/>
+    <Accelerator compact ev={!!lab.engine.ev} value={lab.throttle} onChange={lab.changeThrottle} onPress={lab.pressAccelerator} onDrag={lab.dragAccelerator} onRelease={lab.releaseAccelerator} onCancel={lab.releaseThrottle} disabled={!lab.ignition||lab.paused}/>
    </div>
    <div className="cockpitRun"><button type="button" className="pauseButton" aria-pressed={lab.paused} onClick={lab.togglePause}><Icon name={lab.paused?'play':'pause'}/><span className="quickLabel">{lab.paused?t('cockpit.resume'):t('cockpit.pause')}</span></button></div>
    {!simple&&<div className="mobileModeButtons proModes"><ModeButtons active={page} onSelect={openMode} compact/><button type="button" className="pauseButton" aria-pressed={lab.paused} onClick={lab.togglePause}><Icon name={lab.paused?'play':'pause'}/><span>{lab.paused?t('cockpit.resume'):t('cockpit.pause')}</span></button></div>}

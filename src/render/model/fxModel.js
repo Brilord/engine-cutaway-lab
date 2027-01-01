@@ -23,11 +23,13 @@ const clamp01=n=>clamp(n,0,1);
 export function fxHash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 
 // Particle budgets by the existing Rendering quality setting (high / adaptive / eco).
-export function fxBudget(quality='adaptive'){
- if(quality==='high')return {smoke:240,embers:150,intake:120,bursts:20};
- if(quality==='eco')return {smoke:90,embers:60,intake:48,bursts:8};
- return {smoke:180,embers:110,intake:96,bursts:14};
-}
+const FX_BUDGETS=Object.freeze({
+ high:Object.freeze({smoke:240,embers:150,intake:120,bursts:20}),
+ eco:Object.freeze({smoke:90,embers:60,intake:48,bursts:8}),
+ adaptive:Object.freeze({smoke:180,embers:110,intake:96,bursts:14})
+});
+// v4.0.0: shared frozen budget objects instead of a fresh object every frame.
+export function fxBudget(quality='adaptive'){return FX_BUDGETS[quality]||FX_BUDGETS.adaptive;}
 export const FX_CAPACITY={smoke:260,embers:160,intake:126,bursts:24};
 
 // Flame colour temperatures per fuel and mixture (hex colours, sRGB).

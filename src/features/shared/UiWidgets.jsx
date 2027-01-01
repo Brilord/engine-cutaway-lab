@@ -39,10 +39,10 @@ export function StatusBadges({lab}){
 }
 
 // One-line quick start tips for first-time users. Dismissible and re-openable.
-export function QuickGuide(){
+export function QuickGuide({ev=false}){
  const {t,dismissTips}=useUi();
  return <section className="quickGuide" aria-label={t('tips.title')} role="region">
   <header><b>{t('tips.title')}</b><button type="button" aria-label={t('tips.hide')} onClick={dismissTips}>×</button></header>
-  <ul>{[1,2,3,4].map(i=><li key={i}>{t('tips.'+i)}</li>)}</ul>
+  <ul>{[1,2,3,4].map(i=><li key={i}>{i===2&&ev?t('tips.2.ev'):t('tips.'+i)}</li>)}</ul>
  </section>;
 }

@@ -87,12 +87,12 @@ test('v3.12 CSS split keeps the workbench.css rule content (1293-line range, 6 b
 
 test('v3.12 version metadata, docs and module report are in place',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'3.20.0');assert.equal(pkg.scripts.modules,'node scripts/module-report.mjs');
- assert.equal(lock.version,'3.20.0');assert.equal(lock.packages[''].version,'3.20.0');
- for(const lang of ['en','ko'])assert.ok(STRINGS[lang]['app.subtitle'].includes('V3.20'),lang+' subtitle carries V3.14');
+ assert.equal(pkg.version,'4.0.0');assert.equal(pkg.scripts.modules,'node scripts/module-report.mjs');
+ assert.equal(lock.version,'4.0.0');assert.equal(lock.packages[''].version,'4.0.0');
+ for(const lang of ['en','ko'])assert.ok(STRINGS[lang]['app.subtitle'].includes('V4.00'),lang+' subtitle carries V3.14');
  assert.ok(STRINGS.en['app.subtitle'].includes('Maximum graphics')&&STRINGS.ko['app.subtitle'].includes('최고 화질'),'subtitle wording kept');
  assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V3.20')"));
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.00')"));
  assert.ok(root('CHANGELOG.md').includes('## v3.12.0'));assert.ok(root('README.md').includes('## V3.12'));assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  const arch=root('ARCHITECTURE.md'),agents=root('AGENTS.md');
  assert.ok(arch.includes('## 1. 레이어')&&arch.includes('## 2. 모듈 맵')&&arch.includes('## 4. 변경 유형별 열어볼 파일')&&arch.includes('## 7. 마이그레이션 이력'));

@@ -4,6 +4,7 @@ import {FX_CAPACITY,fxHash,flamePhase,misfireFlame} from '../model/fxModel.js';
 import {clamp,lerp,linear} from './textures.js';
 import {hideSlot,writeSlot,cylWorld} from './particleSystem.js';
 import {haloColor,spawnPop} from './popVoices.js';
+const COOL_A=Object.freeze([.16,.62,1.0]),COOL_B=Object.freeze([.55,.9,1.0]);
 const TAU=Math.PI*2;
 
 // ----- per-cylinder flame + ignition arc (with short combustion afterglow) -----
@@ -101,8 +102,7 @@ export function updateIntake(fx,c){
  const {dt,state,P,stage,tmp,frame}=c;
  const intakeSys=fx.intake;
  const inLevel=state.intake.level,boostTint=state.boostRatio;
- const coolA=[.16,.62,1.0],coolB=[.55,.9,1.0];
- const inR=lerp(coolA[0],coolB[0],boostTint),inG=lerp(coolA[1],coolB[1],boostTint),inB=lerp(coolA[2],coolB[2],boostTint);
+ const inR=lerp(COOL_A[0],COOL_B[0],boostTint),inG=lerp(COOL_A[1],COOL_B[1],boostTint),inB=lerp(COOL_A[2],COOL_B[2],boostTint);
  const diesel=String(P.id)==='diesel'||String(state.palette.id)==='diesel';
  // fuel mist colour: pale warm for port injection, cool white-blue for direct injection
  const mistR=diesel?.78:.98,mistG=diesel?.88:.86,mistB=diesel?1:.7;

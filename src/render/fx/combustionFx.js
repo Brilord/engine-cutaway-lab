@@ -57,7 +57,7 @@ export function updateCombustionFx(fx,frame){
  fx.cycleIndex=Math.floor(fx.revCounter/2);
 
  const pal=state.palette;
- const P={core:linear(fx,pal.core),body:linear(fx,pal.body),outer:linear(fx,pal.outer),spark:linear(fx,pal.spark)};
+ const P=fx.palette||(fx.palette={});P.core=linear(fx,pal.core);P.body=linear(fx,pal.body);P.outer=linear(fx,pal.outer);P.spark=linear(fx,pal.spark);
  const stage=frame.states||[];
  const flash=state.flameIntensity;
  const ctx={rawDt,dt,time,state,P,stage,flash,budget,tmp:fx.tmp,frame};

@@ -167,9 +167,9 @@ test('v3.17 cluster: the style chip is labelled ("Cluster · Classic") and opens
 
 test('v3.17 docs/version: 3.19.0 metadata, EN/KO subtitle and changelog',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'3.20.0');assert.equal(lock.version,'3.20.0');assert.equal(lock.packages[''].version,'3.20.0');
- assert.ok(EN['app.subtitle'].includes('V3.20')&&EN['app.subtitle'].includes('Maximum graphics'));
- assert.ok(KO['app.subtitle'].includes('V3.20')&&KO['app.subtitle'].includes('최고 화질'));
- assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V3.20'));
+ assert.equal(pkg.version,'4.0.0');assert.equal(lock.version,'4.0.0');assert.equal(lock.packages[''].version,'4.0.0');
+ assert.ok(EN['app.subtitle'].includes('V4.00')&&EN['app.subtitle'].includes('Maximum graphics'));
+ assert.ok(KO['app.subtitle'].includes('V4.00')&&KO['app.subtitle'].includes('최고 화질'));
+ assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.00'));
  assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
 });

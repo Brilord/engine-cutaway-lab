@@ -1,4 +1,4 @@
-# Engine Cutaway Lab — Architecture (v3.20.0)
+# Engine Cutaway Lab — Architecture (v4.0.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
 v3.12.0(1단계, 동작 무변경)에서 기반을 잡고, v3.13.0 버그 감사·`render/mechanics`, v3.14.0 감사 3차, v3.15.0 점진 가속 페달·햅틱, v3.16.0 Tuning Workshop, v3.17.0 전 동력계 소리·모바일 아날로그 계기판, v3.18.0 하이브리드 다단 기어·순수 EV(`core/drivetrain/ev.js`)·모터 소음 감소, v3.19.0 로터리 Wankel 3D(`render/assemblies/rotaryScene.js`)·V12 812를 거쳐, **v3.20.0에서 모듈화 2~4단계를 완료**했다: 오디오 플레이어(`audio/player/*`), 렌더 어댑터(`render/fx/*`, `render/EngineScene.js`, `render/mechanics/*`, `render/model/*`, `render/assemblies/*`), UI·컨트롤러(`features/*`, `app/shell/*`, `app/workspaces/*`, `app/dialogs/*`, `app/controller/*`)를 분해하고 **모든 `src/` 파일에 레이어·크기·고아 가드**를 강제한다.
@@ -118,6 +118,7 @@ node scripts/exhaust-samples.mjs out/   # 오프라인 배기 WAV 통계 비교
 
 - **v3.12.0 (1단계)**: `uiPrefs.js` 7분할(`ui/i18n/*`, `ui/prefs.js`, `ui/status.js`, `audio/prefs.js`), `audioModel.js` → `audio/model/*`, `clusterStyles.js` → `features/cluster/{clusterMath,registry}.js`, 물리 28모듈 → `core/{math,engine,drivetrain,data,sim,analysis}`, CSS 분할, `platform/storage.js`·`clock.js`·`keyboard.js`·`viewport.js`·`install.js`.
 - **v3.13.0–v3.19.0**: `render/mechanics` 신설(v3.13.0), `ui/accelPedal.js`·`platform/haptics.js`(v3.15.0), `core/engine/tuning.js`·`ui/tuningPrefs.js`(v3.16.0), `core/drivetrain/ev.js`(v3.18.0), `render/assemblies/rotaryScene.js`(v3.19.0).
+- **v4.0.0**: 기어비 전수 감사(Elantra N 이중 감속을 3.800 기준 유효비로 정리, 992 GT3 PDK 종감속 4.54, G70 3.3T 3.538, 제네릭 프리셋 1.19 이상 간격·현실적 종감속), EV 전용 UI 문구·배지(`ev.powerOn/PowerOff`, `pedal.powerToDrive`, `ev.state.off`, `badge.battery`), 프레임 루프 Vector3/배열 재사용·로터리 boundingSphere 정적화·FX 예산 상수화·`forceContextLoss()` 정리.
 - **v3.20.0 (2~4단계)**:
   - `audio.js` → `audio/player/EngineAudio.js` + `graph/{masterChain,exhaustSources,exhaustBus,noiseLayers,motorLayer}.js` + `voices.js` + `roomImpulse.js` + `util.js` + `index.js`; `audioOffline.js` → `audio/offline/audioOffline.js`.
   - `combustionFx.js` → `render/fx/{combustionFx,effects,textures,particleSystem,manifold,popVoices,index}.js`; `scene.js` → `render/EngineScene.js` + `render/mechanics/{sceneKit,sceneParts}.js`; `mechanicalDetail.js` → `render/mechanics/{mechanicalDetail,valvetrain,hardware,partKit}.js`; `fxModel.js`·`mechanicalModel.js`·`graphicsModel.js` → `render/model/{fxModel,mechanicalModel,quality}.js`; `hybridScene.js`·`systemsScene.js`·`turboScene.js`·`rotaryScene.js` → `render/assemblies/*`.

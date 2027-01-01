@@ -23,9 +23,9 @@ function config(engine,vehicle,overrides={}){
  return {engine,ignition:true,selector:'D',targetRPM:spec.maxRPM,throttle:0,brake:vehicle?1:0,mode:'auto',load:0,turboType:ind.type,boostLimit:ind.boost,tune:vehicle?{...defaultTune(),payloadKg:75}:defaultTune(),...overrides};
 }
 
-// ===================== v3.18.0 Issue 1: every powertrain is audible =====================
-test('v3.17/3.18 audio: all 40 powertrains are audioActive and finite at idle, with a soft EV standby hum on every hybrid and EV',()=>{
- assert.equal(ALL.length,40);
+// ===================== v3.19.0 Issue 1: every powertrain is audible =====================
+test('v3.17/3.18 audio: all 42 powertrains are audioActive and finite at idle, with a soft EV standby hum on every hybrid and EV',()=>{
+ assert.equal(ALL.length,42);
  for(const {key,engine,vehicle} of ALL){
   const spec=getSpec(engine),c=config(engine,vehicle),s=run(initialSimulation(engine),c,260);
   const inp=audioTelemetryInput(s,c,spec),p=audioParams({...inp,engine,vehicleId:vehicle?.id||''});
@@ -34,7 +34,7 @@ test('v3.17/3.18 audio: all 40 powertrains are audioActive and finite at idle, w
   const hybrid=!!engine.hybrid||!!spec.vehicleProfile?.powerSplit||!!engine.ev;
   if(hybrid&&!p.combustion){
    // v3.17 root cause: hybrids in EV / auto-stop standby used to return audioActive false, 0 Hz and 0 gain.
-   // v3.18.0: the hum stays softly audible (>0.02) but was dialled down ~16 dB to max 0.10 (user: no huge motor noise).
+   // v3.19.0: the hum stays softly audible (>0.02) but was dialled down ~16 dB to max 0.10 (user: no huge motor noise).
    assert.ok(p.evHumGain>=.02&&p.evHumGain<=.10,key+' EV standby hum gain '+p.evHumGain);
    assert.ok(p.motorWhineGain>=.02&&p.motorWhineGain<=.10,key+' EV standby motorWhineGain '+p.motorWhineGain);
    assert.ok(p.motorWhineHz>=92,key+' EV standby hum frequency '+p.motorWhineHz);
@@ -47,13 +47,13 @@ test('v3.17/3.18 audio: all 40 powertrains are audioActive and finite at idle, w
  }
 });
 
-test('v3.17/3.18 audio: all 40 powertrains run with audible output at full throttle (ICE mid-band; EV soft motor hum)',()=>{
+test('v3.17/3.18 audio: all 42 powertrains run with audible output at full throttle (ICE mid-band; EV soft motor hum)',()=>{
  for(const {key,engine,vehicle} of ALL){
   const spec=getSpec(engine),c=config(engine,vehicle,{throttle:1,brake:0,load:1}),s=run(initialSimulation(engine),c,150);
   const p=audioParams({...audioTelemetryInput(s,c,spec),engine,vehicleId:vehicle?.id||''});
   assert.equal(audioActive({ignition:true,power:s.power,engine,vehicle:s.vehicle}),true,key+' WOT audioActive');
   if(engine.ev){
-   // v3.18.0 pure EV: no combustion layers at all; a quiet, smooth motor hum stays audible.
+   // v3.19.0 pure EV: no combustion layers at all; a quiet, smooth motor hum stays audible.
    assert.equal(p.running,false,key+' pure EV has no combustion');
    assert.equal(p.exhaustGain,0,key+' no exhaust audio');
    assert.ok(p.motorWhineGain>.02&&p.motorWhineGain<=.10,key+' EV WOT motor hum '+p.motorWhineGain);
@@ -133,7 +133,7 @@ test('v3.17 audio: engine switching resets audio state cleanly (timers, smoothed
  assert.notEqual(a.characterId,b.characterId);assert.ok(audioAudibility(ENGINES.find(e=>e.id==='v8c'),b).mid>.15);
 });
 
-// ===================== v3.18.0 Issue 2: analog cluster visible on mobile + clear picker =====================
+// ===================== v3.19.0 Issue 2: analog cluster visible on mobile + clear picker =====================
 test('v3.17 cluster: Simple-mode portrait phones show Classic Analog dials and never hide them',()=>{
  const css=src('styles/v317-mobile.css'),index=src('styles/index.css');
  assert.ok(index.trim().endsWith("@import './v317-mobile.css';"),'v3.17 overrides are imported last');
@@ -164,11 +164,11 @@ test('v3.17 cluster: the style chip is labelled ("Cluster · Classic") and opens
  assert.equal(writeClusterStyle(mem,'jdm-amber'),'jdm-amber');assert.equal(readClusterStyle(mem),'jdm-amber');
 });
 
-test('v3.17 docs/version: 3.18.0 metadata, EN/KO subtitle and changelog',()=>{
+test('v3.17 docs/version: 3.19.0 metadata, EN/KO subtitle and changelog',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'3.18.0');assert.equal(lock.version,'3.18.0');assert.equal(lock.packages[''].version,'3.18.0');
- assert.ok(EN['app.subtitle'].includes('V3.18')&&EN['app.subtitle'].includes('Maximum graphics'));
- assert.ok(KO['app.subtitle'].includes('V3.18')&&KO['app.subtitle'].includes('최고 화질'));
- assert.ok(root('CHANGELOG.md').includes('## v3.18.0'));assert.ok(root('README.md').includes('## V3.18'));
- assert.ok(root('ARCHITECTURE.md').includes('v3.18.0'));
+ assert.equal(pkg.version,'3.19.0');assert.equal(lock.version,'3.19.0');assert.equal(lock.packages[''].version,'3.19.0');
+ assert.ok(EN['app.subtitle'].includes('V3.19')&&EN['app.subtitle'].includes('Maximum graphics'));
+ assert.ok(KO['app.subtitle'].includes('V3.19')&&KO['app.subtitle'].includes('최고 화질'));
+ assert.ok(root('CHANGELOG.md').includes('## v3.19.0'));assert.ok(root('README.md').includes('## V3.19'));
+ assert.ok(root('ARCHITECTURE.md').includes('v3.19.0'));
 });

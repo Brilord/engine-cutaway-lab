@@ -143,7 +143,7 @@ test('v3.12 storage: only platform/storage.js touches localStorage directly; new
 
 test('v3.12 i18n: en.js and ko.js have identical key sets and translate falls back to English',()=>{
  const enKeys=Object.keys(EN),koKeys=Object.keys(KO);
- assert.equal(enKeys.length,681);assert.equal(koKeys.length,681);
+ assert.equal(enKeys.length,684);assert.equal(koKeys.length,684);
  assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
  assert.deepEqual(Object.keys(uiI18n.STRINGS),['en','ko']);
  assert.equal(uiI18n.translate('fr','cluster.title'),EN['cluster.title']);

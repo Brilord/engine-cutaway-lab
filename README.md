@@ -214,6 +214,13 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
 
+## V3.19 — Rotary Wankel 3D cutaway, high-rev V12 & Mazda RX-7 Spirit R
+
+- **Rotary Wankel engine, done properly**: new **2002 Mazda RX-7 Spirit R Type A** (13B-REW twin-rotor, sequential twin turbo, 280 PS / 314 Nm, 1,270 kg, 5-speed manual) with its own 3D stage — epitrochoid housings, Reuleaux-triangle rotors orbiting the eccentric shaft, and **three live chambers per rotor** painted by intake · compression · power · exhaust phase with a spark at the top pinch.
+- **High-rev naturally aspirated V12**: new **2018 Ferrari 812 Superfast** (6.5 L V12, 588 kW @ 8,500 rpm, 718 Nm @ 7,000 rpm, 8,900 rpm, 7-speed F1 DCT) reusing the generic V12 physics with its own calibration: 0–60 mph 2.72 s, ¼ mile 10.25 s, 339 km/h, 70–0 mph 43.2 m.
+- **Sound**: rotary 2×/3× firing-order **wing** + idle **brap** flutter; V12 **24th-order harmonic sheen** over the 6th/12th-order per-bank waveform; new exhaust characters for the generic V12, the 812 and the RX-7 (684 i18n keys, EN = KO).
+- **Tested**: **377 Node tests** (10 new in `tests/v3190-rotary-v12.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.19.0 / subtitle V3.19.
+
 ## V3.18 — Stepped hybrid gearboxes, Tesla-style EVs, quieter electric motor & smooth torque
 
 - **Hybrids now have real gears**: the 7 series-hybrid presets move from a 1-speed electric reduction to **6-speed / 8-speed / 10-speed hybrid automatics** (design top speeds derived from motor redline) and the **Prius LE** replaces its e-CVT equivalent with a **6-speed stepped hybrid automatic** (0–60 mph 7.24 s vs 7.2 target). Clusters and drive readout show **D1→D2→… / M1…M6**, manual paddles and over-rev protection work on hybrids, R uses first gear.

@@ -25,7 +25,7 @@ const EVS=EV_VEHICLE_PROFILES.map(p=>{const engine=vehicleEngine(p);return {id:p
 function cfg(engine,overrides={}){const spec=getSpec(engine);return {engine,ignition:true,selector:'D',targetRPM:spec.maxRPM,throttle:1,brake:0,mode:'auto',load:.2,turboType:'none',boostLimit:0,tune:{...defaultTune(),payloadKg:engine.vehicleProfile?75:0},...overrides};}
 const run=(s,c,n)=>{for(let i=0;i<n;i++)s=stepSimulation(s,c,.01);return s;};
 
-// ===================== v3.18.0 hybrid stepped gearboxes =====================
+// ===================== v3.19.0 hybrid stepped gearboxes =====================
 test('v3.18 hybrids: all 8 hybrid powertrains use stepped multi-speed gearboxes (no e-CVT, no 1-speed electric)',()=>{
  assert.equal(HYMIDS_COUNT(),8);
  for(const {id,engine,spec,vehicleProfile} of HYBRIDS){
@@ -129,12 +129,12 @@ test('v3.18 smoothness: launch, upshift hand-off and lift-off regen are slew-lim
  assert.ok(veh.includes('motorRamp:elecDrive?motorRamp:1'),'smoothing stays on electric drive only (ICE calibrations unchanged)');
 });
 
-// ===================== v3.18.0 pure EVs (Tesla-style) =====================
+// ===================== v3.19.0 pure EVs (Tesla-style) =====================
 test('v3.18 EV: Model 3 Performance and Model S Plaid are catalog stock EVs with 1-speed direct drive',()=>{
  assert.equal(EVS.length,2);
  const keys=CATALOG.filter(x=>x.kind==='vehicles').map(x=>x.key);
  assert.ok(keys.includes('vehicle:tesla-m3p')&&keys.includes('vehicle:tesla-ms-plaid'));
- assert.equal(CATALOG.length,40);
+ assert.equal(CATALOG.length,42);
  const m3=EVS.find(x=>x.id==='tesla-m3p'),plaid=EVS.find(x=>x.id==='tesla-ms-plaid');
  assert.equal(m3.spec.fuel,'Electric');assert.equal(m3.profile.evProfile.batteryKWh,75);assert.equal(m3.profile.evProfile.motorKW,380);
  assert.equal(plaid.profile.evProfile.batteryKWh,100);assert.equal(plaid.profile.evProfile.motorKW,760);
@@ -225,7 +225,7 @@ test('v3.18 EV: compare summary and 3D stage support pure EVs without combustion
  for(const k of ["'ev.title'","'ev.desc'","'ev.hud.aria'","'phase.ev'","'spec.electric'"])assert.ok(i18n.includes(k),'EV i18n key '+k);
 });
 
-// ===================== v3.18.0 quieter electric motor audio =====================
+// ===================== v3.19.0 quieter electric motor audio =====================
 const OLD={standby:.18,max:.18+.34,assist:.085}; // v3.17.0 evHumGain floor / full-load ceiling, combustion assist
 const whineRms=gain=>gain*Math.sqrt(1/3+1/2); // sawtooth (1/√3) + sine (1/√2) at unit gain
 const whinePeak=gain=>gain*2;
@@ -269,13 +269,13 @@ test('v3.18 audio: electric motor / inverter whine is >12 dB quieter than v3.17 
  assert.ok(params.includes('.028+.050*clamp(motorPower/55,0,1)')&&params.includes('motorPower/70,0,1)*.016'));
 });
 
-test('v3.18 metadata: version 3.18.0, changelog, README, architecture and catalog counts',()=>{
+test('v3.18 metadata: version 3.19.0, changelog, README, architecture and catalog counts',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'3.18.0');assert.equal(lock.version,'3.18.0');assert.equal(lock.packages[''].version,'3.18.0');
- assert.ok(root('CHANGELOG.md').includes('## v3.18.0'));assert.ok(root('README.md').includes('## V3.18'));assert.ok(root('ARCHITECTURE.md').includes('v3.18.0'));
+ assert.equal(pkg.version,'3.19.0');assert.equal(lock.version,'3.19.0');assert.equal(lock.packages[''].version,'3.19.0');
+ assert.ok(root('CHANGELOG.md').includes('## v3.19.0'));assert.ok(root('README.md').includes('## V3.19'));assert.ok(root('ARCHITECTURE.md').includes('v3.19.0'));
  assert.ok(root('ARCHITECTURE.md').includes('drivetrain/ev.js'));
  const engines=CATALOG.filter(x=>x.kind==='engines').length,vehicles=CATALOG.filter(x=>x.kind==='vehicles').length;
- assert.equal(engines,31);assert.equal(vehicles,9);assert.equal(CATALOG.length,40);
+ assert.equal(engines,31);assert.equal(vehicles,11);assert.equal(CATALOG.length,42);
  const en=root('src/ui/i18n/en.js'),ko=root('src/ui/i18n/ko.js');
- assert.ok(en.includes('V3.18')&&ko.includes('V3.18'));
+ assert.ok(en.includes('V3.19')&&ko.includes('V3.19'));
 });

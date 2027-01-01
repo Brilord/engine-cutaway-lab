@@ -158,6 +158,10 @@ export class EngineAudio {
   this.tickGain=ctx.createGain();this.tickGain.gain.value=0;this.tickSrc.connect(this.tickFilter).connect(this.tickGain).connect(this.mix);this.tickSrc.start();
   // Two-stroke expansion-chamber ring / rotary buzz oscillator.
   this.ringOsc=ctx.createOscillator();this.ringOsc.type='sine';this.ringGain=ctx.createGain();this.ringGain.gain.value=0;this.ringOsc.connect(this.ringGain).connect(this.mix);this.ringOsc.start();
+  // v3.19.0 rotary wing (2×/3× firing multiple whine), V12 high-order sheen and the rotary idle-brap LFO.
+  this.wingOsc=ctx.createOscillator();this.wingOsc.type='triangle';this.wingGain=ctx.createGain();this.wingGain.gain.value=0;this.wingOsc.connect(this.wingGain).connect(this.mix);this.wingOsc.start();
+  this.sheenOsc=ctx.createOscillator();this.sheenOsc.type='sine';this.sheenGain=ctx.createGain();this.sheenGain.gain.value=0;this.sheenOsc.connect(this.sheenGain).connect(this.mix);this.sheenOsc.start();
+  this.brapOsc=ctx.createOscillator();this.brapOsc.type='sine';this.brapGain=ctx.createGain();this.brapGain.gain.value=0;this.brapOsc.connect(this.brapGain);this.brapGain.connect(this.exhaustMod.gain);this.brapOsc.start();
   // Knock ping band (high-frequency noise).
   this.knockSrc=ctx.createBufferSource();this.knockSrc.buffer=this.noise;this.knockSrc.loop=true;this.knockSrc.playbackRate.value=2.31;
   this.knockFilter=ctx.createBiquadFilter();this.knockFilter.type='bandpass';this.knockFilter.frequency.value=3800;this.knockFilter.Q.value=4.5;
@@ -261,6 +265,13 @@ export class EngineAudio {
   const ringHz=p.twoStrokeGain>0?p.twoStrokeHz:p.rotaryHz;
   smooth(this.ringOsc.frequency,Math.max(1,ringHz),ctx,.05);
   smooth(this.ringGain.gain,Math.max(p.twoStrokeGain,p.rotaryGain),ctx,.06);
+  // v3.19.0: rotary wing + idle brap (amplitude flutter on the exhaust bus) and V12 high-order sheen.
+  smooth(this.wingOsc.frequency,Math.max(1,p.rotaryWingHz||280),ctx,.06);
+  smooth(this.wingGain.gain,p.rotaryWingGain||0,ctx,.07);
+  smooth(this.sheenOsc.frequency,Math.max(1,p.v12SheenHz||600),ctx,.06);
+  smooth(this.sheenGain.gain,p.v12SheenGain||0,ctx,.07);
+  smooth(this.brapOsc.frequency,Math.max(1,p.rotaryBrapHz||8),ctx,.12);
+  smooth(this.brapGain.gain,p.rotaryBrapGain||0,ctx,.1);
   smooth(this.knockFilter.frequency,p.knockHz,ctx,.05);
   smooth(this.knockGain.gain,p.knockGain,ctx,.04);
   smooth(this.hissFilter.frequency,p.boostLeakHissHz,ctx,.08);
@@ -354,7 +365,7 @@ export class EngineAudio {
   if(typeof document!=='undefined'&&this.onVisibility){document.removeEventListener('visibilitychange',this.onVisibility);this.onVisibility=null;}
   try{for(const a of this.exhaust){a.osc.stop();a.osc.disconnect();a.gain.disconnect();}
    for(const l of this.lope||[]){try{l.osc.stop();}catch{}l.osc.disconnect();l.g.disconnect();}
-   for(const n of [this.rumbleOsc,this.noiseSrc,this.clatterSrc,this.tickSrc,this.ringOsc,this.knockSrc,this.hissSrc,this.whistle,this.motorOsc,this.motorOsc2]){try{n?.stop();}catch{}n?.disconnect?.();}
+   for(const n of [this.rumbleOsc,this.noiseSrc,this.clatterSrc,this.tickSrc,this.ringOsc,this.wingOsc,this.sheenOsc,this.brapOsc,this.knockSrc,this.hissSrc,this.whistle,this.motorOsc,this.motorOsc2]){try{n?.stop();}catch{}n?.disconnect?.();}
    if(this.ctx)this.ctx.onstatechange=null;
    this.convolver?.disconnect?.();this.ctx?.close();
   }catch{}

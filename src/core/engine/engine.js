@@ -21,7 +21,7 @@ export const ENGINES = [
  {id:'boxer4',name:'Boxer four',layout:'Opposed · 180°',bankAngle:90,order:[1,3,2,4],description:'Opposed cylinders with separate crank throws.'},
  {id:'boxer6',name:'Boxer six',layout:'Opposed · 180°',bankAngle:90,order:[1,6,2,4,3,5],description:'Horizontally opposed six-cylinder demonstration.'},
  {id:'v10',name:'V10',layout:'V · 72°',bankAngle:36,order:[1,6,3,8,5,10,2,7,4,9],description:'Representative even-fire ten-cylinder layout.'},
- {id:'v12',name:'V12',layout:'V · 60°',bankAngle:30,order:[1,12,5,8,3,10,6,7,2,11,4,9],description:'Representative twelve-cylinder layout.'},
+ {id:'v12',name:'V12',layout:'V · 60°',bankAngle:30,order:[1,12,5,8,3,10,7,2,11,4,9,6],description:'Even 60° firing with alternating banks; each bank fires every 120°, giving the 6th/12th-order V12 harmonics.'},
  {id:'w16',name:'W16',layout:'W · four banks',bankAngle:36,w:true,order:[1,9,5,13,3,11,7,15,2,10,6,14,4,12,8,16],description:'Four-bank W architecture; simplified shared crank.'},
  {id:'rotary',name:'Twin-rotor Wankel',layout:'Rotary · eccentric shaft',rotary:true,order:[1,2],description:'Two triangular rotors orbit and rotate in epitrochoid housings; no pistons.'},
  {id:'two250',name:'Two-stroke single',layout:'Two-stroke · ported',twoStroke:true,order:[1],description:'Port-timed single cylinder, one power event per revolution.'},

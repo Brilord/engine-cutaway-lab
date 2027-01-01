@@ -12,6 +12,8 @@ const mpg=(city,highway,combined,url)=>({label:'EPA city / highway / combined',v
 const wltp=(value,url)=>({label:'WLTP combined',value:value+' L/100 km',url});
 const brake=(speed,meters,basis,url,proxy=false)=>({speed,meters,basis,url,proxy});
 const mph=x=>x*1.609344;
+const rx7CD='https://www.caranddriver.com/reviews/comparison-test/a32405949/comparison-test-1993-toyota-supra-vs-the-best-sports-cars-of-the-early-1990s/';
+const c812='https://www.caranddriver.com/reviews/a22792556/2018-ferrari-812-superfast-by-the-numbers/';
 export const CALIBRATION={
  'elantra-n':{launchRPM:3200,stallRPM:3000,fullBoostRPM:2450,shiftSeconds:.09,shiftTransfer:.7,grip:1.18,frontWeight:.64,brakeMu:1.12,rolloutM:.3048,preboost:.85,
   accelerationBasis:'Warm, preloaded launch and MotorTrend 1-ft rollout; test car had 286 hp overboost, model retains 276 hp rating.',methodUrl:mtMethod,
@@ -62,5 +64,15 @@ export const CALIBRATION={
  'tesla-ms-plaid':{launchRPM:0,grip:1.28,brakeMu:1.16,rolloutM:0,preboost:0,
   accelerationBasis:'Standing-start tri-motor estimate; traction- and power-limited launch.',
   brake:brake(100,32.5,'Representative dry 100–0 km/h estimate for a tri-motor EV (model assumption)','https://www.tesla.com/models',true),
-  checks:[],fuel:{idleLph:0,efficiency:.90}}
+  checks:[],fuel:{idleLph:0,efficiency:.90}},
+ // v3.19.0 rotary (13B-REW Spirit R) and high-rev NA V12 (812 Superfast) calibrations.
+ 'rx7-fd':{launchRPM:4000,stallRPM:4000,fullBoostRPM:2200,shiftSeconds:.28,shiftTransfer:.5,grip:.97,brakeMu:1.02,rolloutM:0,preboost:.6,
+  accelerationBasis:'Mazda claimed 0–60 mph 5.1 s for the 1999 Type RS 280 PS; launch RPM, clutch slip and brake torque are estimated.',
+  brake:brake(mph(70),156*.3048,'Car and Driver 1993 RX-7 R1 (255 hp, 2,840 lb), 70–0 mph — related earlier model; Spirit R added larger drilled rotors',rx7CD,true),
+  checks:[],economy:mpg(17,25,18,rx7CD),fuel:{idleLph:.75,efficiency:.30}},
+ 'ferrari-812':{launchRPM:4200,stallRPM:4200,shiftSeconds:.12,shiftTransfer:0,grip:1.42,brakeMu:1.13,rolloutM:.3048,preboost:0,
+  accelerationBasis:'Car and Driver 2018 test, 0–60 mph 2.7 s omitting the 1-ft rollout; launch-control preloaded launch.',
+  brake:brake(mph(70),142*.3048,'Car and Driver 2018 812 Superfast, 70–0 mph (carbon-ceramic brakes, Pirelli P Zero PZ4)',c812),
+  checks:[{speed:mph(100),seconds:5.7,label:'0–100 mph',url:c812,rollout:true},{speed:mph(130),seconds:9.2,label:'0–130 mph',url:c812,rollout:true},{speed:mph(150),seconds:12.6,label:'0–150 mph',url:c812,rollout:true},{distance:402.336,seconds:10.4,trapKmh:mph(138),label:'¼ mile',url:c812,rollout:true}],
+  economy:mpg(12,16,13,c812),cruise:{speed:mph(75),mpg:17,basis:'Model estimate for 7th-gear 75 mph cruise (EPA highway 16 mpg)',url:c812},fuel:{idleLph:1.4,efficiency:.36}}
 };

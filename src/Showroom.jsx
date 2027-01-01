@@ -11,7 +11,7 @@ import mustang from './assets/showroom/mustang-gt.webp';
 import chiron from './assets/showroom/chiron.webp';
 import prius from './assets/showroom/prius-le.webp';
 const PHOTOS={'elantra-n':elantra,'m340i':bmw,'mustang-gt':mustang,chiron,'prius-le':prius};
-const vehicleDetails={'elantra-n':'2025 · 8-speed DCT','m340i':'2025 · 8-speed automatic','mustang-gt':'2024 · Convertible 10AT','chiron':'Standard · 7-speed DCT','prius-le':'2024 · 6-speed hybrid automatic','gt3-992':'2022 · 7-speed PDK','g70-33t':'2022 · 8-speed automatic','tesla-m3p':'2024 · Dual motor · 1-speed EV','tesla-ms-plaid':'2023 · Tri motor · 1-speed EV'};
+const vehicleDetails={'elantra-n':'2025 · 8-speed DCT','m340i':'2025 · 8-speed automatic','mustang-gt':'2024 · Convertible 10AT','chiron':'Standard · 7-speed DCT','prius-le':'2024 · 6-speed hybrid automatic','gt3-992':'2022 · 7-speed PDK','g70-33t':'2022 · 8-speed automatic','tesla-m3p':'2024 · Dual motor · 1-speed EV','tesla-ms-plaid':'2023 · Tri motor · 1-speed EV','rx7-fd':'2002 · 5-speed manual · 13B twin-turbo','ferrari-812':'2018 · 7-speed F1 DCT · 6.5 V12'};
 const families=['All','Inline / single','V / W','Boxer','Hybrid','Rotary','Two-stroke','Heavy duty','Radial'];
 const readRecent=()=>{try{return recentPowertrainKeys(JSON.parse(localStorage.getItem('engine-lab-recent-powertrains')||'[]'));}catch{return [];}};
 const totalEngines=CATALOG.filter(x=>x.kind==='engines').length,totalVehicles=CATALOG.length-totalEngines;

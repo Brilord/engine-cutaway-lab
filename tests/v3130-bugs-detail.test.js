@@ -25,7 +25,7 @@ test('v3.13 i18n: the missing common.dismiss key exists in EN/KO (dismiss button
  assert.ok(EN['common.dismiss']&&KO['common.dismiss'],'common.dismiss present in both languages');
  assert.equal(translate('en','common.dismiss'),'Dismiss');assert.equal(translate('ko','common.dismiss'),'닫기');
  assert.ok(src('UiWidgets.jsx').includes("t('common.dismiss')")&&src('EngineStage.jsx').includes("t('common.dismiss')"));
- const enKeys=Object.keys(EN),koKeys=Object.keys(KO);assert.equal(enKeys.length,681);assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
+ const enKeys=Object.keys(EN),koKeys=Object.keys(KO);assert.equal(enKeys.length,684);assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
 });
 
 test('v3.13 Prius power-split EV/regen motor whine uses the CURRENT spec (stale mount-time spec bug fixed)',()=>{
@@ -37,12 +37,12 @@ test('v3.13 Prius power-split EV/regen motor whine uses the CURRENT spec (stale 
  const coast={...c,throttle:0};let best=0,bestInput=null;
  for(let i=0;i<40;i++){s=stepSimulation(s,coast,.01);const inp=audioTelemetryInput(s,cfg,spec);const p=audioParams({...inp,engine:pe,vehicleId:'prius-le'});if(p.motorWhineGain>best){best=p.motorWhineGain;bestInput=inp;}}
  assert.ok(bestInput&&bestInput.regenKW>0&&bestInput.motorKW>0,'power-split motor telemetry comes from vehicle.motorAssistKW/regenKW');
- assert.ok(best>0.001,'Prius motor whine gain audible while coasting (v3.18.0 quieter layer): '+best);
+ assert.ok(best>0.001,'Prius motor whine gain audible while coasting (v3.19.0 quieter layer): '+best);
  // The old bug: passing the mount-time single-cylinder spec returned zero motor telemetry (0 Hz whine, silent).
  const stale=audioTelemetryInput(s,cfg,getSpec(E('single')));
  assert.equal(stale.motorKW,0);assert.equal(stale.motorRPM,0);
  const staleP=audioParams({...stale,engine:pe,vehicleId:'prius-le'}),bestP=audioParams({...bestInput,engine:pe,vehicleId:'prius-le'});
- assert.equal(staleP.motorWhineHz,92,'v3.18.0 stale spec leaves only the 92 Hz EV standby hum floor');
+ assert.equal(staleP.motorWhineHz,92,'v3.19.0 stale spec leaves only the 92 Hz EV standby hum floor');
  assert.ok(bestP.motorWhineGain>staleP.motorWhineGain&&bestP.motorWhineHz>=92,'fixed telemetry drives the inverter above the standby floor level: '+bestP.motorWhineHz+' Hz / '+bestP.motorWhineGain+' vs '+staleP.motorWhineGain);
  // Series hybrid still reads power.motorKW / motorRPM.
  const he=E('hybrid'),hs=getSpec(he);let ss=initialSimulation(he);
@@ -198,8 +198,8 @@ test('v3.13 overheat steam plume is bold enough to read over the hot head (and o
 });
 
 test('v3.13 version metadata and docs are bumped',()=>{
- const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.18.0');
- assert.ok(EN['app.subtitle'].includes('V3.18')&&KO['app.subtitle'].includes('V3.18'));
+ const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'3.19.0');
+ assert.ok(EN['app.subtitle'].includes('V3.19')&&KO['app.subtitle'].includes('V3.19'));
  assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  assert.ok(root('ARCHITECTURE.md').includes('render/mechanics'));
  assert.ok(existsSync(new URL('../src/render/mechanics/model.js',import.meta.url)));

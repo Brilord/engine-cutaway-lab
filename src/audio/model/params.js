@@ -96,6 +96,13 @@ export function audioParams(input={}){
  const burbleRateHz=burbleOn?clamp(clamp((rpm-1300)/650,0,5.5)*(.45+.55*Math.min(1.5,tuning.popScale))*(character.burble??1)*(1+cam.overlap*.5),0,7*(1+cam.overlap*.5)):0;
  const burbleGain=burbleOn?clamp((.10+.14*clamp((rpm-1300)/4000,0,1))*tuning.popScale*(character.burble??1),0,.45):0;
  const reverbWet=+(space.wet*(combustion?1:0)*(running?1:.55)*(.6+.4*loadCurve)).toFixed(3);
+ // v3.19.0: rotary wing + idle brap and the V12 high-order sheen (silent on every other architecture).
+ const rotaryWingHz=clamp(firingHz*6,280,5200);
+ const rotaryWingGain=rotary&&combustion?clamp((.05+.15*loadCurve*(.45+.55*clamp(rpm/8000,0,1)))*tuning.mechScale,0,.30):0;
+ const rotaryBrapHz=clamp(firingHz*.5,4,40);
+ const rotaryBrapGain=rotary&&combustion?clamp(.42*clamp(1-(rpm-700)/1800,0,1)*clamp(1-load*1.6,0,1),0,.45)*tuning.mechScale:0;
+ const v12SheenHz=clamp(cycleHz*24,480,6200);
+ const v12SheenGain=n===12&&combustion?clamp((.03+.10*loadCurve*(.35+.65*clamp(rpm/8500,0,1)))*tuning.mechScale,0,.20):0;
  const sourceGain=Math.max(exhaustGain,overrunGain);
  return {
   engineId:engine.id||'engine',vehicleId:input.vehicleId||'',characterId:character.id,characterLabel:character.label,
@@ -134,6 +141,12 @@ export function audioParams(input={}){
   // Rotary buzz/rasp: moved up from 3×firingHz (~85 Hz idle) into the audible low-mid band.
   rotaryGain:+(rotary&&combustion?clamp((.14+.22*load)*tuning.mechScale,0,.55):0).toFixed(4),
   rotaryHz:+clamp(180+firingHz*6,200,5000).toFixed(1),
+  // v3.19.0 rotary wing: 2×/3× firing-order multiple (6th order of the eccentric shaft) — the high buzzing 'wing'.
+  rotaryWingHz:+rotaryWingHz.toFixed(1),rotaryWingGain:+rotaryWingGain.toFixed(4),
+  // v3.19.0 rotary brap: half-order firing-rate flutter that roughens the idle (fades with revs/load).
+  rotaryBrapHz:+rotaryBrapHz.toFixed(2),rotaryBrapGain:+rotaryBrapGain.toFixed(4),
+  // v3.19.0 V12 sheen: sharp high-order partial at 24× cycle (2× firing) tracking rpm and load.
+  v12SheenHz:+v12SheenHz.toFixed(1),v12SheenGain:+v12SheenGain.toFixed(4),
   // Knock: high-frequency ping band above a risk threshold.
   knockGain:+knockGain.toFixed(4),knockHz:+clamp(2600+firingHz*1.5,2200,6400).toFixed(1),
   // Rev-limiter / overrun fuel-cut pops.

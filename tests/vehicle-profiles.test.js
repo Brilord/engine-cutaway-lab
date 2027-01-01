@@ -10,7 +10,7 @@ import {initialSimulation,stepSimulation} from '../src/core/sim/simulation.js';
 import {defaultTune} from '../src/core/sim/bench.js';
 const near=(a,b,tol=1e-7)=>assert.ok(Math.abs(a-b)<tol,`${a} != ${b}`);
 test('model-specific curb weights are not inferred from engine displacement; added payload reaches the actual solver',()=>{
- const weights=[3296*LB_KG,1725,4096*LB_KG,1995,3097*LB_KG,1435,3940*LB_KG];assert.equal(VEHICLE_PROFILES.length,7);
+ const weights=[3296*LB_KG,1725,4096*LB_KG,1995,3097*LB_KG,1435,3940*LB_KG,1270,3851*LB_KG];assert.equal(VEHICLE_PROFILES.length,9);
  VEHICLE_PROFILES.forEach((p,i)=>{const s=getSpec(vehicleEngine(p)),v=vehicleSpec(s,false,75);near(v.curbMass,weights[i]);near(v.mass,weights[i]+75);near(v.radius,p.radius);assert.equal(v.layout,p.layout);assert.ok(p.sources.every(s=>s[1].startsWith('https://')));});
  const p=findVehicle('mustang-gt'),spec=getSpec(vehicleEngine(p));
  const s={...initialVehicle(),speed:10,gear:2},config={spec,power:{rpm:4000,combustion:true},output:{kw:100,torque:320},selector:'D',ignition:true,throttle:1,brake:0};

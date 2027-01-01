@@ -225,13 +225,13 @@ test('v3.11 bug fixes are wired: lift-off volume floor, fuel-cut input, audio re
  assert.ok(wb.includes("t('tuning.movedNote')")&&!wb.includes('className="exhaustTuning"'),'settings dialog points to the Tuning Workshop instead of duplicating exhaust controls');
  // Translations complete in both languages.
  for(const lang of ['en','ko'])for(const k of ['sound.room','sound.room.off','sound.room.street','sound.room.tunnel','sound.room.dyno','sound.boost','sound.characterNote',...STOCK.map(id=>'sound.character.'+id)])assert.ok(STRINGS[lang][k]&&STRINGS[lang][k].length>1,lang+' '+k);
- assert.ok(translate('en','app.subtitle').includes('V3.18')&&translate('ko','app.subtitle').includes('V3.18'));
+ assert.ok(translate('en','app.subtitle').includes('V3.19')&&translate('ko','app.subtitle').includes('V3.19'));
 });
 
 test('v3.11 version metadata is bumped to 3.11.0 with matching subtitle',()=>{
  const pkg=JSON.parse(src('package.json'));
- assert.equal(pkg.version,'3.18.0');
+ assert.equal(pkg.version,'3.19.0');
  const lock=JSON.parse(src('package-lock.json'));
- assert.equal(lock.version,'3.18.0');assert.equal(lock.packages[''].version,'3.18.0');
- const en=src('src/ui/i18n/en.js'),ko=src('src/ui/i18n/ko.js');assert.ok(en.includes('V3.18')&&ko.includes('V3.18'));
+ assert.equal(lock.version,'3.19.0');assert.equal(lock.packages[''].version,'3.19.0');
+ const en=src('src/ui/i18n/en.js'),ko=src('src/ui/i18n/ko.js');assert.ok(en.includes('V3.19')&&ko.includes('V3.19'));
 });

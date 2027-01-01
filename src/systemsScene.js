@@ -39,9 +39,3 @@ export function updateSystems(s,state,angle,dt){
   f.dots.forEach((d,i)=>{d.visible=active;d.position.copy(f.curve.getPoint((f.phase+i/f.dots.length)%1));});
  }
 }
-
-export function buildRotary(root){const rotors=[];const steel=mat(0xbac9d5),glass=new THREE.MeshStandardMaterial({color:0x7fa9c0,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false});
- for(let i=0;i<2;i++){const g=new THREE.Group();root.add(g);g.position.x=(i-.5)*1.35;const contour=new THREE.Shape();for(let j=0;j<=100;j++){const a=j/100*TAU,y=1.0*Math.cos(a)+.18*Math.cos(3*a),z=1.0*Math.sin(a)+.18*Math.sin(3*a);j===0?contour.moveTo(y,z):contour.lineTo(y,z);}const housing=mesh(g,new THREE.ExtrudeGeometry(contour,{depth:.55,bevelEnabled:false}),glass,0,1.2,0);housing.rotation.y=Math.PI/2;
- const sh=new THREE.Shape();for(let j=0;j<=3;j++){const a=j/3*TAU;const x=.82*Math.cos(a),y=.82*Math.sin(a);if(j===0)sh.moveTo(x,y);else sh.lineTo(x,y);}const rotor=new THREE.Group();g.add(rotor);const body=mesh(rotor,new THREE.ExtrudeGeometry(sh,{depth:.42,bevelEnabled:true,bevelSize:.09,bevelThickness:.05,bevelSegments:2}),steel);body.rotation.y=Math.PI/2;rotors.push(rotor);}
- return rotors;}
-export function updateRotary(rotors,angle){rotors.forEach((r,i)=>{const a=angle+i*Math.PI;r.position.set(.05,1.2+.18*Math.cos(a),.18*Math.sin(a));r.rotation.x=a/3;});}

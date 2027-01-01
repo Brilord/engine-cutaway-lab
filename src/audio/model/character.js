@@ -45,6 +45,10 @@ const CHAR_DEFS={
  'w16':{label:{en:'W16 · colossal low',ko:'W16 · 거대한 저음'},lowBody:1.55,midBass:1.2,growl:1.02,howl:.84,brightness:.88,reflection:.3,lowThrob:.24,quirky:.02},
  'diesel':{label:{en:'Diesel · heavy clatter',ko:'디젤 · 묵직한 클랫터'},lowBody:1.25,midBass:1.08,growl:.92,howl:.75,brightness:.88,reflection:.16,lowThrob:.18,quirky:.02},
  'rotary':{label:{en:'Rotary · buzzing rasp',ko:'로터리 · 링잉 라스프'},lowBody:.9,midBass:1.0,growl:1.2,howl:1.3,brightness:1.15,reflection:.14,lowThrob:.07,quirky:.015},
+ // v3.19.0: high-rev naturally aspirated V12 (6th/12th-order harmonic sheen) and the turbo twin-rotor FD3X character.
+ 'v12':{label:{en:'V12 NA · high-rev harmonic sheen',ko:'V12 NA · 고회전 하모닉 쉰'},lowBody:.98,midBass:1.04,growl:1.24,howl:1.55,brightness:1.25,popBoost:.78,overrun:1.18,burble:.8,crackle:.78,reflection:.2,lowThrob:.07,attack:.92,quirky:.02},
+ 'ferrari-812':{label:{en:'V12 NA · 8,500 rpm harmonic howl',ko:'V12 NA · 8,500 rpm 하모닉 하울'},lowBody:.96,midBass:1.02,growl:1.22,howl:1.68,brightness:1.3,popBoost:.85,overrun:1.2,burble:.85,crackle:.9,reflection:.19,lowThrob:.06,attack:.86,quirky:.018},
+ 'rx7-fd':{label:{en:'13B twin-rotor turbo · wing & brap',ko:'13B 트윈로터 터보 · 윙·브라프'},lowBody:.92,midBass:1.02,growl:1.26,howl:1.38,brightness:1.18,popBoost:1.3,overrun:1.15,burble:1.3,crackle:1.35,reflection:.15,lowThrob:.09,attack:1.02,quirky:.05},
  'twoStroke':{label:{en:'Two-stroke · tinny ring',ko:'2행정 · 얇은 링'},lowBody:.8,midBass:.92,growl:1.12,howl:1.2,brightness:1.15,reflection:.12,lowThrob:.05,quirky:.02},
  'hybrid':{label:{en:'Hybrid · quiet stock',ko:'하이브리드 · 조용한 순정'},lowBody:.68,midBass:.78,growl:.64,howl:.58,brightness:.84,popBoost:0,overrun:.55,burble:.2,crackle:.15,reflection:.1,lowThrob:.03,attack:1.1,quirky:.015},
 };
@@ -59,6 +63,7 @@ function architectureCharacterId(engine){
  if(/hybrid/i.test(id))return 'hybrid';
  const n=engine?.order?.length||1;
  if(n>=8&&id.startsWith('w'))return 'w16';
+ if(n>=12)return 'v12';
  if(n===8)return 'v8c';
  if(n===6&&/^v/i.test(id))return 'v6';
  if(n===6)return 'i6';

@@ -1,6 +1,6 @@
-// data-only — Korean UI strings (672 keys). Edit together with en.js; the key sets must match (tests/architecture.test.js).
+// data-only — Korean UI strings (684 keys). Edit together with en.js; the key sets must match (tests/architecture.test.js).
 export const KO={
-  'app.subtitle':'V3.18 · 하이브리드 다단 기어 · 테슬라식 전기차 · 조용한 모터음 · 부드러운 토크 · 최고 화질',
+  'app.subtitle':'V3.19 · 로터리 Wankel 3D 단면 · 고회전 V12 · 하모닉 배기음 · 최고 화질',
   'cluster.button':'계기판','cluster.title':'계기판 스타일','cluster.sub':'실시간 계기를 마음에 드는 모습으로 골라요','cluster.close':'계기판 스타일 닫기','cluster.listAria':'계기판 스타일 목록','cluster.switchAria':'계기판 스타일 — 지금: {name}. 눌러서 바꿔요.','cluster.next':'다음 계기판 스타일','cluster.nextAria':'다음 계기판 스타일로 바꾸기','cluster.note':'스타일은 계기 모습만 바꾸고, 모든 값은 같은 실시간 시뮬레이션에서 나와요.',
   'cluster.speed':'속도','cluster.rpm':'RPM','cluster.power':'출력','cluster.delta':'Δ 0–100','cluster.throttle':'가속','cluster.brake':'브레이크','cluster.gearLabel':'기어','cluster.limit':'한계','cluster.redline':'레드라인','cluster.tempShort':'온도','cluster.boostShort':'부스트','cluster.oilShort':'오일','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'클래식 아날로그','cluster.style.classic.short':'클래식','cluster.style.classic.desc':'빨간 바늘의 클래식 아날로그 2-다이얼과 가운데 기어 표시',
@@ -121,7 +121,7 @@ export const KO={
   'sound.room':'배기 공간감','sound.room.off':'꺼짐','sound.room.street':'거리','sound.room.tunnel':'터널','sound.room.dyno':'다이노 실내',
   'sound.boost':'음량 부스트','sound.characterNote':'지금 배기 성격: {name}. 두꺼운 펄스층·저역 바디·하울·오버런 럼블·팝을 실시간 합성해요 — 녹음 파일은 쓰지 않아요.',
   'sound.character.elantra-n':'I4 터보 · 크래클 팝앤뱅','sound.character.m340i':'I6 터보 · 매끄러운 메탈릭 하울','sound.character.mustang-gt':'V8 크로스플레인 · 묵직한 럼블·버블링','sound.character.chiron':'W16 쿼드터보 · 거대한 저음·웨스트게이트','sound.character.gt3-992':'플랫6 NA · 9,000 rpm 스크림','sound.character.g70-33t':'V6 트윈터보 · 중역 그로울','sound.character.prius-le':'하이브리드 · 조용한 순정',
-  'sound.character.i4':'I4 · 균등 점화 그로울','sound.character.i6':'I6 · 부드러운 하울','sound.character.v8c':'V8 크로스플레인 · 럼블','sound.character.v8f':'V8 플랫플레인 · 날카로운 하울','sound.character.v6':'V6 · 넓은 그로울','sound.character.boxer6':'플랫6 · 고회전 스크림','sound.character.boxer4':'플랫4 · 버블','sound.character.w16':'W16 · 거대한 저음','sound.character.diesel':'디젤 · 묵직한 클랫터','sound.character.rotary':'로터리 · 링잉 라스프','sound.character.twoStroke':'2행정 · 얇은 링','sound.character.hybrid':'하이브리드 · 조용한 순정','sound.character.generic':'밸런스',
+  'sound.character.i4':'I4 · 균등 점화 그로울','sound.character.i6':'I6 · 부드러운 하울','sound.character.v8c':'V8 크로스플레인 · 럼블','sound.character.v8f':'V8 플랫플레인 · 날카로운 하울','sound.character.v6':'V6 · 넓은 그로울','sound.character.boxer6':'플랫6 · 고회전 스크림','sound.character.boxer4':'플랫4 · 버블','sound.character.w16':'W16 · 거대한 저음','sound.character.diesel':'디젤 · 묵직한 클랫터','sound.character.rotary':'로터리 · 링잉 라스프','sound.character.twoStroke':'2행정 · 얇은 링','sound.character.hybrid':'하이브리드 · 조용한 순정','sound.character.v12':'V12 NA · 고회전 하모닉 쉰','sound.character.ferrari-812':'V12 NA · 8,500 rpm 하모닉 하울','sound.character.rx7-fd':'13B 트윈로터 터보 · 윙·브라프','sound.character.generic':'밸런스',
   'fault.button':'진단','fault.buttonAria':'고장·진단 창 열기','fault.title':'고장·진단','fault.sub':'고장을 일으켜 엔진 반응을 확인해요','fault.close':'고장 창 닫기','fault.resetAll':'모두 정상으로',
   'fault.status.ok':'정상','fault.status.active':'고장 있음','fault.status.limp':'출력 제한(림프)','fault.badge.aria':'진단: {status} {value}',
   'fault.intensity':'강도','fault.toggleOn':'켜기','fault.toggleOff':'끄기','fault.active.title':'현재 활성 고장','fault.active.none':'활성 고장이 없어요 — 모두 정상이에요.',

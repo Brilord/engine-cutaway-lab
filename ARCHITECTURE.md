@@ -1,4 +1,4 @@
-# Engine Cutaway Lab — Architecture (v3.18.0)
+# Engine Cutaway Lab — Architecture (v3.19.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
 v3.12.0(1단계)은 **동작 무변경** 리팩터링이었고, v3.13.0은 버그 전수 감사·수정과 새 **render/mechanics** 모듈(엔진 3D 기계 디테일)을, v3.14.0은 파일 이동·리팩터링 없이 버그 감사 3차 수정과 회귀 테스트만 더했다. v3.15.0은 점진적 가속 페달(`ui/accelPedal.js`·`ui/useProgressivePedal.js`)과 햅틱(`platform/haptics.js`, `ui/prefs.js`의 `engine-lab-haptics`)을 더했다. v3.16.0은 **Tuning Workshop** — 부스트 트림·캠 프로파일·점화 시기·배기 셋업을 Lab 탭으로 통합하고 `core/engine/tuning.js`(순수)와 `ui/tuningPrefs.js`(엔진별 저장)를 더했다. v3.17.0은 **모든 엔진 소리(하이브리드 EV 상시 험·로터리/2행정 링·저회전 프레즌스 밴드)**, **모바일 클래식 아날로그 계기판 노출과 계기판 스타일 칩 라벨**, **하이브리드 출력 강화(7종 프리셋)**, **썸존 가속·브레이크 페달 개편**(`styles/v317-mobile.css`)을 더했다. v3.18.0은 **하이브리드 다단 기어박스**(7종 시리즈 하이브리드 6/8/10속 + Prius 6속, e-CVT 제거), **테슬라식 순수 전기차**(`core/drivetrain/ev.js`, `EV_VEHICLE_PROFILES` 2종, 1속 직결), **전동 모터/인버터 휘슬 ~16 dB 감소**, **전동 토크 슬루율 램프**(런치·변속·회생)**를 더했다. 이 문서는 실제 파일 경로를 기준으로 하며, 아직 옮기지 않은 레거시 파일은 마지막 절에 "단계별 이관 예정"으로 표시한다.
@@ -36,7 +36,7 @@ platform → core → {audio/model, audio/prefs} → features → ui → app
 | `core/engine/*` | 엔진 기하·연소·냉각·터보·고장 | `ENGINES`·`cylinders`·`stepCooling`… | core | `tests/engine.test.js` 등 |
 | `core/drivetrain/*` | 변속기·구동·차량·하이브리드·순수 EV·동력 | `initialVehicle`·`advanceVehicle`·`hybridPower`·`evPower`·`evMotorCurve`… | core | `tests/vehicle.test.js` 등 |
 | `core/drivetrain/ev.js` | v3.18.0 순수 전기차: 전기 프로필(`EV_PROFILES`·`EV_ENGINES`)·SOC 밴드·모터 가용 전력·배터리 결산·모터 토크 곡선 | `EV_PROFILES`·`EV_ENGINES`·`evProfile`·`evBands`·`evMotorAvailableKW`·`evPower`·`evMotorCurve`·`EV_SOC` | core(math) | `tests/v3180-hybrid-gears-ev.test.js` |
-| `core/data/*` | 실차 7종·엔진 31종 카탈로그·연료 | `VEHICLE_PROFILES`·`findVehicle`·`CATALOG`… | core | `tests/vehicle-profiles.test.js` 등 |
+| `core/data/*` | 실차 9종(로터리 RX-7·V12 812 포함)·EV 2종·엔진 31종 카탈로그·연료 | `VEHICLE_PROFILES`·`findVehicle`·`CATALOG`… | core | `tests/vehicle-profiles.test.js` 등 |
 | `core/engine/tuning.js` | v3.16.0 Tuning Workshop 순수 모델: 부스트 트림·캠 프로파일·점화 시기·배기 유동·체감 경고 | `TUNING_DEFAULTS`·`TUNING_PRESETS`·`CAM_PROFILES`·`EXHAUST_FLOW`·`normalizeTuning`·`matchTuningPreset`·`boostFactor`/`boostTarget`/`boostSpoolScale`·`camVeFactor`·`exhaustFlowFactor`·`timingTorqueTrim`·`tuningTorqueFactor`·`tuningHeatOffset`·`tuningPopFactor`·`applyTuningToTune`·`estimateTuningHealth` | core | `tests/v3160-tuning-workshop.test.js` |
 | `core/sim/*` | 100Hz 결정론 스텝·다이노·소비·모니터 | `initialSimulation`·`stepSimulation`·`defaultTune`… | core | `tests/all-powertrains.test.js` 등 |
 | `core/analysis/*` | 비교·드래그·벤치마크·물리 검증 | `runVehicleSuite`·`runPowertrainChecks`… | core | `tests/v360-improvements.test.js` 등 |
@@ -153,6 +153,12 @@ node scripts/module-report.mjs --strict  # 4단계부터: 레거시 포함 전�
 `npm run modules`는 v3.12.0에서 **경고 모드**다: 새 모듈 폴더(`core/`, `audio/model/`, `audio/prefs.js`, `ui/`, `platform/`, `features/cluster/`, `render/`, `app/`, `styles/`)는 위반 시 실패하고, 레거시 루트 파일(`audio.js`·`combustionFx.js`·`InstrumentCluster.jsx`·`styles/base.css`의 바이트)은 2~3단계 이관 예정 목록으로만 표시한다.
 
 ## 7. 마이그레이션 이력
+
+### v3.19.0 (로터리 Wankel 3D 단면·고회전 V12 Ferrari 812·Mazda RX-7 Spirit R)
+
+- 새 모듈 `src/rotaryScene.js`(레거시 루트, 100줄 내외): `buildRotaryStage`/`updateRotaryStage`/`ROTARY_GEOM`/`CHAMBER_COLORS`/`epitrochoid`/`chamberPhase`/`chamberStroke`. 에피트로코이드 하우징(H(θ)=e(cos3θ,sin3θ)+R(cosθ,sinθ), R/e=7)·Reuleaux 삼각 로터(편심 e 궤도 + ⅓ 회전, 2로터 180° 위상)·로터별 3체임버 폴리곤을 매 프레임 갱신해 흡기/압축/폭발/배기 색으로 칠하고 상단 핀치에서 스파크. `systemsScene.js`의 임시 `buildRotary`/`updateRotary` 제거, `scene.js` 로터리 분기가 새 스테이지를 빌드·프레임·열재질 추적·`focusPiston` 연동(`part:'rotor'|'chamber'`).
+- 물리/데이터: `vehicleProfiles.js`에 `rx7-fd`(rotary, 206 kW/314 Nm, 9,000 rpm, 5MT 4.300)·`ferrari-812`(v12, 588 kW/718 Nm, 8,900 rpm, 7단 DCT 4.375) 추가, `vehicleCalibration.js`에 두 차량 캘리브레이션, `stockFuel.js`에 로터리 배기량(0.654 L/로터)·로터 팁 속도·+0.3 bar FMEP·600 사이클 제수. `powertrainCatalog.js` 라벨/칩, `Showroom.jsx` 상세행.
+- 사운드: `audio/model/params.js`에 `rotaryWingHz/Gain`·`rotaryBrapHz/Gain`·`v12SheenHz/Gain`, `audio/model/character.js`에 `v12`/`ferrari-812`/`rx7-fd` 캐릭터, `audio.js`에 `wingOsc`/`sheenOsc`/`brapOsc` 노드, i18n `sound.character.*` 3키(총 684키), 버전 3.19.0 / 부제 V3.19, 테스트 377개(신규 `tests/v3190-rotary-v12.test.js` 10개). `engine.js`의 제네릭 V12 점화 순서를 짝수 뱅크 교대(60° 균등)로 바로잡아 뱅크당 6차·12차 하모닉이 지배적으로 나온다.
 
 ### v3.18.0 (하이브리드 다단 기어·테슬라식 순수 EV·조용한 모터음·부드러운 토크)
 

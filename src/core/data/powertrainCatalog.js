@@ -25,7 +25,8 @@ const engineSearch=e=>{
   f==='Boxer'?'flat '+n+' boxer '+n+' flat'+n:'',
   e.rotary?'wankel rotary '+n+' rotor':'',e.hybrid?'hybrid electric series':'',e.ev?'electric ev battery pure electric '+(s.evProfile?.batteryKWh||0)+' kwh single speed direct drive':'' ].join(' ');
 };
-const VEHICLE_LABELS={'elantra-n':'Hyundai Elantra N','m340i':'BMW M340i xDrive','mustang-gt':'Ford Mustang GT',chiron:'Bugatti Chiron','prius-le':'Toyota Prius LE','gt3-992':'Porsche 911 GT3','g70-33t':'Genesis G70 3.3T','tesla-m3p':'Tesla Model 3 Performance','tesla-ms-plaid':'Tesla Model S Plaid'};
+const VEHICLE_LABELS={'elantra-n':'Hyundai Elantra N','m340i':'BMW M340i xDrive','mustang-gt':'Ford Mustang GT',chiron:'Bugatti Chiron','prius-le':'Toyota Prius LE','gt3-992':'Porsche 911 GT3','g70-33t':'Genesis G70 3.3T','tesla-m3p':'Tesla Model 3 Performance','tesla-ms-plaid':'Tesla Model S Plaid',
+ 'rx7-fd':'Mazda RX-7 Spirit R','ferrari-812':'Ferrari 812 Superfast'};
 const vehicleCatalogItem=p=>{const engine=vehicleEngine(p),spec=getSpec(engine);return {key:'vehicle:'+p.id,id:p.id,kind:'vehicles',name:VEHICLE_LABELS[p.id]||p.name,shortName:VEHICLE_LABELS[p.id]||p.name,vehicle:p,engine,spec,search:[p.name,VEHICLE_LABELS[p.id],p.id,p.layout,spec.fuel,engineSearch(engine),p.ev?spec.evProfile?.batteryKWh+' kwh electric ev tesla':spec.liters.toFixed(1)+' L'].join(' ')};};
 export const CATALOG=[
  ...ENGINES.map(e=>({key:'engine:'+e.id,id:e.id,kind:'engines',name:engineTitle(e),shortName:e.name,engine:e,family:engineFamily(e),spec:getSpec(e),search:engineSearch(e)})),
@@ -54,7 +55,7 @@ export function nextStockVehicleId(currentId=null){
 }
 // Short label for the bottom engine chip ("Porsche 911 GT3" -> "911 GT3").
 export function compactPowertrainName(name=''){
- return String(name||'').replace(/^(?:\d{4}\s+)?(?:Hyundai|BMW|Ford|Bugatti|Toyota|Porsche|Genesis|Tesla)\s+/,'');
+ return String(name||'').replace(/^(?:\d{4}\s+)?(?:Hyundai|BMW|Ford|Bugatti|Toyota|Porsche|Genesis|Tesla|Mazda|Ferrari)\s+/,'');
 }
 export function vehicleChipName(idOrProfile){
  const id=typeof idOrProfile==='string'?idOrProfile:idOrProfile?.id;

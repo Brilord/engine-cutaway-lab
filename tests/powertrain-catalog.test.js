@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CATALOG,CATALOG_BY_KEY,searchCatalog,recentPowertrainKeys} from '../src/core/data/powertrainCatalog.js';
 test('picker includes every stock vehicle and all 31 generic engines exactly once',()=>{
- assert.equal(CATALOG.length,40);assert.equal(CATALOG_BY_KEY.size,40);
- assert.equal(searchCatalog('','engines').length,31);assert.equal(searchCatalog('','vehicles').length,9);
+ assert.equal(CATALOG.length,42);assert.equal(CATALOG_BY_KEY.size,42);
+ assert.equal(searchCatalog('','engines').length,31);assert.equal(searchCatalog('','vehicles').length,11);
  const families=['Inline / single','V / W','Boxer','Hybrid','Rotary','Two-stroke','Heavy duty','Radial'];
  assert.equal(families.flatMap(f=>searchCatalog('','engines',f)).length,31);
 });

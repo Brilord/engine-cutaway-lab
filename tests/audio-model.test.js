@@ -73,9 +73,9 @@ test('audio parameters respond to rpm, load, fuel cut, knock, diesel, two-stroke
  const diesel=audioParams({engine:E('diesel6'),rpm:1500,throttle:.6}),gas=audioParams({engine:E('i6'),rpm:1500,throttle:.6});
  assert.ok(diesel.dieselClatterGain>0&&diesel.dieselClatterHz>gas.dieselClatterHz-20);assert.equal(gas.dieselClatterGain,0);
  const ts=audioParams({engine:E('two250'),rpm:6000,throttle:1});
- assert.ok(ts.twoStrokeGain>0&&Math.abs(ts.twoStrokeHz-(600+ts.firingHz*4))<.11&&ts.twoStrokeHz>=600&&ts.rotaryGain===0,'v3.18.0 two-stroke ring sits in the audible band: '+ts.twoStrokeHz);
+ assert.ok(ts.twoStrokeGain>0&&Math.abs(ts.twoStrokeHz-(600+ts.firingHz*4))<.11&&ts.twoStrokeHz>=600&&ts.rotaryGain===0,'v3.19.0 two-stroke ring sits in the audible band: '+ts.twoStrokeHz);
  const rot=audioParams({engine:E('rotary'),rpm:5000,throttle:1});
- assert.ok(rot.rotaryGain>0&&Math.abs(rot.rotaryHz-(180+rot.firingHz*6))<.11&&rot.rotaryHz>=200&&rot.twoStrokeGain===0,'v3.18.0 rotary buzz sits in the audible band: '+rot.rotaryHz);
+ assert.ok(rot.rotaryGain>0&&Math.abs(rot.rotaryHz-(180+rot.firingHz*6))<.11&&rot.rotaryHz>=200&&rot.twoStrokeGain===0,'v3.19.0 rotary buzz sits in the audible band: '+rot.rotaryHz);
  const noBoost=audioParams({engine:i4,rpm:4000,throttle:1,boost:0,turboShaftRPM:0}),boosted=audioParams({engine:i4,rpm:4000,throttle:1,boost:1.4,turboShaftRPM:140000});
  assert.ok(boosted.turboWhistleGain>noBoost.turboWhistleGain&&boosted.turboWhistleHz>noBoost.turboWhistleHz);
  assert.ok(Math.abs(noBoost.turboWhistleGain)<1e-9);
@@ -88,10 +88,10 @@ test('hybrid/EV motor whine follows motor speed and power, and dies with the mot
  assert.equal(ev.exhaustGain,0);assert.ok(ev.motorWhineGain>0);
  assert.ok(Math.abs(ev.motorWhineHz-9000/60*6)<1e-6);
  const slow=audioParams({engine:h,rpm:0,throttle:.2,combustion:false,motorKW:10,motorRPM:2000});
- assert.ok(ev.motorWhineHz>slow.motorWhineHz&&ev.motorWhineGain>=slow.motorWhineGain);assert.ok(ev.motorWhineGain<=.12,'v3.18.0 EV whine stays subtle: '+ev.motorWhineGain);
+ assert.ok(ev.motorWhineHz>slow.motorWhineHz&&ev.motorWhineGain>=slow.motorWhineGain);assert.ok(ev.motorWhineGain<=.12,'v3.19.0 EV whine stays subtle: '+ev.motorWhineGain);
  const standby=audioParams({engine:h,rpm:0,throttle:0,combustion:false,motorKW:0,motorRPM:0,regenKW:0});
- // v3.18.0: a hybrid at rest in EV / auto-stop standby is never silent — a 92 Hz inverter ready hum plays.
- // v3.18.0: the inverter hum is dialled down ~16 dB (0.028 standby) but stays softly audible (>0).
+ // v3.19.0: a hybrid at rest in EV / auto-stop standby is never silent — a 92 Hz inverter ready hum plays.
+ // v3.19.0: the inverter hum is dialled down ~16 dB (0.028 standby) but stays softly audible (>0).
  assert.ok(standby.motorWhineGain>=.02&&standby.motorWhineGain<=.05,`EV standby hum softly audible: ${standby.motorWhineGain}`);assert.equal(standby.motorWhineHz,92);
  assert.ok(standby.evHumGain>0&&standby.exhaustGain===0);
  const regen=audioParams({engine:h,rpm:0,throttle:0,combustion:false,motorKW:0,motorRPM:7000,regenKW:30});

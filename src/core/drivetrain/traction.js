@@ -1,18 +1,29 @@
 import {clamp,GRAVITY} from '../math/physicsMath.js';
+import {ellipseCapacity} from './track.js';
 // Illustrative dry/wet/low-grip surfaces, not measured tire curves.
-export const SURFACES=Object.freeze({dry:.95,wet:.55,gravel:.38,ice:.14});
-export function roadConditions(v,tune={}){
+export const SURFACES=Object.freeze({dry:.95,wet:.55,gravel:.38,ice:.14,lowgrip:.32});
+export function roadConditions(v,tune={},track=null){
  const layout=v.transmission.bench?'AWD':v.realProfile?v.layout:['FWD','RWD','AWD'].includes(tune.driveLayout)?tune.driveLayout:v.layout;
  const mu=v.transmission.bench?SURFACES.dry:(SURFACES[tune.roadSurface]??SURFACES.dry)*(v.mu?v.mu/SURFACES.dry:1);
- const grade=v.transmission.bench?0:clamp(Number(tune.roadGrade)||0,-15,15)/100;
+ // v4.3.0: a selected track supplies its own distance-based elevation grade; the manual
+ // grade slider remains the grade on the flat strip (or when no track is selected).
+ const gradeSrc=track?track.grade:(Number(tune.roadGrade)||0);
+ const grade=v.transmission.bench?0:clamp(Number(gradeSrc)||0,-15,15)/100;
  const angle=Math.atan(grade);
  return {mu,layout,grade,normal:v.mass*GRAVITY*Math.cos(angle),gradeForce:v.mass*GRAVITY*Math.sin(angle)};
 }
-export function tractionCapacity(v,road,acceleration){
+// Longitudinal traction capacity after weight transfer under acceleration and, on a
+// cornering track, the friction-ellipse share consumed by lateral grip demand.
+export function tractionCapacity(v,road,acceleration,lateralAccel=0){
  const transfer=clamp(v.mass*acceleration*v.cgHeight/v.wheelbase,-road.normal*.22,road.normal*.22);
  const front=clamp(road.normal*v.frontWeight-transfer,0,road.normal);
  const driven=road.layout==='FWD'?front:road.layout==='RWD'?road.normal-front:road.normal;
- return Math.max(0,road.mu*driven);
+ const total=Math.max(0,road.mu*driven);
+ const lat=Math.max(0,lateralAccel);
+ if(lat<=1e-9)return total;
+ const lateralForce=v.mass*lat;
+ if(lateralForce>=total)return total*.05; // sliding: almost no longitudinal grip left
+ return ellipseCapacity(total,lateralForce);
 }
 export function brakeFade(temp){
  // Generic friction brake fade curve; mechanical work still becomes heat.

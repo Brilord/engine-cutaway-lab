@@ -20,6 +20,8 @@ import {buildRotaryStage,updateRotaryStage} from './assemblies/rotaryScene.js';
 import {buildTransmissionStage,updateTransmissionStage,disposeTransmissionStage} from './assemblies/transmissionScene.js';
 import {buildThermalStage,updateThermalStage} from './assemblies/thermalScene.js';
 import {buildBoxerStage,updateBoxerStage} from './assemblies/boxerScene.js';
+import {buildAwdStage,updateAwdStage,disposeAwdStage} from './assemblies/awdScene.js';
+import {isAwdLayout} from '../core/drivetrain/awdView.js';
 import {thermalViewModel} from '../core/engine/thermalView.js';
 import {gearCount} from '../core/drivetrain/transmission.js';
 import {vehicleSpec} from '../core/drivetrain/vehicle.js';
@@ -40,7 +42,7 @@ export class EngineScene {
   // v3.13.0: rebuilt after a WebGL context restore — a GPU-only PMREM render target comes back black otherwise.
   this.buildEnvironment();
   const floor=mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x11141b,roughness:.86,metalness:.05}),this.scene,0,-.81,0);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;this.floor=floor;
-  this.settings={rpm:0,running:true,speed:1,opacity:.19,exploded:false,autoRotate:false,combustion:false,power:null,quality:normalizeQuality(GRAPHICS_PRESETS.high.id),heatMap:false,thermal:false,ignition:false,effects:'enhanced',throttle:0,rates:null,faults:null,exhaust:null,boostLimit:0};this.lastRender=0;this.frameAvg=16.7;this.lastQualityCheck=0;this.lastHeat=-999;this.thermalTargets=[];this.angle=0;this.last=performance.now();this.lastUI=0;this.root=null;this.parts=[];
+  this.settings={rpm:0,running:true,speed:1,opacity:.19,exploded:false,autoRotate:false,combustion:false,power:null,quality:normalizeQuality(GRAPHICS_PRESETS.high.id),heatMap:false,thermal:false,awd:false,awdView:null,ignition:false,effects:'enhanced',throttle:0,rates:null,faults:null,exhaust:null,boostLimit:0};this.lastRender=0;this.frameAvg=16.7;this.lastQualityCheck=0;this.lastHeat=-999;this.thermalTargets=[];this.angle=0;this.last=performance.now();this.lastUI=0;this.root=null;this.parts=[];
   this.resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.refreshScale();if(!this.userAdjusted&&this.root)this.resetCamera();});this.resize.observe(host);this.renderer.setAnimationLoop(t=>this.frame(t));
   this.applyQuality(this.quality);
  }
@@ -54,7 +56,8 @@ export class EngineScene {
   if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;
   // v4.1.0 animated transmission cutaway (rebuilt for every powertrain, including EV single-speed reduction).
   if(this.transmission){disposeTransmissionStage(this.transmission);this.transmission=null;}
-  try{const vs=vehicleSpec(getSpec(engine),!!engine.hybrid),ev=!!engine.ev;this.transmission=buildTransmissionStage(this.scene,{n:ev?1:gearCount(vs),ev,hybrid:!!engine.hybrid,ratios:ev?[3.2]:Array.from(vs.gears)});}catch(e){console.warn('Transmission stage unavailable',e);}this.floor.visible=!engine.radial;this.hybrid=null;this.ev=null;this.turbo=null;this.turboType='none';this.systems=null;this.rotary=null;this.boxer=null;this.thermalStage=null;this.thermalTargets=[];this.lastHeat=-999;this.lastHeatMap=null;this.fx=null;this.mechanics=null;this.renderMechanics=null;
+  if(this.awdStage){disposeAwdStage(this.awdStage);this.awdStage=null;}
+  try{const vs=vehicleSpec(getSpec(engine),!!engine.hybrid),ev=!!engine.ev;this.transmission=buildTransmissionStage(this.scene,{n:ev?1:gearCount(vs),ev,hybrid:!!engine.hybrid,ratios:ev?[3.2]:Array.from(vs.gears)});if(!ev&&!engine.hybrid&&!vs.transmission.bench&&isAwdLayout(vs.layout))this.awdStage=buildAwdStage(this.scene);}catch(e){console.warn('Transmission stage unavailable',e);}this.floor.visible=!engine.radial;this.hybrid=null;this.ev=null;this.turbo=null;this.turboType='none';this.systems=null;this.rotary=null;this.boxer=null;this.thermalStage=null;this.thermalTargets=[];this.lastHeat=-999;this.lastHeatMap=null;this.fx=null;this.mechanics=null;this.renderMechanics=null;
   // v3.18.0 pure EV: motor + inverter + battery stage only — no cylinders, no combustion FX.
   if(engine.ev){this.fly=null;this.ev=buildEv(this.root,getSpec(engine).evProfile||engine.vehicleProfile?.evProfile);this.span=2.6;this.updateMeshShadows();this.resetCamera();return;}
   const cs=cylinders(engine), span=Math.max(...cs.map(c=>c.x))-Math.min(...cs.map(c=>c.x));this.span=span;this.fxSpan=span;
@@ -137,6 +140,16 @@ export class EngineScene {
   }
  }
  // v4.1.0: centre the camera on the animated transmission cutaway (fits width and height for portrait phones too).
+ // v4.3.0: centre the camera on the 4WD/AWD torque-vectoring cutaway (hides the engine until resetCamera).
+ focusAwd(){
+  if(!this.awdStage)return;this.userAdjusted=true;if(this.root)this.root.visible=false;
+  const c=this.awdStage.group.position.clone();c.y=.42;
+  const tanV=Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2)),tanH=tanV*(this.camera.aspect||1);
+  const dist=Math.max(1.55/Math.max(.2,tanH),1.05/tanV)*1.24+.6;
+  const dir=new THREE.Vector3(.62,.42,.88).normalize();
+  this.controls.target.copy(c);this.camera.position.copy(c).addScaledVector(dir,dist);this.controls.update();
+  if(this.host?.dataset)this.host.dataset.view='awd';
+ }
  focusTransmission(){
   if(!this.transmission)return;this.userAdjusted=true;if(this.root)this.root.visible=false; // isolate the gearbox cutaway (the engine returns with resetCamera)
   const g=this.transmission.group,c=g.position.clone();c.y+=.02;
@@ -154,7 +167,7 @@ export class EngineScene {
   this.updateHeat(s);if(s.running)this.angle=mod(this.angle+s.rpm/60*TAU*dt*s.speed,CYCLE);
   if(this.root){const vibe=Math.max(0,Math.min(1,s.vibration||0))*.02;if(vibe>0)this.root.position.set(vibe*Math.sin(this.angle*37.1),vibe*.7*Math.sin(this.angle*53.3+1.2),0);else if(this.root.position.x||this.root.position.y)this.root.position.set(0,0,0);if(this.rotary)updateRotaryStage(this.rotary,this.angle,s);else if(this.boxer)updateBoxerStage(this.boxer,this.angle,s);else if(this.fly)this.fly.rotation.x=this.angle;// v4.0.0 frame-loop allocation cleanup: reuse bar vectors, the states array, and per-frame cam profile (no per-cylinder Vector3 churn).
    // Hoisted from the old per-cylinder cylinderState(this.angle,p.c,s.systemState?.tune?.valveTiming||0,camProfile(s.systemState?.tune?.camProfile)) call.
-   const enhanced=s.effects!=='basic',states=this._states||(this._states=[]),cam=camProfile(s.systemState?.tune?.camProfile),vTiming=s.systemState?.tune?.valveTiming||0,a=this._barA||(this._barA=new THREE.Vector3()),b=this._barB||(this._barB=new THREE.Vector3()),a2=this._barA2||(this._barA2=new THREE.Vector3()),b2=this._barB2||(this._barB2=new THREE.Vector3());states.length=0;for(const p of this.parts){const st=cylinderState(this.angle,p.c,vTiming,cam);states.push(st);p.piston.position.y=st.y;p.crank.rotation.x=st.theta;a.set(0,st.pinY,st.pinZ);b.set(0,st.y,0);positionBar(p.rod,a,b);a2.set(.085,st.pinY,st.pinZ);b2.set(.085,st.y,0);positionBar(p.rodCore,a2,b2);p.smallEnd.position.y=st.y;p.housing.position.y=THREE.MathUtils.lerp(p.housing.position.y,s.exploded ? .73 : 0,.10);const top=2.28,bottom=st.y+.29;const height=Math.max(.025,top-bottom);p.chamber.position.y=bottom+height/2;p.chamber.scale.y=height;p.chamber.material.color.set(s.combustion?STROKES[st.stroke].color:0x8193a6);const burn=s.systemState?.spec?burnActivity(s.systemState.spec,st.phase,s.systemState?.bench?.cycle):st.flash;p.chamber.material.opacity=s.combustion ? (enhanced?.05+burn*.16:.12+burn*.53) : .045;p.spark.material.opacity=s.combustion?(enhanced?0:burn):0;p.spark.scale.setScalar(.45+burn*1.5);p.valves[0].position.y=2.32-st.intake*.12;p.valves[1].position.y=2.32-st.exhaust*.12;}
+   const enhanced=s.effects!=='basic',dieselTint=s.systemState?.spec?.fuel==='Diesel',states=this._states||(this._states=[]),cam=camProfile(s.systemState?.tune?.camProfile),vTiming=s.systemState?.tune?.valveTiming||0,a=this._barA||(this._barA=new THREE.Vector3()),b=this._barB||(this._barB=new THREE.Vector3()),a2=this._barA2||(this._barA2=new THREE.Vector3()),b2=this._barB2||(this._barB2=new THREE.Vector3());states.length=0;for(const p of this.parts){const st=cylinderState(this.angle,p.c,vTiming,cam);states.push(st);p.piston.position.y=st.y;p.crank.rotation.x=st.theta;a.set(0,st.pinY,st.pinZ);b.set(0,st.y,0);positionBar(p.rod,a,b);a2.set(.085,st.pinY,st.pinZ);b2.set(.085,st.y,0);positionBar(p.rodCore,a2,b2);p.smallEnd.position.y=st.y;p.housing.position.y=THREE.MathUtils.lerp(p.housing.position.y,s.exploded ? .73 : 0,.10);const top=2.28,bottom=st.y+.29;const height=Math.max(.025,top-bottom);p.chamber.position.y=bottom+height/2;p.chamber.scale.y=height;p.chamber.material.color.set(s.combustion?(dieselTint&&st.stroke===0?0xff9a4a:STROKES[st.stroke].color):0x8193a6);const burn=s.systemState?.spec?burnActivity(s.systemState.spec,st.phase,s.systemState?.bench?.cycle):st.flash;p.chamber.material.opacity=s.combustion ? (enhanced?.05+burn*.16:.12+burn*.53) : .045;p.spark.material.opacity=s.combustion?(enhanced?0:burn):0;p.spark.scale.setScalar(.45+burn*1.5);p.valves[0].position.y=2.32-st.intake*.12;p.valves[1].position.y=2.32-st.exhaust*.12;}
    const sys=s.systemState||{},vdt=s.running?dt*s.speed:dt;
    if(this.mechanics)updateMechanicalDetail(this.mechanics,{angle:this.angle,states,power:s.power,bench:sys.bench,throttle:s.throttle??0,tune:sys.tune||{},dt:vdt,time:now/1000});
    if(this.renderMechanics)updateRenderMechanics(this.renderMechanics,{angle:this.angle,bench:sys.bench,time:now/1000,heat:this.fx?.heat??0});
@@ -165,9 +178,10 @@ export class EngineScene {
    if(this.hybrid)updateHybrid(this.hybrid,s.power,this.angle,s.running?dt*s.speed:0);
    if(this.ev)updateEv(this.ev,s.power,this.angle);
    if(this.transmission&&s.transmission)updateTransmissionStage(this.transmission,s.transmission,vdt);
+   if(this.awdStage){const show=!!s.awd&&!this.engine?.ev;this.awdStage.group.visible=show;if(show&&s.awdView)updateAwdStage(this.awdStage,s.awdView,vdt);}
    if(now-this.lastUI>100){this.lastUI=now;this.onFrame(this.angle);}}
   if(now-this.lastRender<frameIntervalFor(s.quality))return;this.lastRender=now;this.controls.update();this.renderer.render(this.scene,this.camera);
  }
- dispose(){if(this.fx){disposeCombustionFx(this.fx);this.fx=null;}if(this.transmission){disposeTransmissionStage(this.transmission);this.transmission=null;}this.renderer.setAnimationLoop(null);this.resize.disconnect();this.controls.dispose();this.renderer.domElement.removeEventListener('webglcontextlost',this.lost);this.renderer.domElement.removeEventListener('webglcontextrestored',this.restored);this.renderer.domElement.removeEventListener('pointerdown',this.pointerDown);this.renderer.domElement.removeEventListener('pointerup',this.pointerUp);this.renderer.domElement.removeEventListener('pointercancel',this.pointerCancel);disposeTree(this.scene);this.envMap?.dispose?.();this.scene.environment=null;this.renderer.dispose();this.renderer.forceContextLoss?.();this.renderer.domElement.remove();this.root=null;this.parts=[];this._states=null;this._barA=this._barB=this._barA2=this._barB2=null;}
+ dispose(){if(this.fx){disposeCombustionFx(this.fx);this.fx=null;}if(this.transmission){disposeTransmissionStage(this.transmission);this.transmission=null;}if(this.awdStage){disposeAwdStage(this.awdStage);this.awdStage=null;}this.renderer.setAnimationLoop(null);this.resize.disconnect();this.controls.dispose();this.renderer.domElement.removeEventListener('webglcontextlost',this.lost);this.renderer.domElement.removeEventListener('webglcontextrestored',this.restored);this.renderer.domElement.removeEventListener('pointerdown',this.pointerDown);this.renderer.domElement.removeEventListener('pointerup',this.pointerUp);this.renderer.domElement.removeEventListener('pointercancel',this.pointerCancel);disposeTree(this.scene);this.envMap?.dispose?.();this.scene.environment=null;this.renderer.dispose();this.renderer.forceContextLoss?.();this.renderer.domElement.remove();this.root=null;this.parts=[];this._states=null;this._barA=this._barB=this._barA2=this._barB2=null;}
 }
 

@@ -64,5 +64,5 @@ export function vehicleChipName(idOrProfile){
  return compactPowertrainName(item?.name||idOrProfile?.name||'');
 }
 // Short label for the bottom engine chip on generic engines.
-const ENGINE_CHIP_NAMES={single:'Single cyl',i2:'Inline twin',i3:'Inline 3',i4:'Inline 4',i5:'Inline 5',i6:'Inline 6',v6:'V6',v8c:'V8',v8f:'V8 flat',diesel4:'I4 diesel',diesel6:'I6 diesel',ethanol4:'I4 E100',lpg4:'I4 LPG',boxer4:'Boxer 4',boxer6:'Boxer 6',v10:'V10',v12:'V12',w16:'W16',rotary:'Rotary',two250:'2-stroke',truck13:'Truck I6',marine100:'Marine I6',radial9:'Radial 9',hydrogen4:'H2 I4',f1_v10:'F1 V10',f1_v6t:'F1 V6T hybrid',bike_i4:'Superbike I4',bike_vtwin:'Sport V-twin',bike_i3:'CP3 triple',flat6:'Flat-6'};
+const ENGINE_CHIP_NAMES={single:'Single cyl',i2:'Inline twin',i3:'Inline 3',i4:'Inline 4',i5:'Inline 5',i6:'Inline 6',v6:'V6',v8c:'V8',v8f:'V8 flat',diesel4:'I4 diesel',diesel6:'I6 diesel',ethanol4:'I4 E100',lpg4:'I4 LPG',boxer4:'Boxer 4',boxer6:'Boxer 6',v10:'V10',v12:'V12',w16:'W16',rotary:'Rotary',two250:'2-stroke',truck13:'Truck I6',marine100:'Marine I6',radial9:'Radial 9',hydrogen4:'H2 I4',f1_v10:'F1 V10',f1_v6t:'F1 V6T hybrid',bike_i4:'Superbike I4',bike_vtwin:'Sport V-twin',bike_i3:'CP3 triple',flat6:'Flat-6',diesel_i6_30:'3.0 I6 diesel'};
 export function engineChipName(engine){return ENGINE_CHIP_NAMES[engine?.id]||engine?.name||'';}

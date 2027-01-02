@@ -10,15 +10,21 @@ export function advancePower(s,c,dt){
  const hybrid=!!c.hybrid,ignition=!!c.ignition,throttle=clamp(c.throttle??1,0,1),load=clamp(c.hybridLoad??Math.max(c.load||0,hybrid?(c.throttle??0):0),0,1);
  const p=c.hybridProfile||DEFAULT_HYBRID,b=hybridBands(p);
  const rawWants=ignition&&(!hybrid||hybridWantsEngine(s,c,load));
- // v3.10: minimum engine run / rest time keeps the auto start/stop from chattering.
+ // v3.10/v4.3.0: minimum engine run / rest time keeps the auto start/stop from chattering, while a
+ // clear high-load (or low-SOC) demand still restarts the engine immediately during the rest hold.
  let wantsEngine=rawWants,hold=hybrid&&ignition?clamp(Number(s.engineHold)||0,-HYBRID_ENGINE_HOLD.minOff,HYBRID_ENGINE_HOLD.minOn):0;
  if(hybrid&&ignition){
-  if(hold>0){hold=Math.max(0,hold-dt);wantsEngine=true;}
-  else if(hold<0){hold=Math.min(0,hold+dt);wantsEngine=false;}
-  if(wantsEngine!==!!s.wantsEngine)hold=wantsEngine?HYBRID_ENGINE_HOLD.minOn:-HYBRID_ENGINE_HOLD.minOff;
+  const prev=!!s.wantsEngine,urgent=rawWants&&(load>=(c.hybridProfile?.autoLoad??.62)+.08||s.soc<=b.low);
+  // Run hold keeps the engine on; rest hold blocks a restart unless a clear high-load/low-SOC demand is urgent.
+  let next=(hold<0&&!urgent)?false:hold>0?true:rawWants;
+  if(next&&hold>0)hold=Math.max(0,hold-dt);
+  if(!next&&hold<0)hold=Math.min(0,hold+dt);
+  if(next!==prev)hold=next?HYBRID_ENGINE_HOLD.minOn:-HYBRID_ENGINE_HOLD.minOff;
+  wantsEngine=next;
  }
- // Low-SOC automatic charging holds the generator at a higher speed until the target band is reached.
- const chargeBoost=hybrid&&wantsEngine&&c.mode!=='ev'&&s.soc<=b.target?.10:0;
+ // Low-SOC automatic charging holds the generator at a higher speed until the target band is reached;
+ // v4.3.0: the boost fades continuously over the last few percent instead of stepping off at the target.
+ const chargeBoost=hybrid&&wantsEngine&&c.mode!=='ev'?clamp((b.target-s.soc)/8,0,1)*.10:0;
  const target=hybrid&&wantsEngine&&c.managedHybrid?Math.min(c.maxRPM||6500,Math.max(950,(c.maxRPM||6500)*(.28+load*.47+(c.mode==='charge'?.09:0)+chargeBoost))):acceleratorTarget(throttle,c.targetRPM||IDLE_RPM,hybrid,c.maxRPM??(hybrid?6500:9000),c.idleRPM??IDLE_RPM);
  const motion=engineMotion(s,c,dt,wantsEngine,!hybrid||s.soc>1+p.starterKW*dt/(3600*p.batteryKWh)*100,target);
  const fuelCut=motion.phase==='running'&&!hybrid&&!!c.fuelCut;

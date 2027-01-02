@@ -12,6 +12,8 @@ export const ENGINE_OPERATING_PROFILES=Object.freeze({
  hybrid_v8:e(750,1.06,.80,.41),hybrid_truck:e(650,1.06,.50,.49,'single',1.45,1300,2350),
  diesel4:e(750,1.03,.55,.47,'single',1.25,1800,4000),
  diesel6:e(650,1.05,.51,.48,'single',1.10,1350,2600),
+ // v4.3.0 dedicated 3.0 L inline-six turbo diesel (high compression, low redline, strong low end).
+ diesel_i6_30:e(700,1.06,.56,.50,'single',1.55,1500,3000),
  ethanol4:e(800,1.05,.80,.42),lpg4:e(800,.98,.75,.40),
  boxer4:e(800,1.06,.82,.40),boxer6:e(800,1.13,.88,.41),flat6:e(850,1.13,.89,.415),
  v10:e(850,1.12,.88,.41),v12:e(850,1.13,.87,.41),w16:e(800,1.04,.80,.40,'quad',1.40,2500),
@@ -25,7 +27,7 @@ export const ENGINE_OPERATING_PROFILES=Object.freeze({
  bike_i4:e(1400,1.10,.88,.40),bike_vtwin:e(1300,1.08,.86,.40),bike_i3:e(1300,1.06,.86,.40)
 });
 export const operatingProfile=id=>ENGINE_OPERATING_PROFILES[id]||ENGINE_OPERATING_PROFILES.i4;
-export const baselineInduction=engine=>engine.vehicleProfile?{type:engine.vehicleProfile.induction,boost:engine.vehicleProfile.boost}:{type:operatingProfile(engine.id).induction,boost:operatingProfile(engine.id).boost};
+export const baselineInduction=engine=>engine.vehicleProfile?{type:engine.vehicleProfile.induction,boost:engine.vehicleProfile.boost}:engine.boostConfig?{type:engine.boostConfig.type,boost:engine.boostConfig.boost}:{type:operatingProfile(engine.id).induction,boost:operatingProfile(engine.id).boost};
 
 // Broad representative warm crank-output envelopes (kW and Nm), NOT measured
 // OEM targets. Independent plausibility guardrails for each generic architecture.
@@ -41,5 +43,5 @@ export const DYNO_ENVELOPES=Object.freeze({
  rotary:[110,220,140,270],two250:[20,43,24,45],truck13:[280,450,1900,2900],
  marine100:[1450,2600,17000,32000],radial9:[350,700,1550,2900],hydrogen4:[60,120,110,210],v8f:[310,480,425,660],
  // v4.1.0 motorsport envelopes (representative, not measured OEM targets; hybrid = generator-constrained shaft output).
- flat6:[330,430,390,510],f1_v10:[560,720,300,420],f1_v6t:[360,430,300,640],bike_i4:[130,200,75,120],bike_vtwin:[95,160,95,140],bike_i3:[75,125,65,105]
+ flat6:[330,430,390,510],diesel_i6_30:[150,260,520,820],f1_v10:[560,720,300,420],f1_v6t:[360,430,300,640],bike_i4:[130,200,75,120],bike_vtwin:[95,160,95,140],bike_i3:[75,125,65,105]
 });

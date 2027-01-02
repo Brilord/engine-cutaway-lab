@@ -21,7 +21,7 @@ import {buildReport,limitsFor,SHIMS} from '../scripts/module-report.mjs';
 
 // v3.20.0: all src modules are migrated into the six-layer layout (platform → core → {audio, render} → features → ui → app).
 // The 30 pure core modules keep the original restriction: core-only dependencies, acyclic, no React/DOM/audio/three.
-const coreModules=['math/physicsMath.js','data/engineOperatingProfiles.js','engine/cooling.js','data/vehicleProfiles.js','data/vehicleCalibration.js','data/stockFuel.js','engine/combustion.js','engine/tuning.js','drivetrain/traction.js','drivetrain/hybridPresets.js','drivetrain/transmission.js','drivetrain/transmissionPresets.js','drivetrain/longitudinal.js','drivetrain/vehicle.js','engine/engineDynamics.js','drivetrain/hybrid.js','drivetrain/ev.js','drivetrain/power.js','engine/engine.js','sim/consumption.js','engine/turbo.js','sim/bench.js','sim/simulation.js','engine/faults.js','analysis/compare.js','data/powertrainCatalog.js','analysis/drag.js','analysis/vehicleBenchmark.js','sim/monitor.js','analysis/powertrainChecks.js','data/vehicleApplications.js','data/fuelTanks.js','sim/fuelSystem.js','drivetrain/transmissionView.js','drivetrain/clutch.js','drivetrain/ers.js','drivetrain/manualMode.js','sim/replay.js','engine/thermalView.js'];
+const coreModules=['math/physicsMath.js','data/engineOperatingProfiles.js','engine/cooling.js','data/vehicleProfiles.js','data/vehicleCalibration.js','data/stockFuel.js','engine/combustion.js','engine/tuning.js','drivetrain/traction.js','drivetrain/track.js','drivetrain/hybridPresets.js','drivetrain/transmission.js','drivetrain/transmissionPresets.js','drivetrain/longitudinal.js','drivetrain/vehicle.js','drivetrain/awdView.js','engine/engineDynamics.js','drivetrain/hybrid.js','drivetrain/ev.js','drivetrain/power.js','engine/engine.js','engine/diesel.js','engine/customBuild.js','sim/consumption.js','engine/turbo.js','sim/bench.js','sim/simulation.js','engine/faults.js','analysis/compare.js','data/powertrainCatalog.js','analysis/drag.js','analysis/vehicleBenchmark.js','sim/monitor.js','analysis/powertrainChecks.js','data/vehicleApplications.js','data/fuelTanks.js','sim/fuelSystem.js','drivetrain/transmissionView.js','drivetrain/clutch.js','drivetrain/ers.js','drivetrain/manualMode.js','sim/replay.js','engine/thermalView.js'];
 const srcRoot=resolve(dirname(fileURLToPath(import.meta.url)),'../src');
 const readSrc=p=>readFileSync(resolve(srcRoot,p),'utf8');
 const walk=(dir,out=[])=>{for(const name of readdirSync(resolve(srcRoot,dir))){const p=dir?dir+'/'+name:name;if(statSync(resolve(srcRoot,p)).isDirectory())walk(p,out);else out.push(p);}return out;};
@@ -170,9 +170,9 @@ test('v3.20 storage: only platform/storage.js touches localStorage directly; pre
  assert.deepEqual(uiPrefs.readUiPrefs(null,'en'),{mode:'simple',lang:'en',tipsDismissed:false});
 });
 
-test('v3.20 i18n: en.js and ko.js have identical key sets (808 keys) and translate falls back to English',()=>{
+test('v3.20 i18n: en.js and ko.js have identical key sets (897 keys) and translate falls back to English',()=>{
  const enKeys=Object.keys(EN),koKeys=Object.keys(KO);
- assert.equal(enKeys.length,808);assert.equal(koKeys.length,808);
+ assert.equal(enKeys.length,897);assert.equal(koKeys.length,897);
  assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
  assert.deepEqual(Object.keys(uiI18n.STRINGS),['en','ko']);
  assert.equal(uiI18n.translate('fr','cluster.title'),EN['cluster.title']);
@@ -181,8 +181,8 @@ test('v3.20 i18n: en.js and ko.js have identical key sets (808 keys) and transla
  assert.equal(uiI18n.detectLanguage('ko-KR'),'ko');assert.equal(uiI18n.normalizeLang('ja'),'en');
 });
 
-test('v3.12 barrels and shims: audio/model/index.js exposes the 35 public names and old paths re-export the same API',()=>{
- assert.equal(Object.keys(audioModel).length,35);
+test('v3.12 barrels and shims: audio/model/index.js exposes the 41 public names and old paths re-export the same API',()=>{
+ assert.equal(Object.keys(audioModel).length,41);
  assert.deepEqual(Object.keys(audioModelShim).sort(),Object.keys(audioModel).sort());
  for(const name of ['audioParams','audioActive','exhaustCharacter','richExhaustHarmonics','shiftCutEvent','exhaustSpace','formantBands','masterGain'])assert.equal(typeof audioModel[name],'function',name);
  const shimKeys=Object.keys(uiPrefsShim).sort(),union=[...new Set([...Object.keys(uiPrefs),...Object.keys(uiI18n),...Object.keys(uiTerms),...Object.keys(uiTips),...Object.keys(uiStatus),...Object.keys(audioPrefs),...Object.keys(clusterRegistry)])].sort();

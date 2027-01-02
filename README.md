@@ -214,6 +214,16 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
 
+## V4.30 — Driving track, grade & grip, pops/anti-lag/BOV, Custom Engine Builder, diesel & 4WD, hybrid overhaul, shift & traction haptics
+
+- **Track, grade & tire grip**: Flat strip / Mountain touge / Winding circuit with distance-based elevation grade and cornering curvature; gravity slope force, friction-ellipse cornering load, corner drag/slide, and live track HUD (grade %, lateral G, surface μ, slip state). Low-grip wet option added.
+- **Exhaust pops & bangs, anti-lag, BOV**: pure trigger/gain model (`audio/model/pops.js`) + player scheduling — high-RPM lift-off pops/bangs, aggressive downshift bangs, rev-blip crackle, toggleable turbo anti-lag crackle loop, turbo BOV whoosh + flutter train. Electric motor noise stays at the v4.2.0 very quiet envelope.
+- **Custom Engine Builder**: I4/I6/V6/V8/Flat-6/V12, displacement, NA/turbo/twin-turbo boost, redline, compression, gears/final drive, gasoline/diesel/hybrid; saved builds in `localStorage` (create/rename/duplicate/delete), load into the live simulator + 3D cutaway, compare curves / weight-to-power / est. 0–100 / top speed against stock presets.
+- **Diesel & 4WD**: 3.0 L Inline-6 Turbo Diesel preset (16.8:1, glow-plug preheat HUD, 4,800 rpm, diesel clatter, compression-ignition tint) and a 4WD/AWD torque-vectoring 3D cutaway (transfer case, prop shafts, diffs, axles, four wheels) with live front/rear and left/right split.
+- **Hybrid overhaul**: electric launch demand fixed (throttle-scaled motor request), continuous charge-share taper, min-off hold overrun by clear demand, ramped power-split charge throttle, shared shift torque-fill smoothing.
+- **Haptics**: upshift thud, downshift double-pulse, sequential paddle click, grind stutter, and severity-scaled traction/TCS pulses with cooldown, all respecting the haptics toggle and unsupported devices.
+- **Tested**: Node tests, `npm run modules` 0 violations, production build, offline HTML and Playwright smoke. Version 4.3.0 / subtitle V4.30.
+
 ## V4.20 — Manual clutch & H-pattern, F1 ERS/DRS, replay card, thermal cutaway & Boxer Flat-6
 
 - **Manual gearbox**: switch to **M** for an H-pattern gate (N/1–6/R) and clutch pedal on cars, or paddles on F1, motorcycles and DCT/PDK cars. Clutch bite window, stall/bog, grind rejection and auto-clutch assist; the 3D gearbox cutaway mirrors the clutch plate.

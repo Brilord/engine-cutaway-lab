@@ -1,6 +1,6 @@
 // data-only — Korean UI strings (694 keys). Edit together with en.js; the key sets must match (tests/architecture.test.js).
 export const KO={
-  'app.subtitle':'V4.20 · 클러치·H시프터 · F1 ERS/DRS · 리플레이 카드 · 냉각 · 플랫6 · 최고 화질',
+  'app.subtitle':'V4.30 · 트랙·그립 · 팝/앤티래그/BOV · 커스텀 빌더 · 디젤·4WD · 하이브리드 개선 · 변속·트랙션 햅틱 · 최고 화질',
   'cluster.button':'계기판','cluster.title':'계기판 스타일','cluster.sub':'실시간 계기를 마음에 드는 모습으로 골라요','cluster.close':'계기판 스타일 닫기','cluster.listAria':'계기판 스타일 목록','cluster.switchAria':'계기판 스타일 — 지금: {name}. 눌러서 바꿔요.','cluster.next':'다음 계기판 스타일','cluster.nextAria':'다음 계기판 스타일로 바꾸기','cluster.note':'스타일은 계기 모습만 바꾸고, 모든 값은 같은 실시간 시뮬레이션에서 나와요.',
   'cluster.speed':'속도','cluster.rpm':'RPM','cluster.power':'출력','cluster.delta':'Δ 0–100','cluster.throttle':'가속','cluster.brake':'브레이크','cluster.gearLabel':'기어','cluster.limit':'한계','cluster.redline':'레드라인','cluster.tempShort':'온도','cluster.boostShort':'부스트','cluster.oilShort':'오일','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'클래식 아날로그','cluster.style.classic.short':'클래식','cluster.style.classic.desc':'빨간 바늘의 클래식 아날로그 2-다이얼과 가운데 기어 표시',
@@ -47,7 +47,7 @@ export const KO={
   'settings.sound':'소리 켜짐','settings.soundOff':'소리 꺼짐','settings.volume':'음량 {n}%','settings.volumeAria':'엔진 소리 음량',
   'settings.audioNote':'엔진 소리는 점화 순서·점화 주파수·부스트·노킹·하이브리드 모터 상태로 실시간 합성해요 (녹음 없음, Web Audio).',
   'settings.haptics':'진동 피드백','settings.hapticsOn':'진동 켜짐','settings.hapticsOff':'진동 꺼짐',
-  'settings.hapticsNote':'가속 페달을 밟으면 가볍게 한 번, 25·50·75 %를 지날 때 부드럽게 짧게, 100 %에서 또렷하게 한 번, 떼면 가볍게 울려요. Android는 진동 권한이 필요하고 진동 모터가 없는 기기에서는 조용해요.',
+  'settings.hapticsNote':'진동 피드백: 가속 페달을 밟으면 가볍게 한 번, 25·50·75 %에서 부드럽게 짧게, 100 %에서 또렷하게 한 번, 떼면 가볍게 울려요. 기어를 올리면 짧고 또렷하게, 내리거나 레브 매치하면 두 번, F1·바이크 시퀀셜은 가볍게 톡, 그라인드 변속은 거칠게 떨려요. 바퀴가 헛돌거나 트랙션 컨트롤이 작동하면 미끄러짐 정도에 따라 빠르게 짧게 울립니다. Android는 진동 권한이 필요하고 진동 모터가 없는 기기에서는 조용해요.',
   'settings.width':'데스크톱 패널 너비 {n} px','settings.reset':'기본값으로 초기화',
   'settings.note':'시뮬레이션과 렌더링은 별개예요. 화질을 바꿔도 엔진 성능 값은 변하지 않아요.',
   'settings.language':'언어','settings.viewMode':'보기 모드','settings.mode.simple':'쉬운 보기 · 주행만','settings.mode.pro':'전문가 보기 · 모든 패널과 데이터','settings.close':'화면 설정 닫기',
@@ -285,5 +285,11 @@ export const KO={
   'replay.fuel':'연료 사용',
   'replay.cardAria':'공유용 PNG 기록 카드 미리보기',
   'replay.download':'PNG 기록 카드 내보내기',
-  'replay.note':'엔진이 작동하는 동안 초당 20회 표본을 기록합니다. 재생·타임라인 이동·재생 속도로 기록된 데이터에서 계기판, 차트, 3D 단면을 다시 구동하며, 최고 출력·토크, 최고 속도, 0–100 km/h, 연료 사용량과 속도·RPM·출력 곡선이 담긴 PNG 기록 카드를 내보낼 수 있습니다.'
+  'replay.note':'엔진이 작동하는 동안 초당 20회 표본을 기록합니다. 재생·타임라인 이동·재생 속도로 기록된 데이터에서 계기판, 차트, 3D 단면을 다시 구동하며, 최고 출력·토크, 최고 속도, 0–100 km/h, 연료 사용량과 속도·RPM·출력 곡선이 담긴 PNG 기록 카드를 내보낼 수 있습니다.',
+  // v4.3.0 트랙·그립·4WD·커스텀 빌더·디젤 예열·앤티래그
+  'track.section':'트랙·경사·타이어 그립','track.panel':'주행 트랙과 노면','track.panelAria':'주행 트랙, 경사, 타이어 그립','track.selectAria':'주행 트랙 선택','track.flat':'평지 직선','track.touge':'산악 투게','track.circuit':'굽이 서킷','track.desc.flat':'평탄한 직선 — 기준 가속·기어비','track.desc.touge':'급경사 오르막·내리막과 헤어핀','track.desc.circuit':'좌우 코너가 이어지는 굽이 서킷','track.grade':'경사','track.lateralG':'횡가속도','track.cornerSpeed':'코너 한계 속도','track.gripCap':'그립 한계','track.slip':'휠 슬립','track.stateLabel':'접지 상태','track.state.grip':'그립','track.state.slip':'휠스핀 / TCS','track.state.abs':'ABS','track.state.slide':'슬라이드','track.surface':'노면','track.surface.dry':'마른 노면','track.surface.wet':'젖은 노면(저마찰)','track.surface.gravel':'자갈','track.surface.ice':'빙판','track.surface.lowgrip':'저그립 연마면','track.hudAria':'{track} · 경사 {grade}% · 그립 {mu} · 횡 {latG} g · {state}','track.note':'경사는 실제 중력 성분으로 차를 밀고 당기며, 코너링은 타이어 마찰 타원의 일부를 써서 구동·제동에 남는 그립이 줄어듭니다. 젖은·자갈·빙판·저그립 노면은 마찰계수를 낮춰 휠스핀과 트랙션 햅틱이 더 쉽게 울립니다. 오르막은 엔진 부하·연료·발열을 키우고, 내리막은 엔진브레이크를 위해 일찍 다운시프트합니다.',
+  'awd.toggle':'4WD','awd.toggleAria':'4WD / AWD 토크 배분 3D 단면 보기 전환','awd.legend.title':'4WD 토크 배분','awd.front':'앞축','awd.rear':'뒤축','awd.left':'왼쪽','awd.right':'오른쪽','awd.torque':'토크 앞/뒤','awd.tcs':'트랙션 컨트롤이 미끄러지는 바퀴를 제어','awd.vectoring':'토크 벡터링 작동',
+  'builder.name':'빌드 이름','builder.save':'빌드 저장','builder.load':'시뮬레이터로 불러오기','builder.reload':'빌드 다시 불러오기','builder.layout':'실린더 배열','builder.layout.i4':'인라인 4','builder.layout.i6':'인라인 6','builder.layout.v6':'V6','builder.layout.v8':'V8 크로스플레인','builder.layout.flat6':'플랫 6 박서','builder.layout.v12':'V12','builder.fuel':'연료','builder.fuel.gasoline':'가솔린','builder.fuel.diesel':'디젤(압축착화)','builder.fuel.hybrid':'가솔린 + 하이브리드 어시스트','builder.aspiration':'흡기 방식','builder.asp.na':'자연흡기','builder.asp.turbo':'싱글 터보','builder.asp.twin':'트윈 터보','builder.displacement':'배기량 (L)','builder.redline':'레드라인 (RPM)','builder.compression':'압축비','builder.boost':'부스트 목표 (bar)','builder.gears':'단수','builder.finalDrive':'종감속비','builder.estAccel':'예상 0–100 km/h','builder.estTop':'예상 최고속','builder.note':'빌드는 라이브 엔진으로 3D 단면·다이노·주행 솔버에 바로 불러와집니다. 배기량으로 보어·스트로크를 정하고, 기어비와 종감속은 선택한 값으로 구성합니다. 예상치는 축약 물리 모델 기반 추정치이며 실측 데이터가 아닙니다.','builder.saved':'저장된 빌드','builder.empty':'저장된 빌드가 없습니다 — 위에서 설정한 뒤 빌드 저장을 누르세요.','builder.rename':'이름 변경','builder.renameSave':'확인','builder.duplicate':'복제','builder.delete':'삭제','builder.compareTitle':'재고 프리셋과 비교','builder.compareStock':'재고 프리셋','builder.compareNote':'양쪽 모두 같은 라이브 다이노 스윕과 간단한 도로 추정을 사용합니다. 0–100과 최고속은 런치 컨트롤·변속 시간·날씨를 생략한 추정치입니다.','builder.custom':'커스텀','builder.stock':'재고','builder.mass':'중량 / 출력','builder.hpPerTon':'중량당 출력','builder.customCurve':'커스텀','builder.stockCurve':'재고',
+  'diesel.glow.title':'글로우 플러그','diesel.glow.ready':'준비됨','diesel.glow.preheating':'예열 중',
+  'sound.antilag':'앤티래그 크래클','sound.antilag.on':'켬','sound.antilag.off':'끔','sound.antilag.note':'터보 엔진 전용: 고회전에서 부스트가 남아 있을 때 스로틀을 놓으면 배기가 빠르게 터지며 터보 회전을 유지합니다(뱅뱅 앤티래그). 기본은 꺼짐입니다.','sound.antilag.na':'앤티래그는 터보 엔진에서만 사용할 수 있습니다.'
 };

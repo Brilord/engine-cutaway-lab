@@ -57,7 +57,7 @@ test('v3.14 diesel hardware is chosen from the fuel spec, covering hybrid_diesel
  assert.ok(scene.includes("const dieselFuel=getSpec(engine).fuel==='Diesel'"),'diesel recognised by fuel');
  assert.ok(scene.includes('const diesel=dieselFuel;'),'cylinder hardware uses the fuel-based flag');
  const diesels=ENGINES.filter(e=>getSpec(e).fuel==='Diesel').map(e=>e.id).sort();
- assert.deepEqual(diesels,['diesel4','diesel6','hybrid_diesel','hybrid_truck','marine100','truck13']);
+ assert.deepEqual(diesels,['diesel4','diesel6','diesel_i6_30','hybrid_diesel','hybrid_truck','marine100','truck13']);
  assert.deepEqual(diesels.filter(id=>!id.startsWith('diesel')),['hybrid_diesel','hybrid_truck','marine100','truck13'],'these four were drawn with a petrol spark plug before v3.14');
  // the other 3D builders already went by fuel
  assert.ok(scene.includes('this.mechanics=buildMechanicalDetail(this.root,this.parts,engine,span,this.fly,{steel,dark,bright,brass},getSpec(engine).fuel);'));
@@ -155,11 +155,11 @@ test('v3.14 smoke keeps the throttle held while tapping the boost badge and wait
 });
 
 test('v3.14 version metadata and docs are bumped',()=>{
- const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'4.2.0');
- const lock=JSON.parse(root('package-lock.json'));assert.equal(lock.version,'4.2.0');assert.equal(lock.packages[''].version,'4.2.0');
- assert.ok(EN['app.subtitle'].includes('V4.20')&&KO['app.subtitle'].includes('V4.20'));
+ const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'4.3.0');
+ const lock=JSON.parse(root('package-lock.json'));assert.equal(lock.version,'4.3.0');assert.equal(lock.packages[''].version,'4.3.0');
+ assert.ok(EN['app.subtitle'].includes('V4.30')&&KO['app.subtitle'].includes('V4.30'));
  assert.ok(root('CHANGELOG.md').includes('## v3.14.0'));assert.ok(root('README.md').includes('## V3.14'));
  assert.ok(root('ARCHITECTURE.md').includes('v3.14.0'));
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.20')"));
- assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());assert.equal(Object.keys(EN).length,808);
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.30')"));
+ assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());assert.equal(Object.keys(EN).length,897);
 });

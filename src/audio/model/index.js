@@ -4,5 +4,6 @@ export {MAX_HARMONICS,REFERENCE_RPM,engineHasDieselNote,eventsPerRevolution,cycl
 export {exhaustSamples,exhaustHarmonics,harmonicSpectrum,richExhaustSamples,richExhaustHarmonics} from './waveform.js';
 export {EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning,exhaustCharacter,EXHAUST_ROOMS,EXHAUST_SPACE_DEFAULTS,exhaustSpace} from './character.js';
 export {shiftCutEvent,idleLope,softClip,blowOffEvent,masterGain} from './events.js';
+export {popTraits,overrunPopEvent,antiLagEvent,ANTILAG_LIMITS,turboBlowOffEvent,BOV_LIMITS} from './pops.js';
 export {AUDIO_MIX,formantBands,bandpassMagnitude,exhaustBandEnergy,audioAudibility} from './mix.js';
 export {audioActive,audioParams,audioTelemetryInput} from './params.js';

@@ -86,6 +86,7 @@ export function TuningWorkshop({lab}){
     <div className="balanceEnds"><span>{t('sound.balanceLeft')}</span><span>{t('sound.balanceRight')}</span></div>
     <label className="label">{t('sound.room')}<select aria-label={t('sound.room')} value={lab.exhaustRoom} onChange={e=>lab.setExhaustRoom(e.target.value)}>{['off','street','tunnel','dyno'].map(r=><option key={r} value={r}>{t('sound.room.'+r)}</option>)}</select></label>
     <label className="benchRange">{t('sound.boost')} <b>{Math.round(lab.exhaustBoost*100)}%</b><input aria-label={t('sound.boost')} type="range" min="1" max="2" step=".05" value={lab.exhaustBoost} onChange={e=>lab.setExhaustBoost(+e.target.value)}/></label>
+    <div className="antiLagRow" data-testid="anti-lag-row"><button type="button" className={'antiLagToggle'+(lab.antiLag?' selected':'')} aria-pressed={!!lab.antiLag} disabled={!boostApplicable} data-testid="anti-lag-toggle" onClick={()=>lab.setAntiLag(!lab.antiLag)}>{t('sound.antilag')} {lab.antiLag?t('sound.antilag.on'):t('sound.antilag.off')}</button><p className="consoleNote">{boostApplicable?t('sound.antilag.note'):t('sound.antilag.na')}</p></div>
     <p className="consoleNote">{t('sound.characterNote',{name:t('sound.character.'+(lab.exhaustCharacterId||'generic'))})}</p>
     <p className="consoleNote">{t('tuning.exhaust.note')}</p>
    </section>

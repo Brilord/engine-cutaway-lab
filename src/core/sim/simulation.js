@@ -13,6 +13,7 @@ import {sanitizeFaults,boostLeakFactor,misfireEffect,limpScale} from '../engine/
 import {boostTarget,boostSpoolScale,camProfile,idleRpmScale} from '../engine/tuning.js';
 import {manualDriveState,evaluateShift,CLUTCH,clutchEngagement} from '../drivetrain/clutch.js';
 import {initialErs,stepErs,ERS_MODES} from '../drivetrain/ers.js';
+import {initialGlow,advanceGlow,isDieselEngine} from '../engine/diesel.js';
 
 export const zeroOutput=()=>({kw:0,hp:0,torque:0,availableKW:0});
 export function initialSimulation(engine){
@@ -20,7 +21,7 @@ export function initialSimulation(engine){
  const hp=engine.hybrid?hybridProfile(engine.id):null;
  const parallel=!!hp?.parallel;
  if(parallel)power.soc=clamp(hp.ersSocStart??70,0,100);
- return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle(),fuel:initialFuel(engine),ers:parallel?initialErs(hp):null};
+ return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle(),fuel:initialFuel(engine),ers:parallel?initialErs(hp):null,glow:initialGlow(engine)};
 }
 function fuelRates(c,p,turbo,throttle){return consumption(c.engine,p,throttle,c.engine.twoStroke?.02:.001,turbo.boost*(c.tune.intercooler?1:.88),c.tune);}
 function estimateOutput(c,p,turbo,throttle,spec,bench){const rates=fuelRates(c,p,turbo,throttle);return tunedOutput(c.engine,p,rates,throttle,spec,c.tune,bench,c.turboType);}
@@ -56,7 +57,10 @@ function stepOnce(s,c,dt){
  // given a small charging throttle (and higher e-CVT speed) so surplus output refills the battery
  // at a stop, while rolling or under light load — without changing the wheel demand.
  const psCharging=!!v.powerSplit&&c.ignition&&!v.transmission.bench&&!!s.vehicle.psCharging;
- const psChargeThrottle=psCharging?clamp(.27+(PS_SOC.target-(s.vehicle.batterySOC??65))*.006,.24,.45):0;
+ // v4.3.0: ramp the power-split auto-charge throttle over ~0.25 s so the generator load blends in/out smoothly.
+ const psTarget=psCharging?clamp(.27+(PS_SOC.target-(s.vehicle.batterySOC??65))*.006,.24,.45):0;
+ const psRamp=psTarget>0||(s.vehicle.psChargeRamp||0)>0?clamp((s.vehicle.psChargeRamp||0)+clamp(psTarget-(s.vehicle.psChargeRamp||0),-dt/.25,dt/.25),0,.45):0;
+ const psChargeThrottle=psRamp;
  const engineThrottle=v.powerSplit?Math.max(throttle,psChargeThrottle):throttle;
  // Faults default to 0 (off): tune and multipliers are then exact identities.
  const faults=sanitizeFaults(c.faults),boostAllowed=!!(TURBO_TYPES[c.turboType]?.max>0)&&(c.boostLimit||0)>0;
@@ -84,7 +88,7 @@ function stepOnce(s,c,dt){
   const base={...s.power,rpm:0,phase:c.ignition?'ev':'off',combustion:false,fuelCut:false,wantsEngine:false,engineHold:0,engineKW:0,generatorKW:0,starterKW:0,motorAssistKW:0,systemInputKW:0,engineChargeKW:0,psCharging:false};
   const motorAvailableKW=evMotorAvailableKW(s.power,{evProfile:evP,ignition:c.ignition,motorDemand},dt);
   const interim={...base,motorAvailableKW,motorKW:motorAvailableKW,motorTorque:powered?Math.min(evP.motorNm*throttle,motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
-  const vehicle=advanceVehicle(s.vehicle,{spec,power:interim,output:zeroOutput(),selector,ignition:c.ignition,hybrid:false,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true},dt);
+  const vehicle=advanceVehicle(s.vehicle,{spec,power:interim,output:zeroOutput(),selector,ignition:c.ignition,hybrid:false,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true,psChargeRamp:psRamp},dt);
   const actualMotorKW=powered?vehicle.wheelKW/v.efficiency:0;
   const electric=evPower(s.power,{evProfile:evP,ignition:c.ignition,motorDemand,actualMotorKW,regenKW:vehicle.regenKW,motorShaftRPM:driving?vehicle.shaftRPM:undefined},dt);
   const motorTorque=powered?Math.min(evP.motorNm*throttle,electric.motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft||1))):0;
@@ -93,7 +97,8 @@ function stepOnce(s,c,dt){
   const rates=consumption(c.engine,power,throttle,.001,0,tune);
   const turbo=advanceTurbo(s.turbo,{...power,rpm:0},throttle,spec,c.turboType,0,dt,1,1);
   const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
-  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed)};
+  const glow=advanceGlow(s.glow||initialGlow(c.engine),{ignition:c.ignition,running:false,coolantC:bench.coolant,ambientC:tune.ambientC,dt});
+  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed),glow};
  }
  // v4.2.0 F1 TRUE PARALLEL HYBRID (MGU-K on the driveline): the 1.6 L turbo V6 drives through
  // the 8-speed gearbox as a combustion engine and the 120 kW MGU-K sums its torque directly onto
@@ -123,10 +128,13 @@ function stepOnce(s,c,dt){
   const pFinal={...pP,soc:ers.soc,motorKW:deployKW,motorAvailableKW:Math.max(deployKW,combined.availableKW),motorTorque:mgukTorque,regenKW:ers.regenKW,batteryKW:ers.batteryKW,engineKW:iceOut.kw,generatorKW:0,starterKW:0,wantsEngine:iceActive,engineHold:0,drsActive:ers.drsActive,drs:!!c.drs,deployWh:ers.deployWh,harvestWh:ers.harvestWh};
   const vehicleP=advanceVehicle(s.vehicle,{spec,power:pFinal,output:combined,selector,ignition:c.ignition,hybrid:true,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:ers.soc,revCeiling,speedGoverned:true},dt);
   const benchP=advanceBench(s.bench,pFinal,ratesP,combined,spec,{...tune,roadSpeed:Math.abs(vehicleP.speed),brake:driving?0:tune.brake},dt);
-  return {power:pFinal,turbo:turboP,rates:ratesP,output:combined,bench:benchP,vehicle:vehicleP,meter:integrateMeter(s.meter,ratesP,dt),fuel:stepFuel(fuel,ratesP.fuelLph,dt,vehicleP.speed),ers:{...ers,drs:!!c.drs}};
+  const glow=advanceGlow(s.glow||initialGlow(c.engine),{ignition:c.ignition,running:!!pFinal.combustion,coolantC:benchP.coolant,ambientC:tune.ambientC,dt});
+  return {power:pFinal,turbo:turboP,rates:ratesP,output:combined,bench:benchP,vehicle:vehicleP,meter:integrateMeter(s.meter,ratesP,dt),fuel:stepFuel(fuel,ratesP.fuelLph,dt,vehicleP.speed),ers:{...ers,drs:!!c.drs},glow};
  }
  const hybridLoad=driving?throttle:Math.max(c.load||0,throttle);
- const motorDemand=hybrid&&driving?Math.min(hp.motorKW*throttle,hp.motorNm*throttle*Math.max(45,rpmToOmega(shaft))/1000):undefined;
+ // v4.3.0 hybrid electric launch fix: the motor power request is the throttle-scaled motor rating (torque is
+ // limited after the bus settlement) instead of a shaft-speed-scaled demand that collapsed to ~12 kW at a standstill.
+ const motorDemand=hybrid&&driving?hp.motorKW*throttle:undefined;
  const fuelCut=!hybrid&&(driving&&(!v.powerSplit&&(shaft>revCeiling||throttle===0&&shaft>spec.idleRPM+450))||!driving&&engineThrottle===0&&s.power.rpm>spec.idleRPM+550);
  const command={ignition:c.ignition&&!s.bench.thermal?.shutdown&&!starved,hybrid,hybridProfile:hp,targetRPM:revCeiling,maxRPM:spec.maxRPM,idleRPM:spec.idleRPM*idleRpmScale(tune.camProfile),mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle:engineThrottle,driveRPM,fuelCut,motorDemand,motorShaftRPM:hybrid&&driving?shaft:undefined};
  let power;
@@ -161,9 +169,10 @@ function stepOnce(s,c,dt){
  const after=faultMultiply({...s,power},faults,spec);
  if(!hybrid){
   const output=scaleOutput(tunedOutput(c.engine,power,rates,fueling,spec,tune,s.bench,c.turboType),after.scale);
-  const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:command.ignition,hybrid:false,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true},dt);
+  const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:command.ignition,hybrid:false,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true,psChargeRamp:psRamp},dt);
   const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
-  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed)};
+  const glow=advanceGlow(s.glow||initialGlow(c.engine),{ignition:command.ignition,running:!!power.combustion,coolantC:bench.coolant,ambientC:tune.ambientC,dt});
+  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed),glow};
  }
  // Series hybrid: one capability evaluation (tunedOutput), one pre-traction motor
  // capability query, and one authoritative hybridPower settlement per step.
@@ -172,13 +181,14 @@ function stepOnce(s,c,dt){
  const dispatchCommand={...command,generatorLimit:capability.availableKW,motorDemand:motorLimit};
  const motorAvailableKW=hybridMotorAvailableKW(s.power,dispatchCommand,power,hybridLoad,dt);
  const interim={...power,motorAvailableKW,motorKW:motorAvailableKW,motorTorque:driving?Math.min(hp.motorNm*throttle,motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
- const vehicle=advanceVehicle(s.vehicle,{spec,power:interim,output:capability,selector,ignition:command.ignition,hybrid:true,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true},dt);
+ const vehicle=advanceVehicle(s.vehicle,{spec,power:interim,output:capability,selector,ignition:command.ignition,hybrid:true,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true,psChargeRamp:psRamp},dt);
  const actualMotorKW=driving?vehicle.wheelKW/v.efficiency:undefined;
  const electric=hybridPower(s.power,{...dispatchCommand,actualMotorKW,regenKW:vehicle.regenKW,motorShaftRPM:driving?vehicle.shaftRPM:undefined},power,hybridLoad,dt,power.wantsEngine);
  power={...interim,...electric,motorTorque:driving?Math.min(hp.motorNm*throttle,electric.motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
  const output=shaftLimitedOutput(capability,power);
  const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
- return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed)};
+ const glow=advanceGlow(s.glow||initialGlow(c.engine),{ignition:command.ignition,running:!!power.combustion,coolantC:bench.coolant,ambientC:tune.ambientC,dt});
+ return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed),glow};
 }
 // Integrate with a bounded 10 ms step, independent of UI or display refresh.
 export function stepSimulation(s,c,dt){

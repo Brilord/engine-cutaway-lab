@@ -1,4 +1,4 @@
-# Engine Cutaway Lab — Architecture (v4.2.0)
+# Engine Cutaway Lab — Architecture (v4.3.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
 v3.12.0(1단계, 동작 무변경)에서 기반을 잡고, v3.13.0 버그 감사·`render/mechanics`, v3.14.0 감사 3차, v3.15.0 점진 가속 페달·햅틱, v3.16.0 Tuning Workshop, v3.17.0 전 동력계 소리·모바일 아날로그 계기판, v3.18.0 하이브리드 다단 기어·순수 EV(`core/drivetrain/ev.js`)·모터 소음 감소, v3.19.0 로터리 Wankel 3D(`render/assemblies/rotaryScene.js`)·V12 812를 거쳐, **v3.20.0에서 모듈화 2~4단계를 완료**했다: 오디오 플레이어(`audio/player/*`), 렌더 어댑터(`render/fx/*`, `render/EngineScene.js`, `render/mechanics/*`, `render/model/*`, `render/assemblies/*`), UI·컨트롤러(`features/*`, `app/shell/*`, `app/workspaces/*`, `app/dialogs/*`, `app/controller/*`)를 분해하고 **모든 `src/` 파일에 레이어·크기·고아 가드**를 강제한다.
@@ -115,6 +115,8 @@ node scripts/exhaust-samples.mjs out/   # 오프라인 배기 WAV 통계 비교
 ```
 
 ## 7. 마이그레이션 이력
+
+- **v4.3.0**: 트랙·경사·그립(`core/drivetrain/track.js`, `traction.js` friction ellipse, `vehicle.js` corner drag/slide), 4WD 토크 벡터링 뷰(`core/drivetrain/awdView.js`)과 3D 단면(`render/assemblies/awdScene.js`), 디젤 프리셋 `diesel_i6_30`·글로우 플러그(`core/engine/diesel.js`), 배기 팝·앤티래그·BOV 이벤트(`audio/model/pops.js` → `audio/player/voices.js`), 커스텀 엔진 빌더(`core/engine/customBuild.js`, `ui/customBuildStore.js`, `app/controller/useCustomBuilds.js`, `features/engine/CustomBuilder*.jsx`), 하이브리드 전동 발진·충전 곡선·정지 히스테리시스 개선, 변속·트랙션 햅틱(`platform/haptics.js`, `platform/hapticTriggers.js`), UI(`features/drive/TrackPanel.jsx`, `features/stage/TrackHud.jsx`, `styles/v430.css`), 저장 키 `engine-lab-antilag`·`engine-lab-custom-builds`, i18n 897키, 컨트롤러 키 추가.
 
 - **v4.2.0**: 수동 클러치·H패턴(`core/drivetrain/clutch.js`·`manualMode.js`, `features/drive/{ClutchPedal,HShifter,ManualHShifter}.jsx`), F1 병렬 하이브리드 ERS/DRS(`core/drivetrain/ers.js`, `features/drive/{ErsPanel,ErsHud}.jsx`), 주행 리플레이·PNG 카드(`core/sim/replay.js`, `app/controller/useReplay.js`, `features/replay/{ReplayPanel,statsCard}.jsx|js`), 냉각·열 컷어웨이(`core/engine/thermalView.js`, `render/assemblies/thermalScene.js`, `features/stage/ThermalHud.jsx`)와 박서 플랫6(`flat6`, `render/assemblies/boxerScene.js`), 스프링 감쇠 가속 페달(`ui/pedalSpring.js`, `features/engine/Accelerator.jsx`, `styles/v420.css`), i18n 808키, 컨트롤러 130키.
 

@@ -280,11 +280,11 @@ test('v4.2.0 animated transmission stage: builds every visible component and ani
  assert.ok(transScene.TRANS_GEOM.inputY-transScene.TRANS_GEOM.layshaftY===transScene.TRANS_GEOM.shaftD,'shaft spacing equals the gear centre distance');
 });
 
-test('v4.2.0 i18n & UI: fuel gauge, fuel card and transmission labels exist in EN and KO (808 keys)',()=>{
+test('v4.2.0 i18n & UI: fuel gauge, fuel card and transmission labels exist in EN and KO (897 keys)',()=>{
  const keys=['fuel.title','fuel.section','fuel.lph','fuel.used','fuel.flow','fuel.economyAvg','fuel.economyNow','fuel.range','fuel.refuel','fuel.refuelAria','fuel.low','fuel.empty','fuel.emptyNote','fuel.hudAria','fuel.note','trans.view','trans.toggleAria','trans.legend.title','trans.part.path','trans.part.gears','trans.part.input','trans.part.layshaft','trans.part.synchro','trans.part.finalDrive','trans.part.diff','trans.part.clutch','trans.part.motor','trans.state.gear','trans.state.shifting','trans.state.clutchLocked','trans.state.clutchOpen','trans.state.ev','trans.state.input','trans.state.output'];
  for(const k of keys){assert.ok(EN[k]&&EN[k].length>1,'EN '+k);assert.ok(KO[k]&&KO[k].length>1,'KO '+k);if(k!=='fuel.lph')assert.notEqual(EN[k],KO[k],k+' translated');}
- assert.equal(Object.keys(EN).length,808);assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
- assert.ok(EN['app.subtitle'].includes('V4.20')&&KO['app.subtitle'].includes('V4.20'));
+ assert.equal(Object.keys(EN).length,897);assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
+ assert.ok(EN['app.subtitle'].includes('V4.30')&&KO['app.subtitle'].includes('V4.30'));
  // Fuel HUD hides for pure EVs and shows gauge/refuel + live readouts
  const hud=src('features/fuel/FuelHud.jsx');
  for(const tok of ['hasLiquidFuel(fuel)','data-testid="fuel-hud"','data-testid="fuel-pct"','data-testid="fuel-litres"','data-testid="fuel-flow"','data-testid="fuel-used"','data-testid="fuel-economy"','data-testid="fuel-refuel"','onClick={lab.refuel}','fuel.empty','fuel.low'])assert.ok(hud.includes(tok),'FuelHud '+tok);
@@ -299,7 +299,7 @@ test('v4.2.0 i18n & UI: fuel gauge, fuel card and transmission labels exist in E
 
 test('v4.2.0 docs & version: 4.2.0 package, CHANGELOG, README, ARCHITECTURE and smoke markers',()=>{
  const pkg=JSON.parse(readRoot('package.json')),lock=JSON.parse(readRoot('package-lock.json'));
- assert.equal(pkg.version,'4.2.0');assert.equal(lock.version,'4.2.0');assert.equal(lock.packages[''].version,'4.2.0');
+ assert.equal(pkg.version,'4.3.0');assert.equal(lock.version,'4.3.0');assert.equal(lock.packages[''].version,'4.3.0');
  assert.ok(readRoot('CHANGELOG.md').includes('## v4.2.0'));assert.ok(readRoot('README.md').includes('## V4.20'));assert.ok(readRoot('ARCHITECTURE.md').includes('v4.2.0'));
- assert.ok(readRoot('scripts/smoke.mjs').includes("offlineHtml.includes('V4.20')"));
+ assert.ok(readRoot('scripts/smoke.mjs').includes("offlineHtml.includes('V4.30')"));
 });

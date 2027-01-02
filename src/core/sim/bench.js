@@ -6,7 +6,7 @@ import {initialCooling,stepCooling,thermalDerate} from '../engine/cooling.js';
 import {tuningTorqueFactor,timingTorqueTrim,tuningHeatOffset,boostTarget,boostSpoolScale} from '../engine/tuning.js';
 import {evMotorCurve} from '../drivetrain/ev.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-export const defaultTune=()=>({brake:0,cooling:1,fanMode:"auto",ambientC:25,pumpEfficiency:1,thermostatMode:"auto",oilLevel:100,timing:0,valveTiming:0,mixture:0,intercooler:true,labels:true,systems:true,roadSurface:"dry",roadGrade:0,driveLayout:"auto",tractionControl:true,abs:true,regen:true,payloadKg:0,aeroMode:"top"});
+export const defaultTune=()=>({brake:0,cooling:1,fanMode:"auto",ambientC:25,pumpEfficiency:1,thermostatMode:"auto",oilLevel:100,timing:0,valveTiming:0,mixture:0,intercooler:true,labels:true,systems:true,roadSurface:"dry",roadGrade:0,driveLayout:"auto",tractionControl:true,abs:true,regen:true,payloadKg:0,aeroMode:"top",track:"flat"});
 export const initialBench=(ambient=25)=>({coolant:ambient,thermal:initialCooling(ambient),oilTemp:ambient,exhaust:ambient,oilPressure:0,health:100,co2:0,peakHP:0,peakTorque:0,efficiency:0,pressure:0,fuelPressure:0,loadKW:0,cycle:null,bsfc:0,bmep:0,knock:0});
 export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
  const tcfg=tune||{};
@@ -30,7 +30,8 @@ export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
 
  const risk=power.combustion?knockRisk(spec,{manifoldBar:rates.manifoldBar||.2},tcfg,bench.coolant):0;
  const factor=(1-.20*risk)*clamp(1-Math.abs((tcfg.timing||0)-2)*.003,.8,1)*clamp(bench.health/100,.15,1)*thermalDerate(bench.coolant,bench.thermal?.blockTemp,spec.coolingType)*( ['roots','screw','centrifugal'].includes(type)?.89:1)*timingTorqueTrim(tcfg.timing,risk);
- const compressionFactor=clamp(1+(spec.compression-10)*.012,.85,1.12);const availableKW=o.availableKW*factor*compressionFactor;
+ // v4.3.0: high-compression diesel keeps its efficiency advantage but a gentler slope so diesel cycles stay below 50 % brake thermal efficiency.
+ const compressionFactor=clamp(1+(spec.compression-10)*(spec.fuel==='Diesel'?.0035:.012),.85,1.12);const availableKW=o.availableKW*factor*compressionFactor;
  // The crank/generator capability is computed once; a series hybrid's shaft
  // load (generator demand) is applied separately with shaftLimitedOutput().
  const capability={...o,availableKW};

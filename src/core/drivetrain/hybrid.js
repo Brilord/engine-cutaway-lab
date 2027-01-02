@@ -68,7 +68,10 @@ function hybridDispatch(s,c,motion,load,dt,wantsEngine){
  if(soc<ceiling){
   if(mode==='charge')desiredCharge=p.chargeTargetKW*clamp((ceiling-soc)/6,.25,1);
   else if(mode!=='ev'&&(wantsEngine??s.wantsEngine)){
-   const band=soc<=b.target?1:soc<b.target+15?.5:.28;
+   // v4.3.0: continuous charge-share curve (no step change at the target SOC band edge), so the
+   // generator load and engine RPM glide instead of hunting when SOC crosses the band.
+   const above=Math.max(0,soc-b.target),span=Math.max(1,ceiling-b.target);
+   const band=soc<=b.target?1:above<15?1-.5*(above/15):.5-.22*clamp((above-15)/Math.max(1,span-15),0,1);
    const taper=clamp((ceiling-soc)/HYBRID_SOC.taper,0,1);
    desiredCharge=p.chargeTargetKW*band*taper;
   }
@@ -91,11 +94,13 @@ export function hybridPower(s,c,motion,load,dt,wantsEngine){
  const motorAvailableKW=Math.min(demand,Math.max(0,generatorKW+discharge-starterKW)*MOTOR_EFF);
  const motorKW=Math.min(motorAvailableKW,Math.max(0,c.actualMotorKW??motorAvailableKW));
  const actualGenerator=Math.min(generatorKW,Math.max(0,motorKW/MOTOR_EFF+starterKW+charge-regenKW));
+ // v4.3.0 torque-blend share: fraction of electrical demand supplied by the engine-generator this step (0 = pure EV, 1 = generator-led).
+ const engineShare=clamp(actualGenerator/Math.max(.05,motorKW/MOTOR_EFF+Math.min(charge,desiredCharge)),0,1);
  const batteryKW=motorKW/MOTOR_EFF+starterKW-actualGenerator-regenKW;
  const soc=clamp(s.soc-batteryKW*dt/(3600*p.batteryKWh)*100,RESERVE_SOC,100);
  const target=c.motorShaftRPM??(c.ignition&&motorKW>.01?600+load*(p.motorMaxRPM*.73-600):0);
  const motorRPM=c.motorShaftRPM!=null?Math.max(0,target):s.motorRPM+clamp(target-s.motorRPM,-3000*dt,4000*dt);
- return {soc,motorRPM,regenKW,engineKW:actualGenerator/GEN_EFF,generatorKW:actualGenerator,motorKW,motorAvailableKW,batteryKW,starterKW,wantsEngine};
+ return {soc,motorRPM,regenKW,engineKW:actualGenerator/GEN_EFF,generatorKW:actualGenerator,motorKW,motorAvailableKW,batteryKW,starterKW,wantsEngine,engineShare:+engineShare.toFixed(3),chargeCommandKW:+Math.min(charge,desiredCharge).toFixed(2)};
 }
 
 // v3.10: one glanceable operating state for the HUD and the hybrid panel.

@@ -26,6 +26,53 @@ export const voices={
   };
   this.burbleTimer=setTimeout(loop,90);
  },
+
+ // v4.3.0 overrun pop / bang / crackle event with bounded gain envelope (uses the existing burst cap).
+ scheduleOverrunPop(pop,p,traits){
+  if(!this.ctx||!this.wantSound)return;
+  const ps=Math.min(1.5,Math.max(0,Number(p?.popScale??1)));
+  const level=Math.max(0,Number(p?.popGain??0)*.9+Number(p?.popScale??1)*.12);
+  const scale=Math.min(1.35,.55+.45*ps);
+  const emit=()=>{
+   if(!this.ctx||this.ctx.state!=='running')return;
+   const k=Math.max(0,Math.min(1,pop.intensity))*(traits?.popScale??1);
+   const dur=(pop.kind==='bang'?.09:.05)+Math.random()*.05;
+   const hz=pop.kind==='bang'?90+Math.random()*140:pop.kind==='crackle'?420+Math.random()*520:260+Math.random()*360;
+   this.emitBurst(Math.min(.95,.28+.42*k)*scale,dur,hz,.6,MAX_POP_VOICES,'popVoices',pop.kind==='bang'?'thump':pop.kind==='crackle'?'crack':'pop');
+  };
+  const n=Math.max(1,Math.min(3,pop.count||1));emit();
+  for(let i=1;i<n;i++){const t=setTimeout(()=>{this.flutterTimers=this.flutterTimers.filter(x=>x!==t);emit();},28+i*(24+Math.random()*30));this.flutterTimers.push(t);}
+  void level;
+ },
+ // v4.3.0 anti-lag crackle loop: rapid low-level cracks bounded by the pure event rate/gain envelope.
+ scheduleAntiLag(al){
+  if(this.antLagTimer||!this.ctx||!this.wantSound)return;
+  const loop=()=>{
+   this.antLagTimer=null;
+   if(!this.ctx||this.ctx.state!=='running'||!this.lastParams?.antiLagAllowed)return;
+   const a=this.lastAntiLag;if(!a?.active)return;
+   this.emitBurst(Math.min(.26,a.gain)*(.6+Math.random()*.6),.022+Math.random()*.03,110+Math.random()*260,.8,MAX_POP_VOICES,'popVoices','crack');
+   const ms=1000/Math.max(4,a.rateHz)*(.55+Math.random()*.9);
+   this.antLagTimer=setTimeout(loop,Math.max(45,Math.min(400,ms)));
+  };
+  this.antLagTimer=setTimeout(loop,50);
+ },
+ // v4.3.0 turbo BOV whoosh followed by a decaying flutter train.
+ emitBov(bov,p){
+  if(!this.ctx)return;
+  const ps=Math.min(1.3,Math.max(.4,p?.popScale??1));
+  this.emitBurst(bov.whooshGain*ps,bov.duration,1500,.9,MAX_BURST_VOICES,'burstVoices','hiss');
+  const n=Math.max(1,Math.min(5,bov.flutters||1));
+  for(let i=1;i<=n;i++){
+   const t=setTimeout(()=>{
+    this.flutterTimers=this.flutterTimers.filter(x=>x!==t);
+    if(!this.ctx||this.ctx.state!=='running'||!this.wantSound)return;
+    const decay=1-i/(n+1.2);
+    this.emitBurst(Math.max(.02,bov.flutterGain*ps*decay),.028,620+Math.random()*520,1,MAX_BURST_VOICES,'burstVoices','crack');
+   },Math.round(i*(1000/Math.max(8,bov.flutterHz))));
+   this.flutterTimers.push(t);
+  }
+ },
  scheduleMisfire(){
   if(this.misfireTimer||!this.ctx)return;
   const loop=()=>{

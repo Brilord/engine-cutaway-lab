@@ -58,6 +58,12 @@ const CHAR_DEFS={
  'bike_i4':{label:{en:'Superbike I4 · 14,500 rpm wail',ko:'슈퍼바이크 I4 · 14,500 rpm 웨일'},lowBody:.88,midBass:.98,growl:1.2,howl:1.72,brightness:1.3,popBoost:1.15,overrun:1.2,burble:1.0,crackle:1.05,reflection:.12,lowThrob:.05,attack:.82,quirky:.03},
  'bike_vtwin':{label:{en:'V-twin · 90° thump',ko:'V트윈 · 90° 썸프'},lowBody:1.38,midBass:1.28,growl:1.14,howl:.76,brightness:.9,popBoost:1.2,overrun:1.3,burble:1.5,crackle:1.3,reflection:.14,lowThrob:.28,attack:1.15,quirky:.07},
  'bike_i3':{label:{en:'Inline-3 CP3 · 240° howl',ko:'인라인3 CP3 · 240° 하울'},lowBody:1.02,midBass:1.06,growl:1.14,howl:1.42,brightness:1.14,popBoost:1.1,overrun:1.15,burble:1.05,crackle:1.05,reflection:.15,lowThrob:.1,attack:.95,quirky:.045},
+ // v4.4.0 new engine characters: twin-turbo V12 (deep low-mid swell), supercharged V8 (muscle surge),
+ // odd-fire inline-5 turbo (distinctive 5-cylinder warble) and narrow-angle VR6 (tight smooth growl).
+ 'v12_tt':{label:{en:'Twin-turbo V12 · deep low-mid swell',ko:'트윈터보 V12 · 묵직한 저중역 스웰'},lowBody:1.38,midBass:1.18,growl:1.02,howl:.62,brightness:.84,popBoost:.9,overrun:1.14,burble:.95,crackle:.82,reflection:.27,lowThrob:.23,attack:1.08,quirky:.02},
+ 'v8_sc':{label:{en:'Supercharged V8 · deep surge & blower whine',ko:'슈퍼차저 V8 · 묵직한 저역·블로워 휘슬'},lowBody:1.44,midBass:1.32,growl:1.04,howl:.8,brightness:.86,popBoost:1.0,overrun:1.3,burble:1.45,crackle:1.05,reflection:.24,lowThrob:.24,attack:1.08,quirky:.04},
+ 'i5_turbo':{label:{en:'I5 turbo · odd-fire warble',ko:'I5 터보 · 홀수 점화 워블'},lowBody:.9,midBass:1.22,growl:1.16,howl:.98,brightness:.98,popBoost:1.12,overrun:1.22,burble:1.35,crackle:1.15,reflection:.2,lowThrob:.15,attack:1.02,quirky:.075},
+ 'vr6_32':{label:{en:'VR6 · tight narrow-angle growl',ko:'VR6 · 좁은 각 스무스 그로울'},lowBody:1.1,midBass:1.1,growl:1.14,howl:1.02,brightness:.98,popBoost:1.05,overrun:1.15,burble:1.1,crackle:1.05,reflection:.2,lowThrob:.1,attack:1.0,quirky:.035},
 };
 function architectureCharacterId(engine){
  const id=engine?.id||'single';

@@ -95,7 +95,7 @@ test('v4.0.0 EV UI: EV wording, quick tip, battery badge and 808-key i18n parity
  }
  assert.equal(EN['ev.powerOn'],'Power on'); assert.equal(EN['ev.powerOff'],'Power off');
  assert.equal(EN['pedal.powerToDrive'],'TAP POWER TO DRIVE'); assert.equal(KO['pedal.powerToDrive'],'전원 켜고 밟기');
- assert.equal(Object.keys(EN).length,897); assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
+ assert.equal(Object.keys(EN).length,909); assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
  assert.ok(TERMS.battery&&TERMS.battery.ko[1].length>15);
  const acc=src('features/engine/Accelerator.jsx');
  assert.ok(acc.includes('ev=false')&&acc.includes("t(ev?'pedal.powerToDrive':'pedal.startToRev')"));

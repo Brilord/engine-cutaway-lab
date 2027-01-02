@@ -30,6 +30,7 @@ import {useLabRuntime} from './useLabRuntime.js';
 import {useReplay} from './useReplay.js';
 import {useCustomBuilds} from './useCustomBuilds.js';
 import {readAntiLag,writeAntiLag} from '../../audio/prefs.js';
+import {selectorHapticEvent,dispatchHapticEvent} from '../../platform/hapticTriggers.js';
 
 export function useEngineLab(){
  const [id,setEngineId]=useState('single'),[custom,setCustom]=useState(null),[vehicleId,setVehicleId]=useState('');
@@ -53,7 +54,7 @@ export function useEngineLab(){
  // v4.2.0: manual clutch pedal, auto-clutch assist, thermal cutaway toggle, F1 DRS flap, run replay.
  const [clutch,setClutchState]=useState(0),[clutchAssist,setClutchAssist]=useState(true),[thermalView,setThermalView]=useState(false),[drs,setDrs]=useState(false);
  const hPattern=useMemo(()=>manualShiftKind(engine,spec)==='hpattern',[engine,spec]);
- const gateRef=useRef({seq:0,target:null}),replayRef=useRef(null),replayActiveRef=useRef(false);
+ const gateRef=useRef({seq:0,target:null}),replayRef=useRef(null),replayActiveRef=useRef(false),grindSeqRef=useRef(0);
  if(!replayRef.current)replayRef.current=createReplay();
  const effectiveTune=useMemo(()=>{const t=applyTuningToTune(tune,tuning,{preset:exhaustPreset,popIntensity,balance});return turboType!=='none'&&boostLimit>0?t:{...t,boostPct:0};},[tune,tuning,exhaustPreset,popIntensity,balance,turboType,boostLimit]);
  // v3.6 fault & diagnostics: intensities 0..100 (%), every fault defaults to 0 (healthy).
@@ -64,7 +65,7 @@ export function useEngineLab(){
  const {power,turbo,bench,output,meter,rates,vehicle}=snapshot;
  const mount=useRef(null),scene=useRef(null),audio=useRef(null),audioStarting=useRef(false),soundMuted=useRef(false),latest=useRef({}),simulation=useRef(snapshot),fallbackAngle=useRef(0),historyRef=useRef([]);
  const sampleAt=useRef(0),publishAt=useRef(0);
- latest.current={engine,ignition,paused,targetRPM,mode,load,sound,volume,speed,throttle,brake,selector,turboType,boostLimit,tune:effectiveTune,tuning,exhaustPreset,popIntensity,balance,vehicleId:selectedVehicle?.id||'',exhaustRoom,exhaustBoost,faults,fxMode,clutch,clutchAssist,hPattern,thermalView,drs,antiLag:antiLag&&turboType!=='none'&&turboType!=='none',awdView,manualSeq:gateRef.current.seq,manualTarget:gateRef.current.target,replayActive:replayActiveRef.current};
+ latest.current={engine,ignition,paused,targetRPM,mode,load,sound,volume,speed,throttle,brake,selector,turboType,boostLimit,tune:effectiveTune,tuning,exhaustPreset,popIntensity,balance,vehicleId:selectedVehicle?.id||'',exhaustRoom,exhaustBoost,faults,fxMode,clutch,clutchAssist,hPattern,thermalView,drs,antiLag:antiLag&&turboType!=='none'&&turboType!=='none',awdView,manualSeq:gateRef.current.seq,manualTarget:gateRef.current.target,grindSeq:grindSeqRef.current,replayActive:replayActiveRef.current};
  const publish=()=>setSnapshot(simulation.current);
  // v3.15.0 progressive accelerator (ui/accelPedal.js pure model). The 25 ms simulation clock advances the ramp
  // (fixed-dt, physics-friendly: no dependence on rAF pacing) for touch press, drag-to-reduce and the keyboard
@@ -85,20 +86,23 @@ export function useEngineLab(){
  function applyCustomBuild(build){const eng=builds.loadBuild(build);releasePedals();setClutchState(0);setDrs(false);gateRef.current={seq:0,target:null};const sp=getSpec(eng);setMode(sp.hybridProfile?.parallel?'balanced':m=>['recharge','balanced','overtake'].includes(m)?'auto':m);setVehicleId('');setCustom(null);setTune(defaultTune());setFaults(FAULT_DEFAULTS);setIgnition(false);setPaused(false);setTargetRPM(sp.maxRPM);const ind=baselineInduction(eng);setTurboType(ind.type);setBoostLimit(ind.boost);setSelector('D');setEngineId(eng.id);}
  function setTrack(id){setTune(t=>({...t,track:id}));}
  function changeBrake(v){const n=paused?0:Math.max(0,Math.min(1,v));if(n>.02)releaseThrottle();latest.current.brake=n;setBrake(n);}
- function changeSelector(v){const benchOnly=engine.radial||engine.id==='marine100';if(!['P','R','N','D','M'].includes(v))return;if(benchOnly&&v!=='N')return;const speed=simulation.current.vehicle.speed;if(v==='P'&&Math.abs(speed)>.3)return;if(v==='R'&&speed>.3)return;if((v==='D'||v==='M')&&speed<-.3)return;releasePedals();if(v!=='M'){latest.current.clutch=0;setClutchState(0);}latest.current.selector=v;simulation.current={...simulation.current,vehicle:{...simulation.current.vehicle,shiftRequest:0}};setSelector(v);}
+ function changeSelector(v){const benchOnly=engine.radial||engine.id==='marine100';if(!['P','R','N','D','M'].includes(v))return;if(benchOnly&&v!=='N')return;const speed=simulation.current.vehicle.speed;if(v==='P'&&Math.abs(speed)>.3)return;if(v==='R'&&speed>.3)return;if((v==='D'||v==='M')&&speed<-.3)return;const prev=latest.current.selector||selector;releasePedals();if(v!=='M'){latest.current.clutch=0;setClutchState(0);}latest.current.selector=v;simulation.current={...simulation.current,vehicle:{...simulation.current.vehicle,shiftRequest:0}};setSelector(v);
+  // v4.4.0: Neutral / Reverse (and drive engagement) selector clicks get their own soft double-tick detent.
+  if(prev!==v)dispatchHapticEvent(hapticsRef.current,selectorHapticEvent(prev,v));}
  // Manual mode: queue a shift request that the next simulation step consumes (over-rev downshifts are refused in planTransmission).
- function shiftManual(dir){if(latest.current.selector!=='M')return;const d=dir>0?1:-1;const vehicle=simulation.current.vehicle;simulation.current={...simulation.current,vehicle:{...vehicle,shiftRequest:Math.max(-2,Math.min(2,(vehicle.shiftRequest||0)+d))}};hapticsRef.current?.shift();publish();}
+ // v4.4.0: the shift haptic is fired once by the runtime when the gear change lands (no duplicate tick here).
+ function shiftManual(dir){if(latest.current.selector!=='M')return;const d=dir>0?1:-1;const vehicle=simulation.current.vehicle;simulation.current={...simulation.current,vehicle:{...vehicle,shiftRequest:Math.max(-2,Math.min(2,(vehicle.shiftRequest||0)+d))}};publish();}
  // v4.2.0 H-pattern gate: accepts N/R and forward gears only with the clutch disengaged, a rev-match or auto-clutch assist.
- function grindFeedback(){hapticsRef.current?.grind?.();simulation.current={...simulation.current,vehicle:{...simulation.current.vehicle,grindTimer:.45}};publish();}
+ function grindFeedback(){grindSeqRef.current+=1;latest.current.grindSeq=grindSeqRef.current;hapticsRef.current?.grind?.();simulation.current={...simulation.current,vehicle:{...simulation.current.vehicle,grindTimer:.45}};publish();}
  function selectGate(g){
   if(!hPattern)return;const s=simulation.current,v=vehicleSpec(spec,engine.hybrid);
   const canOpen=clutchAssist||clutchEngagement(latest.current.clutch||0)<=.35;
-  if(g===0||g===-1){if(!canOpen||(g===-1&&Math.abs(s.vehicle.speed)>.3)){grindFeedback();return;}if(g===-1&&s.vehicle.speed>.3){grindFeedback();return;}changeSelector(g===-1?'R':'N');hapticsRef.current?.shift();return;}
+  if(g===0||g===-1){if(!canOpen||(g===-1&&Math.abs(s.vehicle.speed)>.3)){grindFeedback();return;}if(g===-1&&s.vehicle.speed>.3){grindFeedback();return;}changeSelector(g===-1?'R':'N');return;}
   if(s.vehicle.speed<-.3)return;if(selector==='D'||selector==='N'||selector==='R')changeSelector('M');
   const count=gearCount(v),target=Math.max(1,Math.min(count,Math.round(g))),cur=Math.max(1,Math.min(count,Math.round(s.vehicle.gear)||1));
   const verdict=evaluateShift({current:cur,target,gearCount:count,rpm:s.power.rpm,shaft:shaftRPM(Math.abs(s.vehicle.speed),cur,v),pedal:latest.current.clutch||0,assist:!!clutchAssist,needsClutch:true,revCeiling:Math.max(spec.idleRPM,Math.min(targetRPM||spec.maxRPM,spec.maxRPM)),shaftAt:g2=>shaftRPM(Math.abs(s.vehicle.speed),g2,v)});
   if(!verdict.accepted){grindFeedback();return;}
-  gateRef.current={seq:gateRef.current.seq+1,target};latest.current.manualSeq=gateRef.current.seq;latest.current.manualTarget=target;hapticsRef.current?.shift();
+  gateRef.current={seq:gateRef.current.seq+1,target};latest.current.manualSeq=gateRef.current.seq;latest.current.manualTarget=target;
  }
  function resetVehicle(){if(simulation.current.vehicle.speed>.3)return;simulation.current={...simulation.current,vehicle:initialVehicle()};publish();}
  const updateScene=(s,c)=>applySceneUpdate(scene.current,s,c);

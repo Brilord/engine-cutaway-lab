@@ -1,4 +1,4 @@
-# Engine Cutaway Lab — Architecture (v4.3.0)
+# Engine Cutaway Lab — Architecture (v4.4.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
 v3.12.0(1단계, 동작 무변경)에서 기반을 잡고, v3.13.0 버그 감사·`render/mechanics`, v3.14.0 감사 3차, v3.15.0 점진 가속 페달·햅틱, v3.16.0 Tuning Workshop, v3.17.0 전 동력계 소리·모바일 아날로그 계기판, v3.18.0 하이브리드 다단 기어·순수 EV(`core/drivetrain/ev.js`)·모터 소음 감소, v3.19.0 로터리 Wankel 3D(`render/assemblies/rotaryScene.js`)·V12 812를 거쳐, **v3.20.0에서 모듈화 2~4단계를 완료**했다: 오디오 플레이어(`audio/player/*`), 렌더 어댑터(`render/fx/*`, `render/EngineScene.js`, `render/mechanics/*`, `render/model/*`, `render/assemblies/*`), UI·컨트롤러(`features/*`, `app/shell/*`, `app/workspaces/*`, `app/dialogs/*`, `app/controller/*`)를 분해하고 **모든 `src/` 파일에 레이어·크기·고아 가드**를 강제한다.
@@ -40,7 +40,7 @@ platform → core → {audio/model, audio/prefs, audio/player, audio/offline, re
 | `core/data/*` | 실차 11·엔진 31 카탈로그·연료·캘리브레이션 | `VEHICLE_PROFILES`·`findVehicle`·`CATALOG`… | core | `tests/vehicle-profiles.test.js` 등 |
 | `core/sim/*` | 100Hz 결정론 스텝·다이노·소비·모니터 | `initialSimulation`·`stepSimulation`… | core | `tests/all-powertrains.test.js` 등 |
 | `core/analysis/*` | 비교·드래그·벤치마크·물리 검증 | `runVehicleSuite`·`runPowertrainChecks`… | core | `tests/v360-improvements.test.js` 등 |
-| `audio/model` | 엔진→배기 파형·고조파·합성 파라미터(순수, 35 export) | `audioParams`·`audioActive`·`exhaustCharacter`… | core | `tests/audio-model.test.js` 등 |
+| `audio/model` | 엔진→배기 파형·고조파·합성 파라미터(순수)·터보 음색 예산(`turboTone.js`) | `audioParams`·`audioActive`·`exhaustCharacter`·`TURBO_AUDIO`… | core | `tests/audio-model.test.js`·`tests/v4400-*` |
 | `audio/prefs` | 배기 튜닝·공간 설정 저장 | `readExhaustTuning`·`writeExhaustSpace`… | audio/model, platform | `tests/v3110-exhaust-bugs.test.js` |
 | `audio/player` | WebAudio 그래프·보이스·방 임펄스 | `EngineAudio` (graph: `masterChain`·`exhaustSources`·`exhaustBus`·`noiseLayers`·`motorLayer`, `voices`, `roomImpulse`) | core, audio/model, audio/prefs, platform | `tests/v3130-bugs-detail.test.js`, `tests/v3140-bugs.test.js`, smoke |
 | `audio/offline` | Node 오프라인 렌더·스펙트럼 | `sweepExhaustScenario`·`renderExhaustOffline`… | core, audio/model | `tests/v3100-hybrid-audio.test.js` |
@@ -115,6 +115,8 @@ node scripts/exhaust-samples.mjs out/   # 오프라인 배기 WAV 통계 비교
 ```
 
 ## 7. 마이그레이션 이력
+
+- **v4.4.0**: 신규 엔진 4종(`v12_tt` 트윈터보 V12, `v8_sc` 슈퍼차저 V8, `i5_turbo` I5 터보, `vr6_32` VR6) — `engine.js`·`consumption.js` PRESETS·`engineOperatingProfiles.js`·`fuelTanks.js`·`vehicleApplications.js`·`transmissionPresets.js`·`character.js`; 터보/슈퍼차저 고음역 수정(`audio/model/turboTone.js`의 `TURBO_AUDIO`, `params.js`·`waveform.js`·`pops.js`·`graph/noiseLayers.js` 스풀 레이어·`voices.js` BOV), 변속 햅틱 전 경로(`platform/haptics.js`·`hapticTriggers.js`·`useLabRuntime.js`·`useEngineLab.js`·`transmission.js` 큐 소비), i18n 909키.
 
 - **v4.3.0**: 트랙·경사·그립(`core/drivetrain/track.js`, `traction.js` friction ellipse, `vehicle.js` corner drag/slide), 4WD 토크 벡터링 뷰(`core/drivetrain/awdView.js`)과 3D 단면(`render/assemblies/awdScene.js`), 디젤 프리셋 `diesel_i6_30`·글로우 플러그(`core/engine/diesel.js`), 배기 팝·앤티래그·BOV 이벤트(`audio/model/pops.js` → `audio/player/voices.js`), 커스텀 엔진 빌더(`core/engine/customBuild.js`, `ui/customBuildStore.js`, `app/controller/useCustomBuilds.js`, `features/engine/CustomBuilder*.jsx`), 하이브리드 전동 발진·충전 곡선·정지 히스테리시스 개선, 변속·트랙션 햅틱(`platform/haptics.js`, `platform/hapticTriggers.js`), UI(`features/drive/TrackPanel.jsx`, `features/stage/TrackHud.jsx`, `styles/v430.css`), 저장 키 `engine-lab-antilag`·`engine-lab-custom-builds`, i18n 897키, 컨트롤러 키 추가.
 

@@ -35,8 +35,11 @@ export const noiseLayers={
   this.hissSrc=ctx.createBufferSource();this.hissSrc.buffer=this.noise;this.hissSrc.loop=true;this.hissSrc.playbackRate.value=1.83;
   this.hissFilter=ctx.createBiquadFilter();this.hissFilter.type='bandpass';this.hissFilter.frequency.value=3200;this.hissFilter.Q.value=1.1;
   this.hissGain=ctx.createGain();this.hissGain.gain.value=0;this.hissSrc.connect(this.hissFilter).connect(this.hissGain).connect(this.mix);this.hissSrc.start();
-  // Turbo spool whistle.
+  // Turbo spool whistle (v4.4.0: lowered/warm sine) and a warm band-passed spool-air whoosh underneath it.
   this.whistle=ctx.createOscillator();this.whistle.type='sine';this.whistleGain=ctx.createGain();this.whistleGain.gain.value=0;this.whistle.connect(this.whistleGain).connect(this.mix);this.whistle.start();
+  this.spoolSrc=ctx.createBufferSource();this.spoolSrc.buffer=this.noise;this.spoolSrc.loop=true;this.spoolSrc.playbackRate.value=.92;
+  this.spoolFilter=ctx.createBiquadFilter();this.spoolFilter.type='bandpass';this.spoolFilter.frequency.value=620;this.spoolFilter.Q.value=.8;
+  this.spoolGain=ctx.createGain();this.spoolGain.gain.value=0;this.spoolSrc.connect(this.spoolFilter).connect(this.spoolGain).connect(this.mix);this.spoolSrc.start();
  },
  updateNoiseLayers(p,ctx){
   smooth(this.noiseFilter.frequency,140+p.rpm*.045+p.load*260,ctx,.09);
@@ -65,5 +68,7 @@ export const noiseLayers={
   smooth(this.hissGain.gain,p.boostLeakHissGain,ctx,.06);
   smooth(this.whistle.frequency,p.turboWhistleHz,ctx,.09);
   smooth(this.whistleGain.gain,p.turboWhistleGain,ctx,.08);
+  smooth(this.spoolFilter.frequency,p.turboSpoolHz||620,ctx,.1);
+  smooth(this.spoolGain.gain,p.turboSpoolGain||0,ctx,.09);
  },
 };

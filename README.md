@@ -214,6 +214,13 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
 
+## V4.40 — Twin-Turbo V12 & new engines, warmer turbo sound, realistic gear-shift haptics
+
+- **New engine types**: flagship **Twin-Turbo V12 6.0** (`v12_tt`, 5,957 cc, 599 kW / 1,097 Nm, 7,200 rpm, 7-speed DCT, RWD) plus **Supercharged V8 6.2** (`v8_sc`, roots blower, 480 kW / 974 Nm), **Inline-5 Turbo 2.5** (`i5_turbo`, odd-fire warble, 308 kW / 492 Nm) and **VR6 3.2 narrow-angle** (`vr6_32`, 185 kW / 320 Nm). Full specs, gear ratios, tanks, dyno envelopes, search and EN/KO names/descriptions.
+- **Turbo sound fix**: whistle ceiling ~3 kHz → ≤1,150 Hz with much lower gain, new warm spool-air whoosh, turbo exhaust low-pass ceiling 3,800 Hz, softer howl/sheen, faster high-harmonic roll-off and stronger low-mid body; warmer 720 Hz BOV whoosh/flutter. Electric motor noise unchanged (v4.2.0 quiet budget).
+- **Gear-shift haptics on every change**: normal/hard upshift, downshift double-pulse / rev-match blip, DCT/F1 paddle click-thump, motorcycle clunk-kick, H-pattern gate detent + clutch-bite thunk, Neutral/Reverse double-tick, grind stutter; rapid consecutive shifts both fire; toggle and unsupported-device safe.
+- **Tested**: Node tests, `npm run modules` 0 violations, production build, offline HTML and Playwright smoke. Version 4.4.0 / subtitle V4.40.
+
 ## V4.30 — Driving track, grade & grip, pops/anti-lag/BOV, Custom Engine Builder, diesel & 4WD, hybrid overhaul, shift & traction haptics
 
 - **Track, grade & tire grip**: Flat strip / Mountain touge / Winding circuit with distance-based elevation grade and cornering curvature; gravity slope force, friction-ellipse cornering load, corner drag/slide, and live track HUD (grade %, lateral G, surface μ, slip state). Low-grip wet option added.

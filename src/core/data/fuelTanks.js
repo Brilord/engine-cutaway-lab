@@ -12,7 +12,9 @@ export const ENGINE_TANKS=Object.freeze({
  // series hybrids
  hybrid:45,hybrid_i3:40,hybrid_i4_25:55,hybrid_diesel:50,hybrid_v6:65,hybrid_v8:70,hybrid_truck:300,
  // v4.1.0 motorsport: F1 race fuel load (V10 era ~125 L, V6 turbo hybrid ~100 kg), motorcycle tanks 14-16 L
- flat6:64,f1_v10:125,f1_v6t:100,bike_i4:16,bike_vtwin:15,bike_i3:14,diesel_i6_30:70
+ flat6:64,f1_v10:125,f1_v6t:100,bike_i4:16,bike_vtwin:15,bike_i3:14,diesel_i6_30:70,
+ // v4.4.0 new engines: V12 GT 90 L, supercharged V8 66 L, I5 turbo 55 L, VR6 55 L
+ v12_tt:90,v8_sc:66,i5_turbo:55,vr6_32:55
 });
 export const DEFAULT_TANK_L=50;
 // Tank capacity in litres for an engine object (stock vehicle profile or generic engine). Pure EVs return 0.

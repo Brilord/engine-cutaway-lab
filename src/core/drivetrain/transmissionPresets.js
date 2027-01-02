@@ -34,20 +34,25 @@ const P=Object.freeze({
  // v4.2.0 dedicated flat-six sports coupe: 6-speed manual transaxle
  flat6:profile('6-speed flat-six manual',[3.91,2.32,1.61,1.24,1.0,.82],330,.55,.93,.28,.46,.11,.5),
  // v4.3.0 3.0 L turbodiesel: 8-speed automatic
- diesel_i6_30:profile('8-speed diesel automatic',[4.70,3.13,2.10,1.67,1.28,1.0,.80,.63],240,.48,.83,.26,.42,.23,.7)
+ diesel_i6_30:profile('8-speed diesel automatic',[4.70,3.13,2.10,1.67,1.28,1.0,.80,.63],240,.48,.83,.26,.42,.23,.7),
+ // v4.4.0 twin-turbo V12: 7-speed dual-clutch with a long-legged top gear; narrow-angle VR6: 6-speed manual transaxle
+ v12tt:profile('7-speed DCT twin-turbo V12',[3.30,2.12,1.55,1.19,.95,.78,.65],440,.55,.94,.27,.47,.09,.45),
+ vr6:profile('6-speed VR6 manual',[3.36,2.09,1.47,1.10,.87,.72],290,.55,.93,.28,.46,.12,.5)
 });
 const byEngine=Object.freeze({
  single:'moto',two250:'moto',i2:'twin',i3:'city',i4:'compact',i5:'touring',i6:'touring',v6:'touring',v8c:'performance',v8f:'sport',
  diesel4:'diesel',diesel6:'heavy',ethanol4:'compact',lpg4:'city',boxer4:'sport',boxer6:'sport',v10:'sport',v12:'performance',w16:'hyper',rotary:'sport',
  truck13:'truck',marine100:'marine',radial9:'radial',hydrogen4:'compact',
- f1_v10:'f1v10',bike_i4:'superbike',bike_vtwin:'vtwin',bike_i3:'cp3',flat6:'flat6',diesel_i6_30:'diesel_i6_30'
+ f1_v10:'f1v10',bike_i4:'superbike',bike_vtwin:'vtwin',bike_i3:'cp3',flat6:'flat6',diesel_i6_30:'diesel_i6_30',
+ v12_tt:'v12tt',v8_sc:'performance',i5_turbo:'sport',vr6_32:'vr6'
 });
 // Top-gear speed at redline per engine class (km/h). Higher-revving engines get a longer
 // top gear so the derived final drive stays realistic and highway rpm stays relaxed.
 const designByEngine=Object.freeze({
  single:175,two250:180,i2:195,i3:235,lpg4:235,i4:295,ethanol4:295,hydrogen4:295,i5:355,i6:355,v6:355,
  v8c:365,v12:450,v8f:390,boxer6:390,v10:390,rotary:395,boxer4:370,w16:440,diesel4:260,diesel6:175,truck13:150,
- f1_v10:375,bike_i4:300,bike_vtwin:270,bike_i3:235,flat6:330,diesel_i6_30:240
+ f1_v10:375,bike_i4:300,bike_vtwin:270,bike_i3:235,flat6:330,diesel_i6_30:240,
+ v12_tt:440,v8_sc:370,i5_turbo:330,vr6_32:290
 });
 // Each series-hybrid preset gets an application-matched stepped gearbox and a design
 // top speed at the motor redline; final drive is derived from that target so every
@@ -69,6 +74,6 @@ export function transmissionProfile(spec,radius,hybridProfile=null){
  // Fixed-ratio marine/aircraft examples represent shaft reduction, not a calibrated road vehicle.
  const bench=spec.id==='marine100'||spec.id==='radial9';
  const finalDrive=bench?1:spec.maxRPM*(2*Math.PI*radius)*.06/(designKmh*top);
- const kind=bench?'fixed':['moto','twin','sport','hyper','truck','f1v10','superbike','vtwin','cp3','flat6'].includes(key)?'clutch':'converter';
+ const kind=bench?'fixed':['moto','twin','sport','hyper','truck','f1v10','superbike','vtwin','cp3','flat6','v12tt','vr6'].includes(key)?'clutch':'converter';
  return {...p,designKmh,finalDrive,bench,kind};
 }

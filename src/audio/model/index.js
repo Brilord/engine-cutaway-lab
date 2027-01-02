@@ -7,3 +7,4 @@ export {shiftCutEvent,idleLope,softClip,blowOffEvent,masterGain} from './events.
 export {popTraits,overrunPopEvent,antiLagEvent,ANTILAG_LIMITS,turboBlowOffEvent,BOV_LIMITS} from './pops.js';
 export {AUDIO_MIX,formantBands,bandpassMagnitude,exhaustBandEnergy,audioAudibility} from './mix.js';
 export {audioActive,audioParams,audioTelemetryInput} from './params.js';
+export {TURBO_AUDIO,isForcedInductionEngine,FORCED_INDUCTION_TYPES} from './turboTone.js';

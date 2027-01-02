@@ -6,6 +6,7 @@ import {exhaustTuning,exhaustCharacter,exhaustSpace} from './character.js';
 import {formantBands,AUDIO_MIX} from './mix.js';
 import {idleLope} from './events.js';
 import {camProfile} from '../../core/engine/tuning.js';
+import {TURBO_AUDIO,isForcedInductionEngine} from './turboTone.js';
 
 // Engine-independent state mapping: live physics -> synthesis parameters.
 // Every output is finite and clamped so a NaN in telemetry can not reach the
@@ -62,9 +63,12 @@ export function audioParams(input={}){
  // v3.11: vehicle/architecture exhaust personality + procedural room space + loudness boost.
  const character=exhaustCharacter(engine,input.vehicleId||'');
  const space=exhaustSpace({room:input.room,boost:input.volumeBoost});
+ // v4.4.0 warm forced-induction voice: built-in turbo/supercharged engines + runtime turbo selection + spooled shaft.
+ const turboAudio=!!input.turboOn||isForcedInductionEngine(engine)||(boost>.02&&turboRPM>0);
  // Exhaust: muted during fuel cut (overrun/rev limiter) except for pop events.
  const exhaustGain=clamp((combustion?(fuelCut?.05:clamp(.32+.68*load,0,1)):0)*tuning.exhaustScale,0,1.6);
- const cutoffHz=clamp((260+rpm*.34+load*2500+(diesel?120:0)+(twoStroke?300:0))*tuning.cutoffScale*character.brightness*(1+(cam.highEnd-1)*.8),220,Math.min(11000,9000*Math.max(1,tuning.cutoffScale)));
+ const cutoffBase=clamp((260+rpm*.34+load*2500+(diesel?120:0)+(twoStroke?300:0))*tuning.cutoffScale*character.brightness*(1+(cam.highEnd-1)*.8),220,Math.min(11000,9000*Math.max(1,tuning.cutoffScale)));
+ const cutoffHz=turboAudio?clamp(cutoffBase*TURBO_AUDIO.cutoffScale,220,TURBO_AUDIO.cutoffCeilingHz*Math.max(1,tuning.cutoffScale*.85)):cutoffBase;
  const knockGain=knock>.55?clamp((knock-.55)*.55,0,.24):0;
  const motorPower=Math.abs(motorKW)+Math.abs(regenKW)*.7;
  // v3.17.0 EV / standby sound: a hybrid whose combustion engine is off (EV drive or auto-stop)
@@ -76,7 +80,10 @@ export function audioParams(input={}){
  // v3.18.0 (was .028 + .050·load, ceiling .10) — almost silent at low load, a faint whir at full load.
  const evHumGain=evMode?clamp((ELECTRIC_NOISE.evStandby+ELECTRIC_NOISE.evLoad*clamp(motorPower/55,0,1))*Math.max(.6,Math.min(1.5,tuning.mechScale)),0,ELECTRIC_NOISE.ceiling):0;
  const motorWhineHz=clamp(Math.max(motorRPM/60*6,hybridArch?92:0),0,6000);
- const turboWhistleHz=clamp(300+turboRPM*.018,220,6200);
+ // v4.4.0: much lower, warmer whistle ceiling/slope (was 300 + rpm*.018, ceiling 6200 Hz → ~3 kHz piercing sine).
+ const turboWhistleHz=clamp(TURBO_AUDIO.whistleBaseHz+turboRPM*TURBO_AUDIO.whistleRpmScale,TURBO_AUDIO.whistleBaseHz,TURBO_AUDIO.whistleMaxHz);
+ const turboSpoolHz=clamp(TURBO_AUDIO.spoolHz+turboRPM*.0015,TURBO_AUDIO.spoolHz,TURBO_AUDIO.spoolMaxHz);
+ const turboSpoolGain=running?clamp(clamp(boost/1.2,0,1.4)*clamp(turboRPM/90000,0,1)*TURBO_AUDIO.spoolGain*tuning.mechScale,0,TURBO_AUDIO.spoolGain*1.25*Math.max(1,tuning.mechScale)):0;
  const fireRumble=profile.rumble>0?clamp(profile.rumble*(.4+.6*load)*tuning.exhaustScale*(character.rumble??1)*cam.idleLope,0,.55*Math.max(1,cam.idleLope)):0;
  // v3.10 tone layers: formant centres, load-driven punch/growl/intake, idle lope, valve tick.
  const bands=formantBands(engine,{rpm,load});
@@ -92,9 +99,9 @@ export function audioParams(input={}){
  // overrun rumble (keeps the exhaust alive when the throttle is released and fuel is cut)
  // and lower-rpm deceleration burbles.
  const lowBodyHz=clamp(58+firingHz*.22+rpm*.006+load*22+(diesel?14:0),60,220);
- const lowBodyGain=running?clamp((.12+.32*loadCurve)*tuning.exhaustScale*(character.lowBody??1),0,.85):0;
+ const lowBodyGain=running?clamp((.12+.32*loadCurve)*tuning.exhaustScale*(character.lowBody??1)*(turboAudio?TURBO_AUDIO.lowBodyBoost:1),0,.85):0;
  const howlHz=clamp(720+rpm*.20+load*850+(diesel?-180:0),800,2400);
- const howlGain=running?clamp((.06+.62*loadCurve*(.45+.55*clamp(rpm/6500,0,1)))*tuning.exhaustScale*(character.howl??1)*(1+(cam.highEnd-1)*.7),0,1.0):0;
+ const howlGain=running?clamp((.06+.62*loadCurve*(.45+.55*clamp(rpm/6500,0,1)))*tuning.exhaustScale*(character.howl??1)*(1+(cam.highEnd-1)*.7)*(turboAudio?TURBO_AUDIO.howlScale:1),0,1.0):0;
  const overrunActive=fuelCut&&combustion&&rpm>1150;
  const overrunFactor=clamp((rpm-1150)/1800,0,1);
  const overrunGain=overrunActive?clamp((.30+.50*overrunFactor)*tuning.exhaustScale*(character.overrun??1),0,.9):0;
@@ -111,7 +118,7 @@ export function audioParams(input={}){
  // v4.1.0: Formula 1 engines (V10 and V6 turbo hybrid) add a bright high-order sheen on top of the firing harmonics.
  const f1=/^f1_/.test(engine.id||''),sheenN=n===12?24:f1?22:0,sheenRPM=n===12?8500:f1?18500:8500;
  const v12SheenHz=clamp(cycleHz*(sheenN||24),480,7200);
- const v12SheenGain=(n===12||f1)&&combustion?clamp((.03+(f1?.15:.10)*loadCurve*(.35+.65*clamp(rpm/sheenRPM,0,1)))*tuning.mechScale,0,.26):0;
+ const v12SheenGain=(n===12||f1)&&combustion?clamp((.03+(f1?.15:.10)*loadCurve*(.35+.65*clamp(rpm/sheenRPM,0,1)))*tuning.mechScale*(turboAudio?TURBO_AUDIO.sheenScale:1),0,.26):0;
  const sourceGain=Math.max(exhaustGain,overrunGain);
  return {
   engineId:engine.id||'engine',vehicleId:input.vehicleId||'',characterId:character.id,characterLabel:character.label,
@@ -124,7 +131,9 @@ export function audioParams(input={}){
   rumbleGain:+fireRumble.toFixed(4),
   // v3.10 exhaust formants & load dynamics (mobile mid-bass / mid-growl balance)
   midBassHz:bands.midBassHz,midBassQ:bands.midBassQ,growlHz:bands.growlHz,growlQ:bands.growlQ,intakeHz:bands.intakeHz,
-  punchGain:+(running?clamp((.10+.54*loadCurve)*tuning.exhaustScale*(character.midBass??1),0,.95):0).toFixed(4),
+  punchGain:+(running?clamp((.10+.54*loadCurve)*tuning.exhaustScale*(character.midBass??1)*(turboAudio?TURBO_AUDIO.punchBoost:1),0,.95):0).toFixed(4),
+  turboAudio:!!turboAudio,
+  turboSpoolHz:+turboSpoolHz.toFixed(1),turboSpoolGain:+turboSpoolGain.toFixed(4),
   growlGain:+(running?clamp((.06+.30*loadCurve+Math.min(.10,rpm/90000))*tuning.exhaustScale*(character.growl??1),0,.7):0).toFixed(4),
   // v3.17.0 phone presence band (200–800 Hz) active at low firing frequency.
   presenceGain:+presenceGain.toFixed(4),presenceHz:+presenceHz.toFixed(1),presenceQ:+(diesel?1.15:1.0).toFixed(2),
@@ -167,9 +176,10 @@ export function audioParams(input={}){
   // Boost leak: band-limited pressure hiss that follows load and boost.
   boostLeakHissHz:+clamp(2400+boost*900,1800,5200).toFixed(1),
   boostLeakHissGain:+(running&&boostLeak>0?clamp((.045+.12*load)*boostLeak*Math.min(1,.35+.65*boost),0,.16):0).toFixed(4),
-  // Turbo whistle follows turbine speed; boost sets its level.
+  // Turbo whistle follows turbine speed; boost sets its level. v4.4.0 lowered ceiling/slope/gain
+  // and layered a warm spool-air whoosh so boosted engines stay deep instead of shrill.
   turboWhistleHz:+turboWhistleHz.toFixed(1),
-  turboWhistleGain:+(running?clamp(boost*.05*(.35+.65*load)*tuning.mechScale,0,.11*Math.max(1,tuning.mechScale)):0).toFixed(4),
+  turboWhistleGain:+(running?clamp(boost*TURBO_AUDIO.whistleBaseGain*(.35+.65*load)*tuning.mechScale,0,TURBO_AUDIO.whistleGainCeiling*Math.max(1,tuning.mechScale)):0).toFixed(4),
   // Hybrid inverter whine: motor electrical frequency × pole pairs (floored at 92 Hz EV ready hum).
   motorWhineHz:+motorWhineHz.toFixed(1),
   // Hybrid inverter / EV hum: v3.18.0 subtle background layer (≤0.10 in EV & standby, rising

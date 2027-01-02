@@ -6,25 +6,39 @@
 // in the generated AndroidManifest.xml (added by scripts/android-permissions.mjs in CI). No native plugin.
 // v4.3.0: distinct gear-shift patterns (upshift thud, downshift double-pulse, paddle click, grind stutter)
 // and slip/TCS traction pulses scaled by severity with their own cooldown so it feels crisp, not buzzing.
+// v4.4.0: realistic multi-pulse pattern per gear-change path (normal/hard upshift, downshift blip, DCT/F1 paddle
+// click-thump, motorcycle clunk-kick, H-pattern gate detent + clutch-bite thunk scaled by smoothness,
+// Neutral/Reverse double-tick) with a dedicated rapid-shift gate so quick double downshifts both fire.
 
 export const HAPTICS_PATTERN = {
   press: 14,     // ms — light tap when the pedal is first pressed
   milestone: 8,  // ms — soft tick at 25 / 50 / 75 %
   detent: 28,    // ms — firmer click at full throttle (100 %)
   release: 10,   // ms — light tap when the pedal is let go
-  shift: 8,      // ms — manual gearshift paddle (legacy light tick)
+  shift: 8,      // ms — legacy light tick (kept for compatibility)
   kickdown: 20,  // ms — firmer micro-detent when the accelerator passes ~90 %
   grind: 38,     // ms — rejected clutchless gear change (synchro grind cue)
   // v4.3.0 gear-shift + traction vocabulary
-  upshift: 16,            // ms — crisp short thud on a clean upshift
-  downshift: [14, 24, 20], // ms on/off/on — firmer double pulse on downshift / rev-match
-  paddle: 6,              // ms — subtle F1 / motorcycle sequential paddle click
+  upshift: 16,            // ms — subtle smooth clutch-hand-off thump on a normal upshift
+  downshift: [14, 24, 20], // ms on/off/on — firmer double pulse on downshift
+  paddle: 6,              // ms — legacy subtle F1 / motorcycle sequential paddle click
   shiftStutter: [10, 14, 10, 14, 12], // rough stutter on a missed/grinding shift
   tractionBase: 8,        // ms — shortest TCS / wheelspin pulse at the lightest slip
   tractionRange: 12,      // ms — extra pulse length at full slip (8 → 20 ms)
+  // v4.4.0 physically distinct gear-change patterns
+  upshiftHard: [22, 10, 12],       // WOT / redline punchy shift-snap thud
+  downshiftBlip: [10, 16, 8, 14, 22], // rev-match blip + engagement double-pulse
+  paddleShift: [6, 8, 14],         // DCT / F1 / paddle ultra-tight metallic click-thump
+  motoShift: [12, 9, 18],          // motorcycle sequential crisp mechanical clunk-kick
+  hGateDetent: 6,                  // H-pattern neutral-gate detent tick
+  hPattern: [6, 14, 18],           // H-pattern neutral-gate detent + clutch-bite thunk (default mid smoothness)
+  neutral: [8, 26, 8],             // soft double-tick detent for Neutral / drive engagement
+  reverse: [8, 32, 8],             // slightly firmer gate gap for Reverse engagement
 };
 export const HAPTICS_MIN_GAP_MS = 45;
+export const SHIFT_MIN_GAP_MS = 12; // guard only against same-instant duplicates — rapid consecutive shifts both fire
 export const TRACTION_HAPTIC = Object.freeze({threshold:.12,cooldownMs:150,minPulseMs:6,maxPulseMs:20,minGapMs:20,maxGapMs:38});
+export const HPATTERN_HAPTIC = Object.freeze({tickMs:6,gapMinMs:12,gapMaxMs:16,thunkMinMs:10,thunkMaxMs:24});
 
 const defaultNavigator = () => { try { return typeof navigator !== 'undefined' ? navigator : null; } catch { return null; } };
 export function hapticsSupported(nav = defaultNavigator()) {
@@ -37,6 +51,14 @@ export function vibratePattern(nav, pattern) {
     nav.vibrate(pattern);
     return true;
   } catch { return false; }
+}
+// H-pattern shift: neutral-gate detent tick + clutch-bite thunk. smoothness 0..1 (1 = gentle clutch ease-in,
+// 0 = dumped clutch). A smoother release gives a softer, shorter thunk; dumping the clutch gives a heavy thunk.
+export function hPatternShiftPattern(smoothness = 1) {
+  const s = Number.isFinite(+smoothness) ? Math.max(0, Math.min(1, +smoothness)) : 1;
+  const gap = Math.round(HPATTERN_HAPTIC.gapMaxMs - (HPATTERN_HAPTIC.gapMaxMs - HPATTERN_HAPTIC.gapMinMs) * s);
+  const thunk = Math.round(HPATTERN_HAPTIC.thunkMaxMs - (HPATTERN_HAPTIC.thunkMaxMs - HPATTERN_HAPTIC.thunkMinMs) * s);
+  return [HPATTERN_HAPTIC.tickMs, gap, thunk];
 }
 // Slip severity (0..1) → pulsed vibration pattern: stronger slip pulse is longer and more urgent.
 // Below the threshold (or non-finite) there is no vibration (returns null).
@@ -55,17 +77,27 @@ export function tractionCooldownFor(severity){
 
 // createHaptics({nav, now, enabled}) → controller
 //   enabled (default true) gates every call; setEnabled(false) also cancels a vibration in flight.
-//   tap/step/detent/release/shift/upshift/downshift/paddle/grind/traction return true when a vibration was requested.
+//   tap/step/detent/release/shift/upshift/.../traction return true when a vibration was requested.
 //   now is injectable (ms clock) so the rate limiter is unit-testable without timers.
 export function createHaptics({ nav = defaultNavigator(), now = () => Date.now(), enabled = true } = {}) {
   let on = enabled !== false;
-  let lastAt = -Infinity, lastTractionAt = -Infinity, lastTractionCooldown = TRACTION_HAPTIC.cooldownMs;
+  let lastAt = -Infinity, lastShiftAt = -Infinity, lastTractionAt = -Infinity, lastTractionCooldown = TRACTION_HAPTIC.cooldownMs;
   const fire = (pattern, force = false) => {
     if (!on) return false;
     const t = now();
     if (!force && t - lastAt < HAPTICS_MIN_GAP_MS) return false;
     const ok = vibratePattern(nav, pattern);
     if (ok) lastAt = t;
+    return ok;
+  };
+  // Gear-change family: every accepted shift fires even when the previous one is still fresh (>= 12 ms),
+  // so a quick paddle double-downshift or rapid gate click is felt as two distinct shifts.
+  const fireShift = (pattern) => {
+    if (!on) return false;
+    const t = now();
+    if (t - lastShiftAt < SHIFT_MIN_GAP_MS) return false;
+    const ok = vibratePattern(nav, pattern);
+    if (ok) { lastShiftAt = t; lastAt = t; }
     return ok;
   };
   const controller = {
@@ -77,11 +109,18 @@ export function createHaptics({ nav = defaultNavigator(), now = () => Date.now()
     release() { return fire(HAPTICS_PATTERN.release); },
     shift() { return fire(HAPTICS_PATTERN.shift); },
     kickdown() { return fire(HAPTICS_PATTERN.kickdown, true); },
-    grind() { return fire(HAPTICS_PATTERN.grind, true); },
-    // v4.3.0 gear-shift feedback
-    upshift() { return fire(HAPTICS_PATTERN.upshift, true); },
-    downshift() { return fire(HAPTICS_PATTERN.downshift, true); },
-    paddle() { return fire(HAPTICS_PATTERN.paddle); },
+    // v4.3.0/v4.4.0 gear-shift feedback — every path has a distinct physical pattern.
+    upshift() { return fireShift(HAPTICS_PATTERN.upshift); },
+    upshiftHard() { return fireShift(HAPTICS_PATTERN.upshiftHard); },
+    downshift() { return fireShift(HAPTICS_PATTERN.downshift); },
+    downshiftBlip() { return fireShift(HAPTICS_PATTERN.downshiftBlip); },
+    paddle() { return fireShift(HAPTICS_PATTERN.paddle); }, // legacy subtle click (kept for tests/back-compat)
+    paddleShift() { return fireShift(HAPTICS_PATTERN.paddleShift); },
+    moto() { return fireShift(HAPTICS_PATTERN.motoShift); },
+    hpattern(smoothness = 1) { return fireShift(hPatternShiftPattern(smoothness)); },
+    neutral() { return fireShift(HAPTICS_PATTERN.neutral); },
+    reverse() { return fireShift(HAPTICS_PATTERN.reverse); },
+    grind() { return fireShift(HAPTICS_PATTERN.grind); },
     // v4.3.0 traction / wheel-slip pulse: severity 0..1, own cooldown shrinks with severity.
     traction(severity) {
       if (!on) return false;
@@ -95,6 +134,7 @@ export function createHaptics({ nav = defaultNavigator(), now = () => Date.now()
     },
     cancel() { try { if (nav && typeof nav.vibrate === 'function') nav.vibrate(0); } catch { /* unsupported or blocked */ } },
     get lastAt() { return lastAt; },
+    get lastShiftAt() { return lastShiftAt; },
     get lastTractionAt() { return lastTractionAt; },
   };
   return controller;

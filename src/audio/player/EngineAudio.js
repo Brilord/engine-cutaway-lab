@@ -125,7 +125,7 @@ export class EngineAudio {
   if(cut.trigger&&nowS-this.lastShift>.18){
    this.lastShift=nowS;
    const g=.5+(p.popScale??1)*.22;
-   this.emitBurst(cut.intensity*g,.05+Math.random()*.04,cut.kind==='ignition-cut'?1500:420,.42,MAX_POP_VOICES,'popVoices',cut.kind==='ignition-cut'?'crack':'thump');
+   this.emitBurst(cut.intensity*g,.05+Math.random()*.04,cut.kind==='ignition-cut'?900:420,.42,MAX_POP_VOICES,'popVoices',cut.kind==='ignition-cut'?'crack':'thump');
   }
   this.lastState={rpm:state.rpm??0,throttle:throttleNow,boost:state.boost??0,fuelCut:!!state.fuelCut};
  }
@@ -138,7 +138,7 @@ export class EngineAudio {
   if(typeof document!=='undefined'&&this.onVisibility){document.removeEventListener('visibilitychange',this.onVisibility);this.onVisibility=null;}
   try{for(const a of this.exhaust){a.osc.stop();a.osc.disconnect();a.gain.disconnect();}
    for(const l of this.lope||[]){try{l.osc.stop();}catch{}l.osc.disconnect();l.g.disconnect();}
-   for(const n of [this.rumbleOsc,this.noiseSrc,this.clatterSrc,this.tickSrc,this.ringOsc,this.wingOsc,this.sheenOsc,this.brapOsc,this.knockSrc,this.hissSrc,this.whistle,this.motorOsc,this.motorOsc2]){try{n?.stop();}catch{}n?.disconnect?.();}
+   for(const n of [this.rumbleOsc,this.noiseSrc,this.clatterSrc,this.tickSrc,this.ringOsc,this.wingOsc,this.sheenOsc,this.brapOsc,this.knockSrc,this.hissSrc,this.whistle,this.spoolSrc,this.motorOsc,this.motorOsc2]){try{n?.stop();}catch{}n?.disconnect?.();}
    if(this.ctx)this.ctx.onstatechange=null;
    this.convolver?.disconnect?.();this.ctx?.close();
   }catch{}

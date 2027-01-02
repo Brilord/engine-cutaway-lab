@@ -18,8 +18,9 @@ const readRecent=()=>{try{return recentPowertrainKeys(readJSON(getStorage(),'eng
 const totalEngines=CATALOG.filter(x=>x.kind==='engines').length,totalVehicles=CATALOG.length-totalEngines;
 function EngineCard({item,active,onChoose}){
  const {engine,spec}=item;const {t}=useUi();
+ const nk='engine.name.'+engine.id,localized=t(nk);
  return <button className={'enginePickerCard '+(active?'selected':'')} onClick={()=>onChoose(item)} aria-pressed={active} aria-label={t('picker.selectEngine',{name:item.name})}>
-  <span className="pickerEngineIcon"><Icon name={engine.hybrid?'power':'engine'}/></span><span className="enginePickerText"><b>{item.shortName}</b><small>{spec.liters.toFixed(spec.liters<1?2:1)} L · {spec.fuel} · {spec.cylinders} {engine.rotary?'rotors':'cyl'}</small></span>
+  <span className="pickerEngineIcon"><Icon name={engine.hybrid?'power':'engine'}/></span><span className="enginePickerText"><b>{localized===nk?item.shortName:localized}</b><small>{spec.liters.toFixed(spec.liters<1?2:1)} L · {spec.fuel} · {spec.cylinders} {engine.rotary?'rotors':'cyl'}</small></span>
   <span className="pickerCardEnd">{active?'✓':'›'}</span>
  </button>;
 }

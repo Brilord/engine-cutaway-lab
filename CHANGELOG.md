@@ -1,5 +1,23 @@
 # Changelog
 
+## v4.4.0 — Twin-Turbo V12 & new engine types, warm turbo/supercharger sound, realistic gear-shift haptics
+- **New engine types** (`core/engine/engine.js`, `core/sim/consumption.js`, `core/data/engineOperatingProfiles.js`, `fuelTanks.js`, `vehicleApplications.js`, `core/drivetrain/transmissionPresets.js`, `audio/model/character.js`, `ui/i18n/{en,ko}.js`):
+  - **Twin-Turbo V12 6.0** (`v12_tt`): 5,957 cc 60° V12 twin-turbo, 9.0:1, 7,200 rpm, 599 kW / 1,097 Nm (85 % of peak torque already by 2,000 rpm), 7-speed DCT, RWD 1,720 kg grand tourer, 90 L tank — deep low-mid swell with smooth 12-cylinder harmonics.
+  - **Supercharged V8 6.2** (`v8_sc`): 6,176 cc cross-plane V8 with roots supercharger (1.0 bar), 9.5:1, 6,500 rpm, 480 kW / 974 Nm, 8-speed automatic, RWD 1,740 kg muscle coupe, 66 L — instant low-end torque and a low-pitched supercharger whine.
+  - **Inline-5 Turbo 2.5** (`i5_turbo`): 2,480 cc odd-fire I5 turbo (1.25 bar), 10.0:1, 7,000 rpm, 308 kW / 492 Nm, 7-speed DCT, AWD 1,550 kg, 55 L — distinctive five-cylinder warble.
+  - **VR6 3.2 narrow-angle** (`vr6_32`): 3,189 cc 15° VR6, 10.85:1, 6,500 rpm, 185 kW / 320 Nm, 6-speed manual, AWD 1,460 kg hot hatch, 55 L.
+  - Catalog search, family filters, chip names, dyno envelopes, tank sizes, transmission ratios and EN/KO names/descriptions/sound characters cover all four.
+- **Turbo/supercharger high-pitch fix** (`audio/model/turboTone.js`, `params.js`, `waveform.js`, `pops.js`, `audio/player/graph/noiseLayers.js`, `voices.js`, `EngineAudio.js`):
+  - Turbo whistle sine ceiling lowered from ~3 kHz (6,200 Hz clamp) to **≤ 1,150 Hz** (base 180 Hz, 0.0042 Hz per shaft rpm vs 0.018) and gain cut from up to 0.11 to **≤ 0.04** (base 0.018 vs 0.05); new warm band-passed spool-air whoosh (620–900 Hz).
+  - Forced-induction exhaust gets a warmer low-pass (cutoff × 0.70, ceiling **3,800 Hz** vs 9,000–11,000 Hz), softer metallic howl (× 0.55) and high-order sheen (× 0.45), faster harmonic roll-off above the 24th order, and a low-mid body lift (low-body × 1.22, punch × 1.15).
+  - BOV whoosh moved from 1,500 Hz high-pass to a **720 Hz** band-pass with flutter cracks in 420–900 Hz (was 620–1,140 Hz); ignition-cut crack centre 1,500 → 900 Hz; overrun crackle capped at 820 Hz.
+  - v4.2.0 ultra-quiet electric motor budget (`ELECTRIC_NOISE {.0038,.0075,.0022,.013}`) unchanged.
+- **Realistic gear-shift haptics on every gear change** (`platform/haptics.js`, `platform/hapticTriggers.js`, `app/controller/useLabRuntime.js`, `useEngineLab.js`, `core/drivetrain/transmission.js`):
+  - Patterns: normal auto upshift thump (16 ms), WOT/redline upshift snap ([22,10,12]), downshift double-pulse ([14,24,20]), rev-match blip + engagement ([10,16,8,14,22]), DCT/F1 paddle click-thump ([6,8,14]), motorcycle sequential clunk-kick ([12,9,18]), H-pattern neutral-gate detent + clutch-bite thunk scaled by clutch smoothness ([6, gap 12–16, thunk 10–24]), Neutral/Reverse soft double-tick ([8,26,8]), grind stutter ([10,14,10,14,12]).
+  - Covers Auto up/down shifts (normal & hard), manual H-pattern (incl. N→1 on same gear via manualSeq), sequential/paddle/DCT/F1, motorcycle, hybrid multi-gear, Neutral/Reverse selector engagement, grind; dedicated 12 ms shift gate so rapid consecutive shifts (double paddle downshift) both fire; queued shiftRequest now consumes one gear per gate opening so double shifts land.
+  - Haptics toggle and unsupported devices still no-op safely; duplicate UI shift ticks removed, single runtime/selector dispatch.
+- **i18n, tests, quality**: 909 EN = KO keys (+12), subtitle V4.40; new `tests/v4400-integrated-upgrade.test.js`; module report 0 violations.
+
 ## v4.3.0 — Track & grip, exhaust pops/anti-lag/BOV, Custom Engine Builder, diesel & 4WD cutaway, hybrid overhaul, shift & traction haptics
 - **Track/grade/grip** (`core/drivetrain/track.js`, `traction.js`, `vehicle.js`, `features/drive/TrackPanel.jsx`, `features/stage/TrackHud.jsx`): Flat strip / Mountain touge / Winding circuit with distance-based grade (%) and signed curvature; gravity slope force, friction-ellipse cornering traction loss, corner drag and slide, plus low-grip surface. Live HUD shows grade, lateral G, surface μ, grip cap and slip/traction state.
 - **Exhaust pops & bangs, anti-lag, BOV** (`audio/model/pops.js`, `audio/model/params.js`, `audio/player/EngineAudio.js`, `voices.js`): overrun pops/bangs on high-RPM lift-off, aggressive downshift bangs, rev-match blip crackle; toggleable anti-lag crackle loop for turbo engines; turbo BOV whoosh + decaying flutter train. Engine-type gated (EV silent, diesel soft thumps, rotary/boxer burble); electric motor/inverter gains unchanged from v4.2.0.

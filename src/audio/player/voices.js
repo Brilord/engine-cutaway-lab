@@ -37,7 +37,7 @@ export const voices={
    if(!this.ctx||this.ctx.state!=='running')return;
    const k=Math.max(0,Math.min(1,pop.intensity))*(traits?.popScale??1);
    const dur=(pop.kind==='bang'?.09:.05)+Math.random()*.05;
-   const hz=pop.kind==='bang'?90+Math.random()*140:pop.kind==='crackle'?420+Math.random()*520:260+Math.random()*360;
+   const hz=pop.kind==='bang'?90+Math.random()*140:pop.kind==='crackle'?420+Math.random()*400:260+Math.random()*360;
    this.emitBurst(Math.min(.95,.28+.42*k)*scale,dur,hz,.6,MAX_POP_VOICES,'popVoices',pop.kind==='bang'?'thump':pop.kind==='crackle'?'crack':'pop');
   };
   const n=Math.max(1,Math.min(3,pop.count||1));emit();
@@ -61,14 +61,15 @@ export const voices={
  emitBov(bov,p){
   if(!this.ctx)return;
   const ps=Math.min(1.3,Math.max(.4,p?.popScale??1));
-  this.emitBurst(bov.whooshGain*ps,bov.duration,1500,.9,MAX_BURST_VOICES,'burstVoices','hiss');
+  this.emitBurst(bov.whooshGain*ps,bov.duration,bov.whooshHz||720,.9,MAX_BURST_VOICES,'burstVoices','whoosh');
   const n=Math.max(1,Math.min(5,bov.flutters||1));
   for(let i=1;i<=n;i++){
    const t=setTimeout(()=>{
     this.flutterTimers=this.flutterTimers.filter(x=>x!==t);
     if(!this.ctx||this.ctx.state!=='running'||!this.wantSound)return;
     const decay=1-i/(n+1.2);
-    this.emitBurst(Math.max(.02,bov.flutterGain*ps*decay),.028,620+Math.random()*520,1,MAX_BURST_VOICES,'burstVoices','crack');
+    const fmin=bov.flutterBandMinHz||420,fmax=bov.flutterBandMaxHz||900;
+    this.emitBurst(Math.max(.02,bov.flutterGain*ps*decay),.028,fmin+Math.random()*(fmax-fmin),1,MAX_BURST_VOICES,'burstVoices','crack');
    },Math.round(i*(1000/Math.max(8,bov.flutterHz))));
    this.flutterTimers.push(t);
   }
@@ -93,7 +94,7 @@ export const voices={
   const ctx=this.ctx,t=ctx.currentTime,peak=Math.max(.0005,Math.min(.42,intensity*gainScale));
   const src=ctx.createBufferSource();src.buffer=this.noise;src.playbackRate.value=.75+Math.random()*.9;
   const f=ctx.createBiquadFilter();f.frequency.value=Math.max(40,centreHz);
-  f.type=type==='crack'?'bandpass':type==='hiss'?'highpass':'bandpass';f.Q.value=type==='crack'?2.6:type==='burble'?1.4:1.1;
+  f.type=type==='crack'?'bandpass':type==='hiss'?'highpass':'bandpass';f.Q.value=type==='crack'?2.6:type==='burble'?1.4:type==='whoosh'?.8:1.1;
   const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
   src.connect(f).connect(g).connect(this.mix);
   const len=this.noise.duration||2,offset=Math.random()*Math.max(.05,len-duration-.1);

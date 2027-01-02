@@ -200,7 +200,7 @@ test('v3.15 progressive pedal and haptics are wired through the architecture lay
   const lab = src('useEngineLab.js'), acc = src('EngineControls.jsx'), drive = src('DriveControls.jsx'), wb = src('Workbench.jsx');
   const hook = src('ui/useProgressivePedal.js'), haptics = src('platform/haptics.js'), css = src('styles/base.css');
   // useEngineLab advances the ramp on the fixed 25 ms simulation clock for touch, drag and keyboard alike
-  for (const token of ['from \'../../platform/haptics.js\'', 'from \'../../ui/accelPedal.js\'', 'advancePedal(dt*1000)', 'const next=stepPedal(st,ms)', 'pedalRef.current=pressPedal(st)', 'pedalRef.current=dragPedal', 'pedalRef.current=releasePedal(st)', 'pressAccelerator', 'dragAccelerator', 'releaseAccelerator', 'crossedMilestones(st.value,next.value)', 'isFullDetent(st.value,next.value)', 'const hp=hapticsRef.current', 'hp.step()', 'hp.detent()', 'pressing.current=false', 'hapticsRef.current?.tap()', 'hapticsRef.current?.release()', 'hapticsRef.current?.shift()', 'hapticsRef.current?.cancel()', 'accelerate:v=>{if(v>0)pressAccelerator();}', 'releaseThrottle:releaseAccelerator'])
+  for (const token of ['from \'../../platform/haptics.js\'', 'from \'../../ui/accelPedal.js\'', 'advancePedal(dt*1000)', 'const next=stepPedal(st,ms)', 'pedalRef.current=pressPedal(st)', 'pedalRef.current=dragPedal', 'pedalRef.current=releasePedal(st)', 'pressAccelerator', 'dragAccelerator', 'releaseAccelerator', 'crossedMilestones(st.value,next.value)', 'isFullDetent(st.value,next.value)', 'const hp=hapticsRef.current', 'hp.step()', 'hp.detent()', 'pressing.current=false', 'hapticsRef.current?.tap()', 'hapticsRef.current?.release()', 'selectorHapticEvent(prev,v)', 'dispatchHapticEvent(hapticsRef.current', 'hapticsRef.current?.cancel()', 'accelerate:v=>{if(v>0)pressAccelerator();}', 'releaseThrottle:releaseAccelerator'])
     assert.ok(lab.includes(token), 'useEngineLab missing ' + token);
   assert.ok(!lab.includes('requestAnimationFrame(step'), 'ramp does not depend on rAF pacing (headless/low-FPS devices still ramp in real time)');
   assert.ok(!lab.includes('navigator.vibrate'), 'old ad-hoc navigator.vibrate calls replaced by the haptics helper');
@@ -240,21 +240,21 @@ test('v3.15 progressive pedal and haptics are wired through the architecture lay
 
 test('v3.15 i18n has the haptics strings in EN and KO with matching key sets', () => {
   const enKeys = Object.keys(EN), koKeys = Object.keys(KO);
-  assert.equal(enKeys.length, 897); assert.equal(koKeys.length, 897);
+  assert.equal(enKeys.length, 909); assert.equal(koKeys.length, 909);
   assert.deepEqual([...enKeys].sort(), [...koKeys].sort());
   for (const k of ['settings.haptics', 'settings.hapticsOn', 'settings.hapticsOff', 'settings.hapticsNote']) {
     assert.ok(EN[k] && EN[k].length > 1, 'EN ' + k); assert.ok(KO[k] && KO[k].length > 1, 'KO ' + k);
     assert.notEqual(EN[k], KO[k], k + ' is translated');
   }
-  assert.ok(EN['app.subtitle'].includes('V4.30') && KO['app.subtitle'].includes('V4.30'));
+  assert.ok(EN['app.subtitle'].includes('V4.40') && KO['app.subtitle'].includes('V4.40'));
   assert.ok(EN['app.subtitle'].includes('Maximum graphics') && KO['app.subtitle'].includes('최고 화질'));
 });
 
 test('v3.15 version metadata and docs are bumped', () => {
-  const pkg = JSON.parse(root('package.json')); assert.equal(pkg.version, '4.3.0');
-  const lock = JSON.parse(root('package-lock.json')); assert.equal(lock.version, '4.3.0'); assert.equal(lock.packages[''].version, '4.3.0');
+  const pkg = JSON.parse(root('package.json')); assert.equal(pkg.version, '4.4.0');
+  const lock = JSON.parse(root('package-lock.json')); assert.equal(lock.version, '4.4.0'); assert.equal(lock.packages[''].version, '4.4.0');
   assert.ok(root('CHANGELOG.md').includes('## v3.15.0'));
   assert.ok(root('README.md').includes('## V3.15'));
   assert.ok(root('ARCHITECTURE.md').includes('v3.15.0'));
-  assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.30')"));
+  assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.40')"));
 });

@@ -15,7 +15,7 @@ import {recordReplayFrame,makeReplayFrame} from '../../core/sim/replay.js';
 import {hapticEvents,dispatchHapticEvent,isPaddleShift} from '../../platform/hapticTriggers.js';
 
 export function useLabRuntime({mount,scene,audio,latest,simulation,historyRef,publishAt,sampleAt,fallbackAngle,pressing,pedalRef,hapticsRef,setAngle,setError,setInspection,setFocus,setSnapshot,setHistory,setBrake,releasePedals,releaseThrottle,releaseBrake,advancePedal,pressAccelerator,releaseAccelerator,replayRef,onReplayRecord}){
- let lastReplayPublish=0,prevVehicle=null;
+ let lastReplayPublish=0,prevVehicle=null,prevEngineKey='',lastGrindSeq=0;
  useEffect(()=>{
   try{scene.current=new EngineScene(mount.current,setAngle,setError,part=>{setInspection(part);if(part.cylinder)setFocus(part.cylinder);});}catch(e){console.error(e);setError('3D rendering unavailable. Engine telemetry is still functional.');}
   audio.current=new EngineAudio();
@@ -26,7 +26,16 @@ export function useLabRuntime({mount,scene,audio,latest,simulation,historyRef,pu
     advancePedal(dt*1000);
     // v4.3.0 gear-shift & traction/wheel-slip haptics (respects the haptics toggle inside the controller).
     if(!c.replayActive&&!c.paused){
-     if(prevVehicle&&hapticsRef.current){const paddle=isPaddleShift(c.engine,c.hPattern!==false);for(const ev of hapticEvents(prevVehicle,s.vehicle,{selector:c.selector,paddle,throttle:c.throttle,brake:c.brake,tractionControl:c.tune?.tractionControl!==false}))dispatchHapticEvent(hapticsRef.current,ev);}
+     // v4.4.0: reset the shift baseline when the powertrain changes, and skip a grind already fired by the H-gate UI.
+     const engineKey=(c.engine?.vehicleProfile?.id||c.engine?.id||'')+'|'+(c.engine?.customBuild?.id||'');
+     if(engineKey!==prevEngineKey){prevEngineKey=engineKey;prevVehicle=null;}
+     const grindHandled=(Number(c.grindSeq)||0)!==lastGrindSeq;lastGrindSeq=Number(c.grindSeq)||0;
+     if(prevVehicle&&hapticsRef.current){
+      const selectorNow=c.selector||'D',specNow=getSpec(c.engine),paddle=isPaddleShift(c.engine,c.hPattern!==false,selectorNow);
+      const rpmShare=specNow.maxRPM>0?s.power.rpm/specNow.maxRPM:0;
+      const config={selector:selectorNow,paddle,moto:selectorNow==='M'&&/^bike_/.test(c.engine?.id||''),hPattern:!!c.hPattern,clutch:c.clutch,clutchAssist:c.clutchAssist!==false,throttle:c.throttle,brake:c.brake,rpmShare,tractionControl:c.tune?.tractionControl!==false};
+      for(const ev of hapticEvents(prevVehicle,s.vehicle,config)){if(grindHandled&&ev.type==='grind')continue;dispatchHapticEvent(hapticsRef.current,ev);}
+     }
      prevVehicle=s.vehicle;
     }else prevVehicle=null;
     if(now-publishAt.current>=80){publishAt.current=now;if(!c.replayActive)setSnapshot(s);}

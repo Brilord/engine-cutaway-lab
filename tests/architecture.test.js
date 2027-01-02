@@ -170,9 +170,9 @@ test('v3.20 storage: only platform/storage.js touches localStorage directly; pre
  assert.deepEqual(uiPrefs.readUiPrefs(null,'en'),{mode:'simple',lang:'en',tipsDismissed:false});
 });
 
-test('v3.20 i18n: en.js and ko.js have identical key sets (897 keys) and translate falls back to English',()=>{
+test('v3.20 i18n: en.js and ko.js have identical key sets (909 keys) and translate falls back to English',()=>{
  const enKeys=Object.keys(EN),koKeys=Object.keys(KO);
- assert.equal(enKeys.length,897);assert.equal(koKeys.length,897);
+ assert.equal(enKeys.length,909);assert.equal(koKeys.length,909);
  assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
  assert.deepEqual(Object.keys(uiI18n.STRINGS),['en','ko']);
  assert.equal(uiI18n.translate('fr','cluster.title'),EN['cluster.title']);
@@ -182,7 +182,7 @@ test('v3.20 i18n: en.js and ko.js have identical key sets (897 keys) and transla
 });
 
 test('v3.12 barrels and shims: audio/model/index.js exposes the 41 public names and old paths re-export the same API',()=>{
- assert.equal(Object.keys(audioModel).length,41);
+ assert.equal(Object.keys(audioModel).length,44);
  assert.deepEqual(Object.keys(audioModelShim).sort(),Object.keys(audioModel).sort());
  for(const name of ['audioParams','audioActive','exhaustCharacter','richExhaustHarmonics','shiftCutEvent','exhaustSpace','formantBands','masterGain'])assert.equal(typeof audioModel[name],'function',name);
  const shimKeys=Object.keys(uiPrefsShim).sort(),union=[...new Set([...Object.keys(uiPrefs),...Object.keys(uiI18n),...Object.keys(uiTerms),...Object.keys(uiTips),...Object.keys(uiStatus),...Object.keys(audioPrefs),...Object.keys(clusterRegistry)])].sort();

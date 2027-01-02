@@ -64,12 +64,15 @@ export function planTransmission(s,v,spec,throttle,selector,dt,grade=0){
    }
    request=0;
   }else if(request!==0){
-   if(request>0){if(current<count)gear=current+1;request=0;}
+   // v4.4.0: consume one queued paddle press per gate opening so a quick double-downshift both land later.
+   const step=Math.sign(request);
+   if(request>0){if(current<count)gear=current+1;request=Math.max(0,request-1);}
    else if(current>1){
     // Over-rev protection: refuse a downshift that would exceed the redline.
     if(shaftRPM(Math.abs(s.speed),current-1,v)<=shiftCeiling(v,spec)){gear=current-1;}
-    request=0;
+    request=Math.min(0,request+1);
    }else request=0;
+   void step;
   }
  }
  const changed=gear!==s.gear,p=v.transmission||{};

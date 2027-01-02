@@ -1,6 +1,6 @@
 // data-only — Korean UI strings (694 keys). Edit together with en.js; the key sets must match (tests/architecture.test.js).
 export const KO={
-  'app.subtitle':'V4.30 · 트랙·그립 · 팝/앤티래그/BOV · 커스텀 빌더 · 디젤·4WD · 하이브리드 개선 · 변속·트랙션 햅틱 · 최고 화질',
+  'app.subtitle':'V4.40 · 트윈터보 V12·신규 엔진 · 부드러운 터보 사운드 · 현실적인 변속 햅틱 · 최고 화질',
   'cluster.button':'계기판','cluster.title':'계기판 스타일','cluster.sub':'실시간 계기를 마음에 드는 모습으로 골라요','cluster.close':'계기판 스타일 닫기','cluster.listAria':'계기판 스타일 목록','cluster.switchAria':'계기판 스타일 — 지금: {name}. 눌러서 바꿔요.','cluster.next':'다음 계기판 스타일','cluster.nextAria':'다음 계기판 스타일로 바꾸기','cluster.note':'스타일은 계기 모습만 바꾸고, 모든 값은 같은 실시간 시뮬레이션에서 나와요.',
   'cluster.speed':'속도','cluster.rpm':'RPM','cluster.power':'출력','cluster.delta':'Δ 0–100','cluster.throttle':'가속','cluster.brake':'브레이크','cluster.gearLabel':'기어','cluster.limit':'한계','cluster.redline':'레드라인','cluster.tempShort':'온도','cluster.boostShort':'부스트','cluster.oilShort':'오일','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'클래식 아날로그','cluster.style.classic.short':'클래식','cluster.style.classic.desc':'빨간 바늘의 클래식 아날로그 2-다이얼과 가운데 기어 표시',
@@ -47,7 +47,7 @@ export const KO={
   'settings.sound':'소리 켜짐','settings.soundOff':'소리 꺼짐','settings.volume':'음량 {n}%','settings.volumeAria':'엔진 소리 음량',
   'settings.audioNote':'엔진 소리는 점화 순서·점화 주파수·부스트·노킹·하이브리드 모터 상태로 실시간 합성해요 (녹음 없음, Web Audio).',
   'settings.haptics':'진동 피드백','settings.hapticsOn':'진동 켜짐','settings.hapticsOff':'진동 꺼짐',
-  'settings.hapticsNote':'진동 피드백: 가속 페달을 밟으면 가볍게 한 번, 25·50·75 %에서 부드럽게 짧게, 100 %에서 또렷하게 한 번, 떼면 가볍게 울려요. 기어를 올리면 짧고 또렷하게, 내리거나 레브 매치하면 두 번, F1·바이크 시퀀셜은 가볍게 톡, 그라인드 변속은 거칠게 떨려요. 바퀴가 헛돌거나 트랙션 컨트롤이 작동하면 미끄러짐 정도에 따라 빠르게 짧게 울립니다. Android는 진동 권한이 필요하고 진동 모터가 없는 기기에서는 조용해요.',
+  'settings.hapticsNote':'진동 피드백: 가속 페달을 밟으면 가볍게 한 번, 25·50·75 %에서 부드럽게 짧게, 100 %에서 또렷하게 한 번, 떼면 가볍게 울려요. 모든 기어 변속에 진동이 울립니다: 일반 업시프트는 부드러운 쿵, 풀 스로틀이나 레드라인 업시프트는 또렷한 스냅, 다운시프트는 두 번(스로틀을 놓고 내리면 레브 매치 블립 포함), DCT·F1 패들은 촘촘한 클릭-쿵, 바이크 시퀀셜은 걸쭉한 클렁-킥, H패턴 수동은 중립 게이트 딸깍과 클러치 물림 쿵(클러치를 급히 떼면 더 묵직), 중립·후진에 넣을 때는 부드러운 두 번의 딸깍; 그라인드 변속은 거칠게 떨려요. 바퀴가 헛돌거나 트랙션 컨트롤이 작동하면 미끄러짐 정도에 따라 빠르게 짧게 울립니다. Android는 진동 권한이 필요하고 진동 모터가 없는 기기에서는 조용해요.',
   'settings.width':'데스크톱 패널 너비 {n} px','settings.reset':'기본값으로 초기화',
   'settings.note':'시뮬레이션과 렌더링은 별개예요. 화질을 바꿔도 엔진 성능 값은 변하지 않아요.',
   'settings.language':'언어','settings.viewMode':'보기 모드','settings.mode.simple':'쉬운 보기 · 주행만','settings.mode.pro':'전문가 보기 · 모든 패널과 데이터','settings.close':'화면 설정 닫기',
@@ -291,5 +291,9 @@ export const KO={
   'awd.toggle':'4WD','awd.toggleAria':'4WD / AWD 토크 배분 3D 단면 보기 전환','awd.legend.title':'4WD 토크 배분','awd.front':'앞축','awd.rear':'뒤축','awd.left':'왼쪽','awd.right':'오른쪽','awd.torque':'토크 앞/뒤','awd.tcs':'트랙션 컨트롤이 미끄러지는 바퀴를 제어','awd.vectoring':'토크 벡터링 작동',
   'builder.name':'빌드 이름','builder.save':'빌드 저장','builder.load':'시뮬레이터로 불러오기','builder.reload':'빌드 다시 불러오기','builder.layout':'실린더 배열','builder.layout.i4':'인라인 4','builder.layout.i6':'인라인 6','builder.layout.v6':'V6','builder.layout.v8':'V8 크로스플레인','builder.layout.flat6':'플랫 6 박서','builder.layout.v12':'V12','builder.fuel':'연료','builder.fuel.gasoline':'가솔린','builder.fuel.diesel':'디젤(압축착화)','builder.fuel.hybrid':'가솔린 + 하이브리드 어시스트','builder.aspiration':'흡기 방식','builder.asp.na':'자연흡기','builder.asp.turbo':'싱글 터보','builder.asp.twin':'트윈 터보','builder.displacement':'배기량 (L)','builder.redline':'레드라인 (RPM)','builder.compression':'압축비','builder.boost':'부스트 목표 (bar)','builder.gears':'단수','builder.finalDrive':'종감속비','builder.estAccel':'예상 0–100 km/h','builder.estTop':'예상 최고속','builder.note':'빌드는 라이브 엔진으로 3D 단면·다이노·주행 솔버에 바로 불러와집니다. 배기량으로 보어·스트로크를 정하고, 기어비와 종감속은 선택한 값으로 구성합니다. 예상치는 축약 물리 모델 기반 추정치이며 실측 데이터가 아닙니다.','builder.saved':'저장된 빌드','builder.empty':'저장된 빌드가 없습니다 — 위에서 설정한 뒤 빌드 저장을 누르세요.','builder.rename':'이름 변경','builder.renameSave':'확인','builder.duplicate':'복제','builder.delete':'삭제','builder.compareTitle':'재고 프리셋과 비교','builder.compareStock':'재고 프리셋','builder.compareNote':'양쪽 모두 같은 라이브 다이노 스윕과 간단한 도로 추정을 사용합니다. 0–100과 최고속은 런치 컨트롤·변속 시간·날씨를 생략한 추정치입니다.','builder.custom':'커스텀','builder.stock':'재고','builder.mass':'중량 / 출력','builder.hpPerTon':'중량당 출력','builder.customCurve':'커스텀','builder.stockCurve':'재고',
   'diesel.glow.title':'글로우 플러그','diesel.glow.ready':'준비됨','diesel.glow.preheating':'예열 중',
-  'sound.antilag':'앤티래그 크래클','sound.antilag.on':'켬','sound.antilag.off':'끔','sound.antilag.note':'터보 엔진 전용: 고회전에서 부스트가 남아 있을 때 스로틀을 놓으면 배기가 빠르게 터지며 터보 회전을 유지합니다(뱅뱅 앤티래그). 기본은 꺼짐입니다.','sound.antilag.na':'앤티래그는 터보 엔진에서만 사용할 수 있습니다.'
+  'sound.antilag':'앤티래그 크래클','sound.antilag.on':'켬','sound.antilag.off':'끔','sound.antilag.note':'터보 엔진 전용: 고회전에서 부스트가 남아 있을 때 스로틀을 놓으면 배기가 빠르게 터지며 터보 회전을 유지합니다(뱅뱅 앤티래그). 기본은 꺼짐입니다.','sound.antilag.na':'앤티래그는 터보 엔진에서만 사용할 수 있습니다.',
+  // v4.4.0 신규 엔진: 이름·설명·배기 캐릭터
+  'engine.name.v12_tt':'트윈터보 V12 6.0','engine.name.v8_sc':'슈퍼차저 V8 6.2','engine.name.i5_turbo':'인라인-5 터보 2.5','engine.name.vr6_32':'VR6 3.2 내로우 앵글',
+  'engine.desc.v12_tt':'6.0 L 60° V12 트윈터보: 묵직하고 두꺼운 저·중속 토크, 부드럽고 강력한 출력, 12기통 점화 하모닉과 여유로운 레드라인.','engine.desc.v8_sc':'6.2 L 크로스플레인 V8 루츠 슈퍼차저: 저회전부터 즉각적인 토크, 넓고 탄탄한 토크 플래토, 은은하고 낮은 슈퍼차저 휘슬.','engine.desc.i5_turbo':'2.5 L 인라인-5 터보: 144° 간격의 고르지 않은 점화가 독특한 홀수 점화 워블과 그로울을 만들고, 중역 터보 가속이 강합니다.','engine.desc.vr6_32':'3.2 L 내로우 앵글 VR6: 15° 좁은 V 안에 6실린더를 엇갈려 배치한 컴팩트 블록, 촘촘하고 매끄러운 6기통 그로울.',
+  'sound.character.v12_tt':'트윈터보 V12 · 묵직한 저중역 스웰','sound.character.v8_sc':'슈퍼차저 V8 · 묵직한 저역·블로워 휘슬','sound.character.i5_turbo':'I5 터보 · 홀수 점화 워블','sound.character.vr6_32':'VR6 · 좁은 각 스무스 그로울',
 };

@@ -354,16 +354,16 @@ test('v4.3.0 haptic triggers: gear up/down, sequential paddle, grind priority, t
 // ===================== 7. UI, i18n, metadata & wiring =====================
 test('v4.3.0 i18n & UI: track, AWD, builder, diesel and anti-lag strings exist in EN and KO; version 4.3.0 docs updated',()=>{
  const enKeys=Object.keys(EN),koKeys=Object.keys(KO);
- assert.equal(enKeys.length,897);assert.equal(koKeys.length,897);assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
+ assert.equal(enKeys.length,909);assert.equal(koKeys.length,909);assert.deepEqual([...enKeys].sort(),[...koKeys].sort());
  const keys=['track.section','track.flat','track.touge','track.circuit','track.grade','track.lateralG','track.slip','track.state.slip','track.hudAria','track.note','awd.toggle','awd.legend.title','awd.front','awd.rear','builder.layout.i4','builder.layout.flat6','builder.layout.v12','builder.save','builder.load','builder.compareTitle','builder.estAccel','builder.estTop','builder.mass','diesel.glow.title','diesel.glow.preheating','sound.antilag','sound.antilag.note'];
  for(const k of keys){assert.ok(EN[k]&&EN[k].length>1,'EN '+k);assert.ok(KO[k]&&KO[k].length>1,'KO '+k);if(!['awd.toggle','builder.layout.v12'].includes(k))assert.notEqual(EN[k],KO[k],k+' translated');}
  assert.ok(EN['settings.hapticsNote'].includes('upshift')&&KO['settings.hapticsNote'].includes('트랙션'));
- assert.ok(EN['app.subtitle'].includes('V4.30')&&KO['app.subtitle'].includes('V4.30'));
+ assert.ok(EN['app.subtitle'].includes('V4.40')&&KO['app.subtitle'].includes('V4.40'));
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'4.3.0');assert.equal(lock.version,'4.3.0');assert.equal(lock.packages[''].version,'4.3.0');
- assert.ok(root('CHANGELOG.md').includes('## v4.3.0'));assert.ok(root('README.md').includes('## V4.30'));assert.ok(root('ARCHITECTURE.md').includes('v4.3.0'));
+ assert.equal(pkg.version,'4.4.0');assert.equal(lock.version,'4.4.0');assert.equal(lock.packages[''].version,'4.4.0');
+ assert.ok(root('CHANGELOG.md').includes('## v4.3.0'));assert.ok(root('README.md').includes('## V4.40'));assert.ok(root('ARCHITECTURE.md').includes('v4.3.0'));
  assert.ok(root('ARCHITECTURE.md').includes('drivetrain/track.js')&&root('ARCHITECTURE.md').includes('engine/customBuild.js'));
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.30')"));
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.40')"));
  // UI wiring
  const drive=src('app/workspaces/DriveWorkspace.jsx');assert.ok(drive.includes('TrackPanel'));
  const stage=src('features/stage/EngineStage.jsx');for(const tok of ['TrackHud','awd-toggle','awd-legend','diesel-glow'])assert.ok(stage.includes(tok),'stage '+tok);

@@ -1,6 +1,7 @@
 // v4.3.0 exhaust pops & bangs, anti-lag crackle and turbo blow-off valve (BOV) flutter events (pure).
 // Trigger conditions and gain envelopes only — Web Audio scheduling lives in audio/player/voices.js.
 import {clamp} from '../../core/math/physicsMath.js';
+import {TURBO_AUDIO} from './turboTone.js';
 const finite=(v,f=0)=>Number.isFinite(+v)?+v:f;
 
 // Engine-type traits for afterfire behaviour. Pure EV never pops; diesel only thumps softly;
@@ -57,9 +58,9 @@ export function antiLagEvent(state={},traits={},enabled=false){
 
 // Turbo blow-off valve (BOV) flutter / whoosh: positive boost built, then the throttle closes
 // (or fuel cut starts). Returns a bounded burst envelope plus a flutter train spec.
-export const BOV_LIMITS=Object.freeze({minBoost:.3,maxWhoosh:.24,maxFlutter:.16,minFlutterHz:16,maxFlutterHz:30,maxFlutters:5});
+export const BOV_LIMITS=Object.freeze({minBoost:.3,maxWhoosh:.24,maxFlutter:.16,minFlutterHz:16,maxFlutterHz:30,maxFlutters:5,whooshHz:TURBO_AUDIO.bovWhooshHz,flutterBandMinHz:TURBO_AUDIO.bovFlutterMinHz,flutterBandMaxHz:TURBO_AUDIO.bovFlutterMaxHz});
 export function turboBlowOffEvent(prev={},next={},traits={}){
- const off={trigger:false,intensity:0,duration:0,flutterHz:0,whooshGain:0,flutterGain:0,flutters:0};
+ const off={trigger:false,intensity:0,duration:0,flutterHz:0,whooshGain:0,flutterGain:0,flutters:0,whooshHz:BOV_LIMITS.whooshHz,flutterBandMinHz:BOV_LIMITS.flutterBandMinHz,flutterBandMaxHz:BOV_LIMITS.flutterBandMaxHz};
  if(!traits.allowed||!traits.turbo||traits.ev)return off;
  const prevBoost=clamp(finite(prev.boost),0,6),pt=clamp(finite(prev.throttle),0,1);
  const nt=clamp(finite(next.throttle),0,1),cut=!prev.fuelCut&&!!next.fuelCut;
@@ -71,5 +72,6 @@ export function turboBlowOffEvent(prev={},next={},traits={}){
  const flutterHz=clamp(BOV_LIMITS.minFlutterHz+(BOV_LIMITS.maxFlutterHz-BOV_LIMITS.minFlutterHz)*intensity,16,30);
  const flutters=Math.min(BOV_LIMITS.maxFlutters,2+Math.round(intensity*3));
  return {trigger:true,intensity:+intensity.toFixed(3),duration:+(.14+.22*intensity).toFixed(3),flutterHz:+flutterHz.toFixed(1),
-  whooshGain:+(BOV_LIMITS.maxWhoosh*(.45+.55*intensity)).toFixed(3),flutterGain:+(BOV_LIMITS.maxFlutter*intensity).toFixed(3),flutters};
+  whooshGain:+(BOV_LIMITS.maxWhoosh*(.45+.55*intensity)).toFixed(3),flutterGain:+(BOV_LIMITS.maxFlutter*intensity).toFixed(3),flutters,
+  whooshHz:BOV_LIMITS.whooshHz,flutterBandMinHz:BOV_LIMITS.flutterBandMinHz,flutterBandMaxHz:BOV_LIMITS.flutterBandMaxHz};
 }

@@ -92,7 +92,7 @@ test('hybrid/EV motor whine follows motor speed and power, and dies with the mot
  const standby=audioParams({engine:h,rpm:0,throttle:0,combustion:false,motorKW:0,motorRPM:0,regenKW:0});
  // v3.19.0: a hybrid at rest in EV / auto-stop standby is never silent — a 92 Hz inverter ready hum plays.
  // v3.19.0: the inverter hum is dialled down ~16 dB (0.028 standby) but stays softly audible (>0).
- assert.ok(standby.motorWhineGain>=.02&&standby.motorWhineGain<=.05,`EV standby hum softly audible: ${standby.motorWhineGain}`);assert.equal(standby.motorWhineHz,92);
+ assert.ok(standby.motorWhineGain>=.002&&standby.motorWhineGain<=.02,`EV standby hum softly audible (v4.2.0 near-silent): ${standby.motorWhineGain}`);assert.equal(standby.motorWhineHz,92);
  assert.ok(standby.evHumGain>0&&standby.exhaustGain===0);
  const regen=audioParams({engine:h,rpm:0,throttle:0,combustion:false,motorKW:0,motorRPM:7000,regenKW:30});
  assert.ok(regen.motorWhineGain>standby.motorWhineGain);
@@ -114,7 +114,7 @@ test('sanitised telemetry stays finite and bounded; master gain never exceeds th
  assert.ok(bad.rpm===0&&bad.exhaustGain===0&&bad.motorWhineGain===0);
  const wild=audioParams({engine:E('w16'),rpm:999999,throttle:99,knock:9,boost:50,turboShaftRPM:9999999,motorKW:9999,motorRPM:99999});
  assert.ok(finiteTree(wild));
- assert.ok(wild.rpm<=20000&&wild.load<=1&&wild.knockGain<=.24&&wild.turboWhistleGain<=.11&&wild.motorWhineGain<=.085&&wild.cutoffHz<=9000);
+ assert.ok(wild.rpm<=20000&&wild.load<=1&&wild.knockGain<=.24&&wild.turboWhistleGain<=.11&&wild.motorWhineGain<=.02&&wild.cutoffHz<=9000);
  for(const v of [0,.25,.55,1,2,-1,NaN]){const g=masterGain(v);assert.ok(Number.isFinite(g)&&g>=0&&g<=.5);}
  assert.ok(masterGain(1)>masterGain(.55)&&masterGain(.55)>masterGain(0));
  assert.ok(masterGain(1,.4)<masterGain(1,1));

@@ -80,7 +80,7 @@ test('v4.0.0 generic engine gearboxes: progressive steps, real overdrives and re
  // preset table itself: no road preset has a step below 1.19 and every multi-speed road top gear is an overdrive
  const sample=getSpec(ENGINES.find(x=>x.id==='i4'));
  for(const [id,e] of ENGINES.entries()){
-  const p=getSpec(e);if(['marine100','radial9'].includes(e.id)||/^(f1_|bike_)/.test(e.id))continue; // v4.1.0 motorsport boxes are covered by tests/v4100-fuel-f1-bikes.test.js
+  const p=getSpec(e);if(['marine100','radial9'].includes(e.id)||/^(f1_|bike_)/.test(e.id))continue; // v4.2.0 motorsport boxes are covered by tests/v4100-fuel-f1-bikes.test.js
   const tr=transmissionProfile(p,0.32,e.hybrid?p.hybridProfile:null);
   const s2=tr.ratios.slice(1).map((r,i)=>tr.ratios[i]/r);
   assert.ok(s2.every(x=>x>=1.19),e.id+' preset step '+s2.map(x=>x.toFixed(3)).join(','));
@@ -89,13 +89,13 @@ test('v4.0.0 generic engine gearboxes: progressive steps, real overdrives and re
  assert.ok(sample.maxRPM===7000);
 });
 
-test('v4.0.0 EV UI: EV wording, quick tip, battery badge and 734-key i18n parity',()=>{
+test('v4.0.0 EV UI: EV wording, quick tip, battery badge and 808-key i18n parity',()=>{
  for(const k of ['ev.powerOn','ev.powerOff','ev.powerOnShort','ev.powerOffShort','ev.state.off','pedal.powerToDrive','tips.2.ev','badge.battery','badge.battery.ok','badge.battery.low']){
   assert.ok(EN[k]&&KO[k],'missing '+k);
  }
  assert.equal(EN['ev.powerOn'],'Power on'); assert.equal(EN['ev.powerOff'],'Power off');
  assert.equal(EN['pedal.powerToDrive'],'TAP POWER TO DRIVE'); assert.equal(KO['pedal.powerToDrive'],'전원 켜고 밟기');
- assert.equal(Object.keys(EN).length,734); assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
+ assert.equal(Object.keys(EN).length,808); assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
  assert.ok(TERMS.battery&&TERMS.battery.ko[1].length>15);
  const acc=src('features/engine/Accelerator.jsx');
  assert.ok(acc.includes('ev=false')&&acc.includes("t(ev?'pedal.powerToDrive':'pedal.startToRev')"));

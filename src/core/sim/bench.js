@@ -35,7 +35,10 @@ export function tunedOutput(engine,power,rates,throttle,spec,tune,bench,type){
  // load (generator demand) is applied separately with shaftLimitedOutput().
  const capability={...o,availableKW};
  const torqueAt=kw=>power.rpm>0?kw*1000/(power.rpm*Math.PI/30):0;
- return engine.hybrid?shaftLimitedOutput(capability,power):{...o,availableKW,kw:availableKW,hp:availableKW/.745699872,torque:torqueAt(availableKW)};
+ // v4.2.0 F1 parallel hybrid: the turbo V6 ICE is capped at its rated crank power (the MGU-K adds separately).
+ const iceCap=spec.hybridProfile?.parallel?spec.hybridProfile.iceKW:null;
+ if(iceCap&&availableKW>iceCap)return {...o,availableKW:iceCap,kw:iceCap,hp:iceCap/.745699872,torque:torqueAt(iceCap)};
+ return engine.hybrid&&!spec.hybridProfile?.parallel?shaftLimitedOutput(capability,power):{...o,availableKW,kw:availableKW,hp:availableKW/.745699872,torque:torqueAt(availableKW)};
 }
 // Apply the series-hybrid generator shaft load to a precomputed engine capability.
 export function shaftLimitedOutput(output,power){const kw=Math.min(output.availableKW,Math.max(0,power.engineKW||0));return {...output,kw,hp:kw/.745699872,torque:power.rpm>0?kw*1000/(power.rpm*Math.PI/30):0};}

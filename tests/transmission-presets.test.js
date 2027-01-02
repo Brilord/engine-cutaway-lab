@@ -12,7 +12,7 @@ const engine=id=>ENGINES.find(e=>e.id===id);
 const config=e=>({engine:e,ignition:true,selector:'D',targetRPM:getSpec(e).maxRPM,throttle:1,brake:0,mode:'auto',load:.2,turboType:'single',boostLimit:1,tune:defaultTune()});
 
 test('all engine applications select the appropriate number of gears',()=>{
- const expected={single:6,i2:6,i3:5,i4:6,i5:8,i6:8,v6:8,v8c:8,v8f:7,diesel4:8,diesel6:10,ethanol4:6,lpg4:5,boxer4:7,boxer6:7,v10:7,v12:8,w16:7,rotary:7,two250:6,truck13:12,marine100:1,radial9:1,hydrogen4:6,hybrid:6,hybrid_i3:6,hybrid_i4_25:6,hybrid_v6:8,hybrid_v8:8,hybrid_diesel:6,hybrid_truck:10,f1_v10:7,f1_v6t:8,bike_i4:6,bike_vtwin:6,bike_i3:6};
+ const expected={single:6,i2:6,i3:5,i4:6,i5:8,i6:8,v6:8,v8c:8,v8f:7,diesel4:8,diesel6:10,ethanol4:6,lpg4:5,boxer4:7,boxer6:7,v10:7,v12:8,w16:7,rotary:7,two250:6,truck13:12,marine100:1,radial9:1,hydrogen4:6,hybrid:6,hybrid_i3:6,hybrid_i4_25:6,hybrid_v6:8,hybrid_v8:8,hybrid_diesel:6,hybrid_truck:10,f1_v10:7,f1_v6t:8,bike_i4:6,bike_vtwin:6,bike_i3:6,flat6:6};
  for(const e of ENGINES){
   const s=getSpec(e),v=vehicleSpec(s,e.hybrid);
   assert.equal(gearCount(v),expected[e.id],e.id);

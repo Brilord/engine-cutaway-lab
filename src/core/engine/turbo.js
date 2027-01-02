@@ -32,6 +32,6 @@ export function engineOutput(engine,power,rates,throttle,spec){
  const friction=op?fmep*spec.liters*power.rpm/(spec.twoStroke||spec.rotary?600:1200):spec.liters*(.40+1.0*speed+2.1*speed*speed);
  const availableKW=Math.max(0,rates.thermalKW*efficiency-friction);
  // Series hybrid crankshaft is loaded by the generator. Do not add motor power to ICE power.
- const kw=engine.hybrid?Math.min(availableKW,Math.max(0,power.engineKW||0)):availableKW;
+ const kw=engine.hybrid&&!spec.hybridProfile?.parallel?Math.min(availableKW,Math.max(0,power.engineKW||0)):availableKW;
  return {kw,hp:kw/.745699872,torque:kw*1000/(power.rpm*2*Math.PI/60),availableKW};
 }

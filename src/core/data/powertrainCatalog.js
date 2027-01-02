@@ -24,7 +24,7 @@ const engineSearch=e=>{
   e.w?'w'+n:e.bankAngle&&f!=='Boxer'?'v'+n:'',
   f==='Boxer'?'flat '+n+' boxer '+n+' flat'+n:'',
   e.rotary?'wankel rotary '+n+' rotor':'',e.hybrid?'hybrid electric series':'',e.ev?'electric ev battery pure electric '+(s.evProfile?.batteryKWh||0)+' kwh single speed direct drive':'',
-  /^f1_/.test(e.id)?'formula 1 f1 grand prix race motorsport':'' ,/^bike_/.test(e.id)?'motorcycle motorbike bike two-wheeler':'' ].join(' ');
+  /^f1_/.test(e.id)?'formula 1 f1 grand prix race motorsport':'' ,e.boxer?'boxer flat 6 flat-6 horizontal opposed porsche subaru burble':'' ,/^bike_/.test(e.id)?'motorcycle motorbike bike two-wheeler':'' ].join(' ');
 };
 const VEHICLE_LABELS={'elantra-n':'Hyundai Elantra N','m340i':'BMW M340i xDrive','mustang-gt':'Ford Mustang GT',chiron:'Bugatti Chiron','prius-le':'Toyota Prius LE','gt3-992':'Porsche 911 GT3','g70-33t':'Genesis G70 3.3T','tesla-m3p':'Tesla Model 3 Performance','tesla-ms-plaid':'Tesla Model S Plaid',
  'rx7-fd':'Mazda RX-7 Spirit R','ferrari-812':'Ferrari 812 Superfast'};
@@ -64,5 +64,5 @@ export function vehicleChipName(idOrProfile){
  return compactPowertrainName(item?.name||idOrProfile?.name||'');
 }
 // Short label for the bottom engine chip on generic engines.
-const ENGINE_CHIP_NAMES={single:'Single cyl',i2:'Inline twin',i3:'Inline 3',i4:'Inline 4',i5:'Inline 5',i6:'Inline 6',v6:'V6',v8c:'V8',v8f:'V8 flat',diesel4:'I4 diesel',diesel6:'I6 diesel',ethanol4:'I4 E100',lpg4:'I4 LPG',boxer4:'Boxer 4',boxer6:'Boxer 6',v10:'V10',v12:'V12',w16:'W16',rotary:'Rotary',two250:'2-stroke',truck13:'Truck I6',marine100:'Marine I6',radial9:'Radial 9',hydrogen4:'H2 I4',f1_v10:'F1 V10',f1_v6t:'F1 V6T hybrid',bike_i4:'Superbike I4',bike_vtwin:'Sport V-twin',bike_i3:'CP3 triple'};
+const ENGINE_CHIP_NAMES={single:'Single cyl',i2:'Inline twin',i3:'Inline 3',i4:'Inline 4',i5:'Inline 5',i6:'Inline 6',v6:'V6',v8c:'V8',v8f:'V8 flat',diesel4:'I4 diesel',diesel6:'I6 diesel',ethanol4:'I4 E100',lpg4:'I4 LPG',boxer4:'Boxer 4',boxer6:'Boxer 6',v10:'V10',v12:'V12',w16:'W16',rotary:'Rotary',two250:'2-stroke',truck13:'Truck I6',marine100:'Marine I6',radial9:'Radial 9',hydrogen4:'H2 I4',f1_v10:'F1 V10',f1_v6t:'F1 V6T hybrid',bike_i4:'Superbike I4',bike_vtwin:'Sport V-twin',bike_i3:'CP3 triple',flat6:'Flat-6'};
 export function engineChipName(engine){return ENGINE_CHIP_NAMES[engine?.id]||engine?.name||'';}

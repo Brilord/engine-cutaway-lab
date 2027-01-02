@@ -14,7 +14,7 @@ export const PRESETS={
  v6:['Gasoline',95.5,86,11,6800],v8c:['Gasoline',103.25,92,10.7,6500],v8f:['Gasoline',94,90,12,8500],
  ...Object.fromEntries(HYBRID_PRESETS.map(p=>[p.engine.id,p.dimensions])),diesel4:['Diesel',84,90,16.5,4500],
  diesel6:['Diesel',100,127,17.5,3200],ethanol4:['Ethanol',86,86,12,7000],lpg4:['LPG',86,86,10.5,6500],boxer4:['Gasoline',86,86,12,7500],boxer6:['Gasoline',102,81.5,12,8500],v10:['Gasoline',84.5,92.8,12.5,8500],v12:['Gasoline',95,76.4,12,8500],w16:['Gasoline',86,86,9,6500],rotary:['Gasoline',0,0,10,9000],two250:['Gasoline',66.4,72,8,10500],truck13:['Diesel',130,163,17,2300],marine100:['Diesel',250,340,16,1000],radial9:['Gasoline',155.6,158.8,7,2700],hydrogen4:['Hydrogen',86,86,12,6500],
- f1_v10:['Gasoline',96,41.4,13,19000],bike_i4:['Gasoline',76,55,12.5,14500],bike_vtwin:['Gasoline',106,67.9,12.7,10500],bike_i3:['Gasoline',78,62.1,11.5,11500]
+ flat6:['Gasoline',102,81.5,13.5,9000],f1_v10:['Gasoline',96,41.4,13,19000],bike_i4:['Gasoline',76,55,12.5,14500],bike_vtwin:['Gasoline',106,67.9,12.7,10500],bike_i3:['Gasoline',78,62.1,11.5,11500]
 };
 export const FUELS={
  Gasoline:{density:.745,oxygen:(12.5*32)/(8*12.011+18*1.008),ignition:'Spark',lhv:44},
@@ -35,7 +35,7 @@ export function consumption(engine,power,throttle,oilRatio=.001,boost=0,tune={})
  // v3.18.0 pure EV: no combustion, no fuel, no oxygen — only battery electric energy.
  if(spec.fuel==='Electric')return {fuelLph:0,fuelKgph:0,oxygenKgph:0,airKgph:0,oilMlph:0,oxygenInKgph:0,lambda:0,thermalKW:0,co2Kgph:0,afr:0,ve:0,manifoldBar:1};
  const fuel=FUELS[spec.fuel],rpm=Math.max(0,power.rpm||0),t=Math.max(0,Math.min(1,throttle||0));
- const load=engine.hybrid?Math.max(t,Math.min(1,(power.engineKW||0)/((spec.hybridProfile?.generatorKW||42)/.90))):t;
+ const load=engine.hybrid&&!spec.hybridProfile?.parallel?Math.max(t,Math.min(1,(power.engineKW||0)/((spec.hybridProfile?.generatorKW||42)/.90))):t;
  const diesel=spec.fuel==='Diesel',charge=airCharge(spec,rpm,load,boost,tune);
  const {ve,manifoldBar,densityRatio}=charge;
  let airKgph=spec.liters*.001*rpm/(engine.twoStroke||engine.rotary?1:2)*60*1.184*ve*densityRatio;

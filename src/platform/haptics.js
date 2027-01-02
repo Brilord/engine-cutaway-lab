@@ -11,6 +11,8 @@ export const HAPTICS_PATTERN = {
   detent: 28,    // ms — firmer click at full throttle (100 %)
   release: 10,   // ms — light tap when the pedal is let go
   shift: 8,      // ms — manual gearshift paddle
+  kickdown: 20,  // ms — firmer micro-detent when the accelerator passes ~90 %
+  grind: 38,     // ms — rejected clutchless gear change (synchro grind cue)
 };
 
 // Minimum spacing between ordinary haptic calls; the 100 % detent may fire even right after a milestone.
@@ -54,6 +56,8 @@ export function createHaptics({ nav = defaultNavigator(), now = () => Date.now()
     detent() { return fire(HAPTICS_PATTERN.detent, true); },
     release() { return fire(HAPTICS_PATTERN.release); },
     shift() { return fire(HAPTICS_PATTERN.shift); },
+    kickdown() { return fire(HAPTICS_PATTERN.kickdown, true); },
+    grind() { return fire(HAPTICS_PATTERN.grind, true); },
     cancel() { try { if (nav && typeof nav.vibrate === 'function') nav.vibrate(0); } catch { /* unsupported or blocked */ } },
     get lastAt() { return lastAt; },
   };

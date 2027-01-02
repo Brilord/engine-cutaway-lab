@@ -16,8 +16,8 @@ test('seven unique hybrid presets share catalog and drivetrain ratings',()=>{
   assert.equal(s.hybridProfile,profile);assert.equal(v.mass,profile.mass);assert.equal(v.motorRatio,profile.motorRatio);assert.equal(v.motorNm,profile.motorNm);assert.ok(s.cc>0);
  }
 });
-test('all hybrid presets respect energy conservation and profile-specific ratings while driving',()=>{
- for(const {engine,profile:p} of HYBRID_PRESETS){
+test('all series hybrid presets respect energy conservation and profile-specific ratings while driving',()=>{
+ for(const {engine,profile:p} of HYBRID_PRESETS.filter(x=>!x.profile.parallel)){
   let s=initialSimulation(engine);const c=config(engine);
   for(let i=0;i<800;i++){
    const old=s;s=stepSimulation(s,c,.01);const x=s.power;
@@ -33,8 +33,8 @@ test('all hybrid presets respect energy conservation and profile-specific rating
   s=stepSimulation(s,{...c,brake:1},.01);assert.equal(s.vehicle.driveForce,0);assert.equal(s.power.motorKW,0);
  }
 });
-test('EV mode and charge mode work across every hybrid profile',()=>{
- for(const {engine} of HYBRID_PRESETS){
+test('EV mode and charge mode work across every series hybrid profile',()=>{
+ for(const {engine} of HYBRID_PRESETS.filter(x=>!x.profile.parallel)){
   let s=initialSimulation(engine);const ev=config(engine,{mode:'ev'});
   for(let i=0;i<400;i++)s=stepSimulation(s,ev,.01);
   assert.equal(s.power.rpm,0);assert.equal(s.power.generatorKW,0);assert.ok(s.vehicle.speed>0&&s.power.soc<65);

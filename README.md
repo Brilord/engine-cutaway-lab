@@ -214,6 +214,16 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
 
+## V4.20 — Manual clutch & H-pattern, F1 ERS/DRS, replay card, thermal cutaway & Boxer Flat-6
+
+- **Manual gearbox**: switch to **M** for an H-pattern gate (N/1–6/R) and clutch pedal on cars, or paddles on F1, motorcycles and DCT/PDK cars. Clutch bite window, stall/bog, grind rejection and auto-clutch assist; the 3D gearbox cutaway mirrors the clutch plate.
+- **F1 V6 Turbo Hybrid** is now a true parallel hybrid: 405 kW V6 + 120 kW MGU-K on the driveline through the 8-speed, 6 kWh ERS with Recharge/Balanced/Overtake, harvesting and a **DRS** flap (Overtake + DRS reaches ~339 km/h in 45 s).
+- **Run replay & PNG stats card**: 20 Hz recording, play/pause, scrub, 0.25×–2× playback re-driving gauges/charts/3D, and a downloadable 1200×675 PNG stats card.
+- **Thermal cutaway** toggle (coolant loop, radiator, fan, water-jacket rings, exhaust glow, temperature HUD) and a new dedicated **Boxer Flat-6 4.0** engine with a horizontally-opposed 3D scene (opposing banks, flat crank throws, mirrored pistons) and boxer exhaust character.
+- **Tactile accelerator pedal**: ribbed metal/rubber pad, hinge depression, travel detents, spring-damper return, slide-or-hold finger control and 90–100 % kickdown micro-detent with haptics.
+- **Quieter electric motor**: inverter/MGU-K whine cut another ~17 dB vs v3.18.0 (EV standby 0.0038, full-load ceiling 0.013, MGU-K assist 0.0022, triangle oscillator) — almost silent at low load, a faint whir at full load.
+- Version 4.2.0 / subtitle V4.20.
+
 ## V4.10 — Fuel gauge, Formula 1 & motorcycle engines, animated transmission cutaway
 
 - **Fuel gauge & live fuel consumption**: always-on Fuel HUD (tank %, litres left, L/h, fuel used, km/L, low/empty warning, **Refuel** button) plus a Fuel panel in the Drive workspace (average & instant economy, range, time to empty). Flow comes from the physics consumption map (RPM, load, displacement, BSFC/AFR, fuel cut); hybrids burn fuel only while the ICE runs, pure EVs show no fuel gauge at all. A dry tank starves the engine until you refuel.

@@ -1,7 +1,7 @@
 // Generic educational series-hybrid powertrains, not manufacturer specifications.
 // Motor / generator limits in kW, torque in Nm, energy in kWh, mass in kg.
 const preset=(id,name,order,dimensions,profile,bankAngle)=>Object.freeze({
- engine:Object.freeze({id,name,order,hybrid:true,layout:'Series hybrid · '+(bankAngle?'V':'I')+order.length+' + electric drive',description:profile.description,...(bankAngle?{bankAngle}:{})}),
+ engine:Object.freeze({id,name,order,hybrid:true,layout:(profile.parallel?'Parallel hybrid · V':'Series hybrid · '+(bankAngle?'V':'I'))+order.length+(profile.parallel?' + MGU-K':' + electric drive'),description:profile.description,...(bankAngle?{bankAngle}:{})}),
  dimensions:Object.freeze(dimensions),
  profile:Object.freeze(profile)
 });
@@ -13,10 +13,11 @@ export const HYBRID_PRESETS=Object.freeze([
  preset('hybrid_diesel','Diesel hybrid inline four',[1,3,4,2],['Diesel',84,90,16.5,4500],{label:'Diesel series HEV',description:'Compression-ignition generator engine with a high-torque electric motor.',batteryKWh:3.5,motorKW:118,motorNm:340,generatorKW:76,dischargeKW:102,chargeKW:50,starterKW:3,motorRatio:8.6,motorMaxRPM:12000,mass:1720,radius:.33,cdA:.76,autoLoad:.60,chargeTargetKW:30}),
  preset('hybrid_v8','V8 performance range extender',[1,8,4,3,6,5,7,2],['Gasoline',86,86,10.5,7500],{label:'Performance series hybrid',description:'V8 generator and high-power electric traction motor; engine and wheels are mechanically separate.',batteryKWh:25,motorKW:320,motorNm:560,generatorKW:178,dischargeKW:275,chargeKW:120,starterKW:4,motorRatio:8.0,motorMaxRPM:17000,mass:2180,radius:.35,cdA:.80,autoLoad:.70,chargeTargetKW:60},45),
  preset('hybrid_truck','Truck diesel hybrid I6',[1,5,3,6,2,4],['Diesel',107,124,17,3000],{label:'Heavy-duty series hybrid',description:'Six-cylinder diesel generator, high-torque motor and large battery for a heavy commercial vehicle demonstration.',batteryKWh:40,motorKW:320,motorNm:1250,generatorKW:155,dischargeKW:310,chargeKW:110,starterKW:5,motorRatio:12,motorMaxRPM:9000,mass:8500,radius:.48,cdA:4.2,autoLoad:.50,chargeTargetKW:58}),
- // v4.1.0: modern-era Formula 1 1.6 L V6 turbo hybrid. Reduced to the app's series electric-bus model:
- // the turbo V6 (15,000 rpm limit, peak power band 12,000–13,000 rpm) runs the generator and the
- // MGU-K equivalent electric drive adds battery boost and recovers energy under braking.
- preset('f1_v6t','F1 V6 Turbo Hybrid',[1,4,2,5,3,6],['Gasoline',80,53,10.5,15000],{label:'F1 V6 turbo hybrid',description:'1.6 L turbo V6 Formula 1 power unit with electric boost and energy recovery through the hybrid bus.',batteryKWh:6,motorKW:420,motorNm:520,generatorKW:350,dischargeKW:120,chargeKW:90,starterKW:4,motorRatio:4.67,motorMaxRPM:15000,mass:798,radius:.33,cdA:1.0,autoLoad:.55,chargeTargetKW:24,layout:'RWD',mu:1.55,frontWeight:.46},45)
+ // v4.2.0: modern-era Formula 1 1.6 L V6 turbo hybrid is a TRUE PARALLEL hybrid — the 120 kW
+ // MGU-K sits directly on the driveline and sums its torque with the turbo V6 through the 8-speed
+ // gearbox (no series generator bus). ERS battery SoC, Recharge/Balanced/Overtake deployment,
+ // braking/lift-off harvesting and a DRS drag-reduction flap complete the power unit.
+ preset('f1_v6t','F1 V6 Turbo Hybrid',[1,4,2,5,3,6],['Gasoline',80,53,10.5,15000],{label:'F1 V6 turbo parallel hybrid',description:'1.6 L turbo V6 Formula 1 power unit with a parallel 120 kW MGU-K on the driveline, ERS battery deployment modes and DRS.',parallel:true,iceKW:405,mgukKW:120,regenKW:120,drsDragReduction:.22,motorKW:120,motorNm:420,generatorKW:0,dischargeKW:120,chargeKW:120,batteryKWh:6,ersSocStart:90,ersSocMin:4,ersSocCeiling:95,starterKW:4,motorRatio:4.67,motorMaxRPM:15000,mass:798,radius:.33,cdA:1.17,autoLoad:.55,chargeTargetKW:0,layout:'RWD',mu:1.55,frontWeight:.46},45)
 ]);
 export const DEFAULT_HYBRID=HYBRID_PRESETS[0].profile;
 const profiles=Object.fromEntries(HYBRID_PRESETS.map(p=>[p.engine.id,p.profile]));

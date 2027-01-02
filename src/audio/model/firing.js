@@ -57,7 +57,7 @@ export function bankPattern(engine){
 export function toneProfile(engine){
  const n=engine?.order?.length||1,twoStroke=!!engine?.twoStroke,rotary=!!engine?.rotary,diesel=isDieselEngine(engine);
  const cyc=cycleDegrees(engine),spacing=cyc/n;
- const boxer=/boxer/i.test(engine?.id||'');
+ const boxer=!!engine?.boxer||/boxer/i.test(engine?.id||'');
  const odd=!twoStroke&&!rotary&&n>1&&n%2===1;
  return {
   cycleDeg:cyc,spacingDeg:spacing,twoStroke,rotary,diesel,
@@ -67,7 +67,7 @@ export function toneProfile(engine){
   ringDepth:diesel?.55:twoStroke?.5:rotary?.45:.32,
   // Half-order rumble added for odd-cylinder 4-strokes (I3/I5/radial), boxers
   // and the coupled pairs of boxer layouts — the barrel/cross-plane growl.
-  rumble:(odd||boxer||engine?.radial)?((n===3||/boxer4/i.test(engine?.id||''))?.3:n===5?.16:.2):0,
+  rumble:(odd||boxer||engine?.radial)?((n===3||/boxer4/i.test(engine?.id||'')||engine?.boxer)?.3:n===5?.16:.2):0,
   harmonicTilt:diesel?.7:twoStroke?.45:rotary?.55:.85,
  };
 }

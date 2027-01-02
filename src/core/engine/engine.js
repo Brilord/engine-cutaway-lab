@@ -20,6 +20,8 @@ export const ENGINES = [
  {id:'lpg4', name:'Inline four LPG', layout:'Inline · Propane', order:[1,3,4,2], description:'Spark-ignition propane surrogate with liquid-equivalent fuel volume.'},
  {id:'boxer4',name:'Boxer four',layout:'Opposed · 180°',bankAngle:90,order:[1,3,2,4],description:'Opposed cylinders with separate crank throws.'},
  {id:'boxer6',name:'Boxer six',layout:'Opposed · 180°',bankAngle:90,order:[1,6,2,4,3,5],description:'Horizontally opposed six-cylinder demonstration.'},
+ // v4.2.0 dedicated Boxer Flat-6: its own horizontally-opposed 3D cutaway stage (boxerScene.js).
+ {id:'flat6',name:'Boxer Flat-6 4.0',layout:'Opposed · 180° Flat-6',bankAngle:90,boxer:true,order:[1,6,2,4,3,5],description:'4.0 L naturally aspirated horizontally-opposed flat-six: paired pistons punch outward and inward in opposition on flat crank throws, with a 9,000 rpm redline and the unmistakable boxer burble.'},
  {id:'v10',name:'V10',layout:'V · 72°',bankAngle:36,order:[1,6,3,8,5,10,2,7,4,9],description:'Representative even-fire ten-cylinder layout.'},
  {id:'v12',name:'V12',layout:'V · 60°',bankAngle:30,order:[1,12,5,8,3,10,7,2,11,4,9,6],description:'Even 60° firing with alternating banks; each bank fires every 120°, giving the 6th/12th-order V12 harmonics.'},
  {id:'w16',name:'W16',layout:'W · four banks',bankAngle:36,w:true,order:[1,9,5,13,3,11,7,15,2,10,6,14,4,12,8,16],description:'Four-bank W architecture; simplified shared crank.'},

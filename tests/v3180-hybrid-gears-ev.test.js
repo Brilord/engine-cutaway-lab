@@ -103,7 +103,7 @@ test('v3.18 hybrids: manual M mode shifts up and down with over-rev protection; 
 });
 
 test('v3.18 smoothness: launch, upshift hand-off and lift-off regen are slew-limited (no torque jolts)',()=>{
- for(const {id,engine} of HYBRIDS){
+ for(const {id,engine} of HYBRIDS.filter(h=>!h.spec?.hybridProfile?.parallel)){
   const c=cfg(engine);let s=initialSimulation(engine),prevA=0,maxJerk=0,maxShiftJerk=0,prevShift=0;
   for(let i=0;i<1200;i++){
    const wasShift=prevShift>0||s.vehicle.shiftTime>0;
@@ -135,7 +135,7 @@ test('v3.18 EV: Model 3 Performance and Model S Plaid are catalog stock EVs with
  assert.equal(EVS.length,2);
  const keys=CATALOG.filter(x=>x.kind==='vehicles').map(x=>x.key);
  assert.ok(keys.includes('vehicle:tesla-m3p')&&keys.includes('vehicle:tesla-ms-plaid'));
- assert.equal(CATALOG.length,47);
+ assert.equal(CATALOG.length,48);
  const m3=EVS.find(x=>x.id==='tesla-m3p'),plaid=EVS.find(x=>x.id==='tesla-ms-plaid');
  assert.equal(m3.spec.fuel,'Electric');assert.equal(m3.profile.evProfile.batteryKWh,75);assert.equal(m3.profile.evProfile.motorKW,380);
  assert.equal(plaid.profile.evProfile.batteryKWh,100);assert.equal(plaid.profile.evProfile.motorKW,760);
@@ -237,9 +237,9 @@ test('v3.18 audio: electric motor / inverter whine is >12 dB quieter than v3.17 
  const standby=audioParams({engine:h,rpm:0,throttle:0,combustion:false,motorKW:0,motorRPM:0,regenKW:0});
  const loaded=audioParams({engine:h,rpm:0,throttle:.8,combustion:false,motorKW:45,motorRPM:9000,regenKW:0});
  // new gains stay inside the soft ceiling and remain > 0 (not dead mute)
- assert.ok(standby.evHumGain>=.02&&standby.evHumGain<=.05,'standby evHumGain '+standby.evHumGain);
- assert.ok(standby.motorWhineGain>=.02&&standby.motorWhineGain<=.05,'standby motorWhineGain '+standby.motorWhineGain);
- assert.ok(loaded.evHumGain>.03&&loaded.motorWhineGain<=.10,'loaded gain '+loaded.motorWhineGain);
+ assert.ok(standby.evHumGain>=.002&&standby.evHumGain<=.02,'standby evHumGain '+standby.evHumGain);
+ assert.ok(standby.motorWhineGain>=.002&&standby.motorWhineGain<=.02,'standby motorWhineGain '+standby.motorWhineGain);
+ assert.ok(loaded.evHumGain>.005&&loaded.motorWhineGain<=.02,'loaded gain '+loaded.motorWhineGain);
  assert.equal(standby.motorWhineHz,92);assert.ok(loaded.motorWhineHz>92);
  // before / after comparison (v3.17 formula vs v3.18 formula, same motor state)
  const oldStandby=OLD.standby,oldLoaded=OLD.standby+.34*Math.min(1,45/55);
@@ -250,7 +250,7 @@ test('v3.18 audio: electric motor / inverter whine is >12 dB quieter than v3.17 
  assert.ok(whinePeak(loaded.motorWhineGain)<.2&&whinePeak(oldLoaded)>whinePeak(loaded.motorWhineGain)*4,'peak layer '+whinePeak(loaded.motorWhineGain).toFixed(3)+' vs '+whinePeak(oldLoaded).toFixed(3));
  // combustion running: the motor layer is only a faint assist now (was 0.085)
  const running=audioParams({engine:h,rpm:2500,throttle:.8,load:.8,combustion:true,motorKW:45,motorRPM:9000});
- assert.ok(running.motorWhineGain>0&&running.motorWhineGain<=.02,'combustion assist whine '+running.motorWhineGain);
+ assert.ok(running.motorWhineGain>0&&running.motorWhineGain<=.005,'combustion assist whine '+running.motorWhineGain);
  assert.ok(running.exhaustGain>.8&&running.punchGain>0&&running.growlGain>0,'ICE exhaust layers unchanged');
  assert.ok(db(OLD.assist/running.motorWhineGain)>=12,'combustion assist reduction '+db(OLD.assist/running.motorWhineGain).toFixed(1)+' dB');
  // pure EV at WOT: quiet but alive, no exhaust
@@ -259,7 +259,7 @@ test('v3.18 audio: electric motor / inverter whine is >12 dB quieter than v3.17 
   const inp=audioTelemetryInput(s,c,spec),p=audioParams({...inp,engine,vehicleId:id});
   assert.equal(audioActive({ignition:true,power:s.power,engine,vehicle:s.vehicle}),true,id+' EV audioActive');
   assert.equal(p.running,false);assert.equal(p.exhaustGain,0);
-  assert.ok(p.motorWhineGain>.02&&p.motorWhineGain<=.10,id+' EV WOT whine '+p.motorWhineGain);
+  assert.ok(p.motorWhineGain>.002&&p.motorWhineGain<=.02,id+' EV WOT whine '+p.motorWhineGain);
   assert.ok(p.motorWhineHz>92,id+' EV WOT pitch rises '+p.motorWhineHz);
  }
  // darker filter and slower smoothing (no pitch/gain jolts on gear shifts)
@@ -267,16 +267,16 @@ test('v3.18 audio: electric motor / inverter whine is >12 dB quieter than v3.17 
  assert.ok(audio.includes('smooth(this.motorOsc.frequency,Math.max(1,p.motorWhineHz),ctx,.18)'));
  assert.ok(audio.includes('smooth(this.motorFilter.frequency,Math.max(420,p.motorWhineHz*2+420),ctx,.2)'));
  assert.ok(audio.includes('smooth(this.motorGain.gain,p.motorWhineGain,ctx,.2)'));
- assert.ok(params.includes('.028+.050*clamp(motorPower/55,0,1)')&&params.includes('motorPower/70,0,1)*.016'));
+ assert.ok(params.includes('ELECTRIC_NOISE.evStandby+ELECTRIC_NOISE.evLoad*clamp(motorPower/55,0,1)')&&params.includes('motorPower/70,0,1)*ELECTRIC_NOISE.combustionAssist'));
 });
 
 test('v3.18 metadata: version 3.19.0, changelog, README, architecture and catalog counts',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'4.1.0');assert.equal(lock.version,'4.1.0');assert.equal(lock.packages[''].version,'4.1.0');
- assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.10'));assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
+ assert.equal(pkg.version,'4.2.0');assert.equal(lock.version,'4.2.0');assert.equal(lock.packages[''].version,'4.2.0');
+ assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.20'));assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
  assert.ok(root('ARCHITECTURE.md').includes('drivetrain/ev.js'));
  const engines=CATALOG.filter(x=>x.kind==='engines').length,vehicles=CATALOG.filter(x=>x.kind==='vehicles').length;
- assert.equal(engines,36);assert.equal(vehicles,11);assert.equal(CATALOG.length,47);
+ assert.equal(engines,37);assert.equal(vehicles,11);assert.equal(CATALOG.length,48);
  const en=root('src/ui/i18n/en.js'),ko=root('src/ui/i18n/ko.js');
- assert.ok(en.includes('V4.10')&&ko.includes('V4.10'));
+ assert.ok(en.includes('V4.20')&&ko.includes('V4.20'));
 });

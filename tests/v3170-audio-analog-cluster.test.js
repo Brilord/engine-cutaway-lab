@@ -25,8 +25,8 @@ function config(engine,vehicle,overrides={}){
 }
 
 // ===================== v3.19.0 Issue 1: every powertrain is audible =====================
-test('v3.17/3.18 audio: all 47 powertrains are audioActive and finite at idle, with a soft EV standby hum on every hybrid and EV',()=>{
- assert.equal(ALL.length,47);
+test('v3.17/3.18 audio: all 48 powertrains are audioActive and finite at idle, with a soft EV standby hum on every hybrid and EV',()=>{
+ assert.equal(ALL.length,48);
  for(const {key,engine,vehicle} of ALL){
   const spec=getSpec(engine),c=config(engine,vehicle),s=run(initialSimulation(engine),c,260);
   const inp=audioTelemetryInput(s,c,spec),p=audioParams({...inp,engine,vehicleId:vehicle?.id||''});
@@ -36,8 +36,8 @@ test('v3.17/3.18 audio: all 47 powertrains are audioActive and finite at idle, w
   if(hybrid&&!p.combustion){
    // v3.17 root cause: hybrids in EV / auto-stop standby used to return audioActive false, 0 Hz and 0 gain.
    // v3.19.0: the hum stays softly audible (>0.02) but was dialled down ~16 dB to max 0.10 (user: no huge motor noise).
-   assert.ok(p.evHumGain>=.02&&p.evHumGain<=.10,key+' EV standby hum gain '+p.evHumGain);
-   assert.ok(p.motorWhineGain>=.02&&p.motorWhineGain<=.10,key+' EV standby motorWhineGain '+p.motorWhineGain);
+   assert.ok(p.evHumGain>=.002&&p.evHumGain<=.02,key+' EV standby hum gain '+p.evHumGain);
+   assert.ok(p.motorWhineGain>=.002&&p.motorWhineGain<=.02,key+' EV standby motorWhineGain '+p.motorWhineGain);
    assert.ok(p.motorWhineHz>=92,key+' EV standby hum frequency '+p.motorWhineHz);
   }else{
    const aud=audioAudibility(engine,p,{vehicleId:vehicle?.id||''});
@@ -57,7 +57,7 @@ test('v3.17/3.18 audio: all 42 powertrains run with audible output at full throt
    // v3.19.0 pure EV: no combustion layers at all; a quiet, smooth motor hum stays audible.
    assert.equal(p.running,false,key+' pure EV has no combustion');
    assert.equal(p.exhaustGain,0,key+' no exhaust audio');
-   assert.ok(p.motorWhineGain>.02&&p.motorWhineGain<=.10,key+' EV WOT motor hum '+p.motorWhineGain);
+   assert.ok(p.motorWhineGain>.002&&p.motorWhineGain<=.02,key+' EV WOT motor hum '+p.motorWhineGain);
    assert.ok(p.motorWhineHz>92,key+' EV WOT motor hum rises with motor speed '+p.motorWhineHz);
    continue;
   }
@@ -69,12 +69,12 @@ test('v3.17/3.18 audio: all 42 powertrains run with audible output at full throt
 });
 
 test('v3.17 audio: hybrid EV drive raises the inverter hum with motor power and stays audible',()=>{
- for(const e of ENGINES.filter(x=>x.hybrid)){
+ for(const e of ENGINES.filter(x=>x.hybrid&&!getSpec(x).hybridProfile?.parallel)){
   const spec=getSpec(e),c=config(e,null,{throttle:.35,brake:0,load:.35,mode:'auto'});
   const s=run(initialSimulation(e),c,200);
   const p=audioParams({...audioTelemetryInput(s,c,spec),engine:e});
   assert.equal(p.combustion,false,e.id+' stays in EV under light demand');
-  assert.ok(p.motorWhineGain>.035&&p.motorWhineGain<=.10,e.id+' EV drive whine gain stays soft '+p.motorWhineGain);
+  assert.ok(p.motorWhineGain>.003&&p.motorWhineGain<=.02,e.id+' EV drive whine gain stays soft '+p.motorWhineGain);
   assert.ok(p.motorWhineHz>=92,e.id+' EV whine frequency '+p.motorWhineHz);
   assert.ok(p.evHumGain>p.motorWhineGain*.65,e.id+' EV layer present');
   assert.equal(audioActive({ignition:true,power:s.power,engine:e,vehicle:s.vehicle}),true,e.id+' EV audioActive');
@@ -167,9 +167,9 @@ test('v3.17 cluster: the style chip is labelled ("Cluster · Classic") and opens
 
 test('v3.17 docs/version: 3.19.0 metadata, EN/KO subtitle and changelog',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'4.1.0');assert.equal(lock.version,'4.1.0');assert.equal(lock.packages[''].version,'4.1.0');
- assert.ok(EN['app.subtitle'].includes('V4.10')&&EN['app.subtitle'].includes('Maximum graphics'));
- assert.ok(KO['app.subtitle'].includes('V4.10')&&KO['app.subtitle'].includes('최고 화질'));
- assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.10'));
+ assert.equal(pkg.version,'4.2.0');assert.equal(lock.version,'4.2.0');assert.equal(lock.packages[''].version,'4.2.0');
+ assert.ok(EN['app.subtitle'].includes('V4.20')&&EN['app.subtitle'].includes('Maximum graphics'));
+ assert.ok(KO['app.subtitle'].includes('V4.20')&&KO['app.subtitle'].includes('최고 화질'));
+ assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.20'));
  assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
 });

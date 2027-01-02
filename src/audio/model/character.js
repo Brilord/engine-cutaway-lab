@@ -41,6 +41,7 @@ const CHAR_DEFS={
  'v8f':{label:{en:'V8 flat-plane · sharp howl',ko:'V8 플랫플레인 · 날카로운 하울'},lowBody:.95,midBass:1.02,growl:1.18,howl:1.42,brightness:1.18,reflection:.16,lowThrob:.07,quirky:.02},
  'v6':{label:{en:'V6 · broad growl',ko:'V6 · 넓은 그로울'},lowBody:1.1,midBass:1.12,growl:1.04,howl:.98,brightness:.98,reflection:.22,lowThrob:.14,quirky:.03},
  'boxer6':{label:{en:'Flat-6 · high-rev scream',ko:'플랫6 · 고회전 스크림'},lowBody:.88,midBass:.95,growl:1.16,howl:1.55,brightness:1.24,reflection:.16,lowThrob:.06,quirky:.03},
+ 'flat6':{label:{en:'Boxer Flat-6 · burble & 9,000 rpm scream',ko:'박서 플랫6 · 버블 & 9,000 rpm 스크림'},lowBody:1.02,midBass:1.08,growl:1.2,howl:1.58,brightness:1.24,popBoost:.95,overrun:1.32,burble:1.42,crackle:1.0,reflection:.17,lowThrob:.17,attack:.9,quirky:.055},
  'boxer4':{label:{en:'Flat-4 · burble',ko:'플랫4 · 버블'},lowBody:1.05,midBass:1.02,growl:1.06,howl:1.0,brightness:1.0,reflection:.18,lowThrob:.12,quirky:.05},
  'w16':{label:{en:'W16 · colossal low',ko:'W16 · 거대한 저음'},lowBody:1.55,midBass:1.2,growl:1.02,howl:.84,brightness:.88,reflection:.3,lowThrob:.24,quirky:.02},
  'diesel':{label:{en:'Diesel · heavy clatter',ko:'디젤 · 묵직한 클랫터'},lowBody:1.25,midBass:1.08,growl:.92,howl:.75,brightness:.88,reflection:.16,lowThrob:.18,quirky:.02},

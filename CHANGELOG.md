@@ -1,5 +1,25 @@
 # Changelog
 
+## v4.2.0 — Manual clutch & H-pattern shifter, parallel F1 V6 hybrid (MGU-K/ERS + DRS), replay & PNG stats card, thermal cutaway + Boxer Flat-6, tactile finger accelerator
+- **Manual clutch & shifter** (`core/drivetrain/clutch.js`, `core/drivetrain/manualMode.js`, `core/sim/simulation.js`, `features/drive/ClutchPedal.jsx`, `HShifter.jsx`, `ManualHShifter.jsx`)
+  - Auto (D) ↔ Manual (M) switching; road cars get an **H-pattern gate shifter** (N + 1–6 + R, tap or drag the knob) with a hold/slide **clutch pedal**; F1, motorcycles and paddle DCT/PDK cars use sequential paddles.
+  - Progressive clutch bite curve (smoothstep 42–74 % travel), slipping launch target, stall when dumped at low RPM (assist off), bogging when lugging a tall gear, grinding/rejected shifts without clutch or rev-match, optional auto-clutch assist (default on). The 3D gearbox cutaway now shows the real clutch-plate separation from the pedal/bite curve.
+- **True parallel F1 V6 hybrid + ERS + DRS** (`core/drivetrain/ers.js`, `hybridPresets.js`, `simulation.js`, `vehicle.js`, `features/drive/ErsPanel.jsx`, `ErsHud.jsx`)
+  - `f1_v6t`: the 405 kW 1.6 L turbo V6 drives through the 8-speed gearbox and the 120 kW **MGU-K** sums its torque directly on the driveline (replacing the v4.1.0 series generator-bus approximation).
+  - 6 kWh ERS store with SoC, **Recharge / Balanced / Overtake** deployment, braking & lift-off harvesting; **DRS** cuts CdA by 22 % above ~162 km/h at open throttle. Measured 45 s WOT top speed: **339 km/h with Overtake + DRS** (vs 305 km/h in v4.1.0); 324 Balanced + DRS, 312 Overtake closed, 299 Balanced closed.
+  - ERS/DRS panel in Drive (SoC bar, deploy/harvest kW, mode buttons, DRS toggle, Wh totals) + always-on stage HUD.
+- **Run replay & shareable PNG stats card** (`core/sim/replay.js`, `app/controller/useReplay.js`, `features/replay/ReplayPanel.jsx`, `statsCard.js`)
+  - 20 Hz telemetry recording (speed, RPM, gear, pedals, clutch, fuel used/level, power/torque, boost, coolant, ERS/DRS), bounded to 3,600 frames (180 s).
+  - Replay viewer: play/pause, timeline scrubber, 0.25×–2× speed; re-drives gauges, monitor charts and the 3D cutaway from recorded frames while the live solver pauses.
+  - Export PNG stats card (1200×675 canvas): engine/vehicle/transmission title, peak HP/kW, peak torque, top speed, 0–100 km/h, fuel used & km/L, ERS deployed, plus speed / RPM / power-torque charts.
+- **Cooling / thermal cutaway + Boxer Flat-6** (`core/engine/thermalView.js`, `render/assemblies/thermalScene.js`, `boxerScene.js`, `features/stage/ThermalHud.jsx`)
+  - Toggleable **Thermal** overlay: hot outlet hose → radiator core + spinning fan → cold return hose with flowing particles, water-jacket rings tinted by block temperature, glowing exhaust headers, temperature-mapped colours/emissives, and a HUD with coolant/block/radiator-out/exhaust °C, heat rejected, pump L/min, legend and overheating cue.
+  - New dedicated **Boxer Flat-6 4.0** engine (`flat6`, 4,000 cc, 13.5:1, 9,000 rpm, firing order 1-6-2-4-3-5, 380 kW / 454 Nm, 6-speed manual, 1,340 kg RWD coupe) with a true horizontally-opposed 3D cutaway: three cylinder pairs on opposite banks, flat crank throws with pins 180° apart, mirrored pistons pumping outward/inward together, individual sleeves/rods/chamber glow/spark, headers, cutaway case and flywheel; dedicated boxer exhaust character (burble + scream).
+- **High-quality tactile accelerator pedal** (`features/engine/Accelerator.jsx`, `ui/pedalSpring.js`, `ui/accelPedal.js`, `styles/v420.css`)
+  - Ribbed brushed-metal/rubber pedal pad with hinge perspective depression driven by press depth, travel track with 25/50/75/90/100 % detent marks, spring-damper return physics, press-and-hold ramp or slide-the-finger direct travel, pointer capture, kickdown zone at 90–100 % with firmer haptic (`HAPTICS_PATTERN.kickdown`), new grind haptic, consistent clutch/brake/accelerator pedal box on mobile and desktop.
+- **Electric motor / inverter noise cut (user request: "remove the electric motor noise make very little noise")**: `audio/model/params.js` `ELECTRIC_NOISE` budget — EV/hybrid standby 0.028 → **0.0038 (−17.4 dB vs v3.18.0)**, full-load EV 0.10 → **0.013 max (≈−17.7 dB)**, combustion-assist/MGU-K 0.016 → **0.0022 (−17.2 dB)**; motor oscillator changed sawtooth → triangle and low-pass retained, so EVs, hybrids and the F1 V6 hybrid MGU-K are almost silent at low load and only a faint whir at full load. Tests assert the lowered gains and ≥15 dB reduction.
+- **i18n, tests, quality**: 74 new EN/KO keys (**808 total**, parity checked); new `tests/v4200-integrated-upgrade.test.js`; module report 0 violations (224 files).
+
 ## v4.1.0 — Fuel gauge & fuel consumption, Formula 1 and motorcycle engines, animated transmission cutaway
 - **Fuel gauge & fuel-used physics** (`core/sim/fuelSystem.js`, `core/data/fuelTanks.js`, `core/sim/simulation.js`)
   - Tank capacities: stock cars 43–100 L (Elantra N 47, M340i 59, Mustang GT 61, GT3 64, G70 60, 812 92, RX-7 76), F1 V10 **125 L** race tank, F1 V6 turbo hybrid **100 L**, motorcycles **14–16 L**, EVs **0 L** (no liquid fuel — no gauge shown).

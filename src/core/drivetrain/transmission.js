@@ -54,16 +54,26 @@ export function planTransmission(s,v,spec,throttle,selector,dt,grade=0){
  let gear=current,request=Math.round(s.shiftRequest||0);
  if(selector==='D')gear=selectGear(s,v,spec,throttle,grade);
  else if(selector==='R')gear=1;
- else if(selector==='M'&&count>1&&request!==0&&!(s.shiftTime>0)&&!(s.shiftCooldown>0)){
-  if(request>0){if(current<count)gear=current+1;request=0;}
-  else if(current>1){
-   // Over-rev protection: refuse a downshift that would exceed the redline.
-   if(shaftRPM(Math.abs(s.speed),current-1,v)<=shiftCeiling(v,spec)){gear=current-1;}
+ else if(selector==='M'&&count>1&&!(s.shiftTime>0)&&!(s.shiftCooldown>0)){
+  // v4.2.0 H-pattern gate: a direct gate/gear target accepted by the clutch/evaluateShift logic.
+  const target=Number.isFinite(s.manualTarget)?Math.round(s.manualTarget):null;
+  if(target!=null){
+   if(target>=1&&target<=count&&target!==current){
+    // Over-rev protection: refuse a downshift that would exceed the redline.
+    if(target>current||shaftRPM(Math.abs(s.speed),target,v)<=shiftCeiling(v,spec))gear=target;
+   }
    request=0;
-  }else request=0;
+  }else if(request!==0){
+   if(request>0){if(current<count)gear=current+1;request=0;}
+   else if(current>1){
+    // Over-rev protection: refuse a downshift that would exceed the redline.
+    if(shaftRPM(Math.abs(s.speed),current-1,v)<=shiftCeiling(v,spec)){gear=current-1;}
+    request=0;
+   }else request=0;
+  }
  }
  const changed=gear!==s.gear,p=v.transmission||{};
- return {gear,shiftTime:changed?(p.shiftSeconds??.22):Math.max(0,s.shiftTime-dt),shiftCooldown:changed?(p.cooldown??.7):Math.max(0,(s.shiftCooldown||0)-dt),shiftRequest:selector==='M'?request:0};
+ return {gear,shiftTime:changed?(p.shiftSeconds??.22):Math.max(0,s.shiftTime-dt),shiftCooldown:changed?(p.cooldown??.7):Math.max(0,(s.shiftCooldown||0)-dt),shiftRequest:selector==='M'?request:0,manualTarget:null};
 }
 // Torque converter: hydrodynamic torque multiplication and slip efficiency as a
 // function of speed ratio (turbine/pump). Below the coupling point the stator
@@ -81,7 +91,7 @@ export function couplingState(s,v,spec,throttle,selector,gear,dt,shiftTime=0){
  // Series hybrids and pure EVs use a directly coupled electric motor reduction: no
  // torque converter or launch clutch slip is modelled. Power-split (Prius) now has a
  // stepped gearbox and goes through the normal converter/clutch launch model.
- if(!(selector==='D'||selector==='M'||selector==='R')||v.hybrid||v.ev)return {lock:0,target:null,multiplier:1,efficiency:1,slipping:false};
+ if(!(selector==='D'||selector==='M'||selector==='R')||(v.hybrid&&!v.parallel)||v.ev)return {lock:0,target:null,multiplier:1,efficiency:1,slipping:false};
  const idle=spec.idleRPM??800,shaft=shaftRPM(Math.abs(s.speed),gear,v),type=v.transmission?.kind||'converter';
  const stall=Math.min(spec.maxRPM,idle+throttle*((v.transmission?.stallRPM??(idle+Math.min(type==='converter'?1800:1250,spec.maxRPM*.29)))-idle));
  const lockTarget=shiftTime>0?0:clamp((shaft-(idle+50))/(v.realProfile?Math.max(type==='converter'?1150:650,stall-idle-50):(type==='converter'?1150:650)),0,1);
@@ -97,6 +107,6 @@ export function couplingState(s,v,spec,throttle,selector,gear,dt,shiftTime=0){
  return {lock,target,multiplier,efficiency,speedRatio:slipRatio,slipping:lock<.999&&slipRatio<.99};
 }
 export function coupledRPM(s,v,spec,throttle,selector,gear=selector==='M'||selector==='R'?1:selectGear(s,v,spec,throttle)){
- if(!(selector==='D'||selector==='M'||selector==='R')||v.hybrid||v.ev)return null;
+ if(!(selector==='D'||selector==='M'||selector==='R')||(v.hybrid&&!v.parallel)||v.ev)return null;
  return couplingState(s,v,spec,throttle,selector,gear,.01).target;
 }

@@ -4,25 +4,52 @@ import {initialFuel,stepFuel,fuelStarved} from './fuelSystem.js';
 import {initialTurbo,advanceTurbo,TURBO_TYPES} from '../engine/turbo.js';
 import {initialBench,tunedOutput,dynamics,advanceBench,shaftLimitedOutput} from './bench.js';
 import {initialVehicle,vehicleSpec,advanceVehicle,governorFactor,PS_SOC} from '../drivetrain/vehicle.js';
-import {planTransmission,couplingState,shaftRPM,isDriving} from '../drivetrain/transmission.js';
+import {planTransmission,couplingState,shaftRPM,isDriving,gearCount} from '../drivetrain/transmission.js';
 import {hybridPower,hybridMotorAvailableKW} from '../drivetrain/hybrid.js';
+import {hybridProfile} from '../drivetrain/hybridPresets.js';
 import {evMotorAvailableKW,evPower} from '../drivetrain/ev.js';
 import {clamp,rpmToOmega} from '../math/physicsMath.js';
 import {sanitizeFaults,boostLeakFactor,misfireEffect,limpScale} from '../engine/faults.js';
 import {boostTarget,boostSpoolScale,camProfile,idleRpmScale} from '../engine/tuning.js';
+import {manualDriveState,evaluateShift,CLUTCH,clutchEngagement} from '../drivetrain/clutch.js';
+import {initialErs,stepErs,ERS_MODES} from '../drivetrain/ers.js';
 
 export const zeroOutput=()=>({kw:0,hp:0,torque:0,availableKW:0});
-export function initialSimulation(engine){const power=initialPower();if(engine.ev)power.soc=90;return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle(),fuel:initialFuel(engine)};}
+export function initialSimulation(engine){
+ const power=initialPower();if(engine.ev)power.soc=90;
+ const hp=engine.hybrid?hybridProfile(engine.id):null;
+ const parallel=!!hp?.parallel;
+ if(parallel)power.soc=clamp(hp.ersSocStart??70,0,100);
+ return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle(),fuel:initialFuel(engine),ers:parallel?initialErs(hp):null};
+}
 function fuelRates(c,p,turbo,throttle){return consumption(c.engine,p,throttle,c.engine.twoStroke?.02:.001,turbo.boost*(c.tune.intercooler?1:.88),c.tune);}
 function estimateOutput(c,p,turbo,throttle,spec,bench){const rates=fuelRates(c,p,turbo,throttle);return tunedOutput(c.engine,p,rates,throttle,spec,c.tune,bench,c.turboType);}
 // v3.6 fault & diagnostics: scale an output record by a torque multiplier. A factor of 1 returns the record untouched.
 function scaleOutput(o,scale){if(!(scale<1))return o;const kw=Math.max(0,(o.kw||0)*scale),availableKW=Math.max(0,(o.availableKW||0)*scale);return {...o,kw,hp:kw/.745699872,torque:Math.max(0,(o.torque||0)*scale),availableKW};}
 function faultMultiply(s,faults,spec){const m=misfireEffect(faults.misfire,s.meter.seconds,!!s.power.combustion),l=limpScale(faults.overheat,s.bench?.coolant,s.bench?.thermal?.blockTemp,spec.coolingType);return {scale:clamp(m.torqueScale*l.scale,.02,1),misfire:m,limp:l};}
+// v4.2.0 H-pattern manual gearbox: a direct gate target is accepted only with the clutch
+// disengaged, a rev-match or auto-clutch assist. A rejected shift leaves the gear engaged and sets grind feedback.
+function manualShiftRequest(s,c,vin,v,spec,revCeiling,pedal){
+ const count=gearCount(v),hPattern=c.hPattern!==false;
+ const current=clamp(Math.round(s.vehicle.gear)||1,1,count);
+ const shaftAt=g=>shaftRPM(Math.abs(s.vehicle.speed),g,v);
+ let next=vin,grind=false,blip=false;
+ if((c.manualSeq||0)!==(s.vehicle.manualSeq||0)){
+  const tgt=clamp(Math.round(c.manualTarget||0),1,count);
+  const verdict=evaluateShift({current,target:tgt,gearCount:count,rpm:s.power.rpm,shaft:shaftAt(current),pedal:c.clutch||0,assist:!!c.clutchAssist,needsClutch:hPattern,revCeiling,shaftAt});
+  if(verdict.accepted){next={...next,manualTarget:tgt,manualSeq:c.manualSeq};if(verdict.blip)blip=true;}
+  else{next={...next,manualTarget:null,manualSeq:c.manualSeq,grindTimer:verdict.grind?CLUTCH.grindSeconds:0};grind=verdict.grind;}
+ }else if(!hPattern&&Math.round(s.vehicle.shiftRequest||0)<0)blip=true;
+ return {vin:next,grind,blip};
+}
 function stepOnce(s,c,dt){
  const spec=getSpec(c.engine),v=vehicleSpec(spec,c.engine.hybrid,c.tune?.payloadKg,c.tune?.aeroMode),selector=v.transmission.bench?'N':c.selector||'N';
  // v4.1.0 fuel tank: a dry tank starves the engine exactly like an empty fuel system (no combustion).
  const fuel=s.fuel||initialFuel(c.engine),starved=fuelStarved(fuel);
- const driving=isDriving(selector),hybrid=!!c.engine.hybrid,ev=!!c.engine.ev;
+ const driving=isDriving(selector),hybrid=!!c.engine.hybrid,ev=!!c.engine.ev,hp=spec.hybridProfile;
+ const parallel=hybrid&&!!hp?.parallel;
+ // v4.2.0 manual clutch (H-pattern cars): direct gear gate with bite window, stall/bog and grind rejection.
+ const manual=selector==='M'&&!v.transmission.bench&&!hybrid&&!ev,hPattern=c.hPattern!==false;
  const pedal=c.brake>.02?0:clamp(c.throttle||0,0,1),revCeiling=clamp(c.targetRPM||spec.maxRPM,spec.idleRPM,spec.maxRPM);
  const throttle=driving?pedal*governorFactor(s.vehicle.speed,v):pedal;
  // v3.10 power-split (Prius) auto charge: while the SOC latch is active the engine is
@@ -36,8 +63,17 @@ function stepOnce(s,c,dt){
  const tune={...c.tune,boostPct:boostAllowed?(c.tune?.boostPct||0):0,coolingFault:faults.overheat/100},cam=camProfile(tune.camProfile);
  const leak=boostLeakFactor(faults.boostLeak,c.turboType),before=faultMultiply(s,faults,spec);
  const shiftSpec={...spec,maxRPM:revCeiling};
- const tx=planTransmission(s.vehicle,v,shiftSpec,pedal,selector,dt,c.tune?.roadGrade||0);
- const coupling=couplingState(s.vehicle,v,shiftSpec,engineThrottle,selector,tx.gear,dt,tx.shiftTime);
+ let vin=s.vehicle,grind=false,blip=false;
+ if(manual){const mq=manualShiftRequest(s,c,vin,v,spec,revCeiling,pedal);vin=mq.vin;grind=mq.grind;blip=mq.blip;}
+ // Auto-clutch assist can also handle a stalled/rolling restart of a sequential (clutchless) H-pattern request.
+ const tx=planTransmission(vin,v,shiftSpec,pedal,selector,dt,c.tune?.roadGrade||0);
+ if(manual){tx.manualSeq=vin.manualSeq??s.vehicle.manualSeq??0;if(vin.grindTimer!==undefined)tx.grindTimer=vin.grindTimer;}
+ let coupling,manualState=null;
+ if(manual&&hPattern){
+  const shaftNow=shaftRPM(Math.abs(s.vehicle.speed),tx.gear,v);
+  manualState=manualDriveState({pedal:c.clutch||0,throttle:pedal,rpm:s.power.rpm,shaft:shaftNow,idle:spec.idleRPM,gear:tx.gear,assist:!!c.clutchAssist});
+  coupling={lock:manualState.lock,target:manualState.target,multiplier:manualState.multiplier,efficiency:1,slipping:manualState.slipping};
+ }else coupling=couplingState(s.vehicle,v,shiftSpec,engineThrottle,selector,tx.gear,dt,tx.shiftTime);
  const driveRPM=coupling.target;
  const shaft=shaftRPM(Math.abs(s.vehicle.speed),tx.gear,v);
  // v3.18.0 pure EV branch: no combustion engine at all — the battery feeds the motor
@@ -59,7 +95,36 @@ function stepOnce(s,c,dt){
   const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
   return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed)};
  }
- const hp=spec.hybridProfile;
+ // v4.2.0 F1 TRUE PARALLEL HYBRID (MGU-K on the driveline): the 1.6 L turbo V6 drives through
+ // the 8-speed gearbox as a combustion engine and the 120 kW MGU-K sums its torque directly onto
+ // the crank, while ERS battery SoC/ deployment modes / harvesting and DRS are settled per step.
+ if(parallel){
+  const ersPrev=s.ers||initialErs(hp),rawMode=c.mode||'balanced';
+  const ersMode=rawMode==='ev'?'ev':rawMode==='charge'?'recharge':ERS_MODES.includes(rawMode)?rawMode:'balanced';
+  const iceActive=c.ignition&&!s.bench.thermal?.shutdown&&!starved&&ersMode!=='ev';
+  const fuelCutP=driving&&(!v.powerSplit&&(shaft>revCeiling||throttle===0&&shaft>spec.idleRPM+450))||!driving&&engineThrottle===0&&s.power.rpm>spec.idleRPM+550;
+  const previewP={...s.power,rpm:Math.max(Math.min(650,spec.idleRPM),s.power.rpm),combustion:iceActive,fuelCut:false};
+  const availP=iceActive?scaleOutput(estimateOutput(c,previewP,s.turbo,engineThrottle,spec,s.bench),before.scale):zeroOutput();
+  const dynP=dynamics(spec,availP,s.bench,{...tune,brake:driving?0:tune.brake});
+  const commandP={ignition:c.ignition&&!s.bench.thermal?.shutdown&&!starved,hybrid:false,targetRPM:revCeiling,maxRPM:spec.maxRPM,idleRPM:spec.idleRPM*idleRpmScale(tune.camProfile),mode:'auto',load:c.load,hybridLoad:Math.max(c.load||0,engineThrottle),managedHybrid:false,throttle:ersMode==='ev'?0:engineThrottle,driveRPM,fuelCut:ersMode==='ev'?true:fuelCutP,dynamics:dynP};
+  let pP=advancePower(s.power,commandP,dt);
+  if(ersMode==='ev'&&pP.phase==='running')pP={...pP,combustion:false,fuelCut:true};
+  const turboP=advanceTurbo(s.turbo,pP,engineThrottle,spec,c.turboType,boostTarget(c.boostLimit,tune.boostPct),dt,leak.limitScale,boostSpoolScale(tune.boostPct));
+  const targetP=acceleratorTarget(engineThrottle,revCeiling,false,spec.maxRPM,spec.idleRPM);
+  const fuelingP=!driving&&!psCharging?engineThrottle*clamp((targetP-pP.rpm)/Math.max(100,targetP*.055),0,1):engineThrottle;
+  const ratesP=fuelRates(c,pP,turboP,ersMode==='ev'?0:fuelingP);
+  const afterP=faultMultiply({...s,power:pP},faults,spec);
+  const iceOut=ersMode==='ev'?zeroOutput():scaleOutput(tunedOutput(c.engine,pP,ratesP,fuelingP,spec,tune,s.bench,c.turboType),afterP.scale);
+  const ers=stepErs(ersPrev,{mode:rawMode,ersMode,throttle:ersMode==='ev'?pedal:engineThrottle,brake:c.brake||0,speed:Math.abs(s.vehicle.speed),ignition:!!c.ignition,drs:!!c.drs,dt,profile:hp});
+  const deployKW=ers.deployKW;
+  const omega=Math.max(120,rpmToOmega(Math.max(pP.rpm,spec.idleRPM)));
+  const mgukTorque=Math.min(320,deployKW*1000/omega);
+  const combined={kw:iceOut.kw+deployKW,hp:(iceOut.kw+deployKW)/.745699872,torque:iceOut.torque+mgukTorque,availableKW:iceOut.availableKW+(hp.mgukKW??120)};
+  const pFinal={...pP,soc:ers.soc,motorKW:deployKW,motorAvailableKW:Math.max(deployKW,combined.availableKW),motorTorque:mgukTorque,regenKW:ers.regenKW,batteryKW:ers.batteryKW,engineKW:iceOut.kw,generatorKW:0,starterKW:0,wantsEngine:iceActive,engineHold:0,drsActive:ers.drsActive,drs:!!c.drs,deployWh:ers.deployWh,harvestWh:ers.harvestWh};
+  const vehicleP=advanceVehicle(s.vehicle,{spec,power:pFinal,output:combined,selector,ignition:c.ignition,hybrid:true,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:ers.soc,revCeiling,speedGoverned:true},dt);
+  const benchP=advanceBench(s.bench,pFinal,ratesP,combined,spec,{...tune,roadSpeed:Math.abs(vehicleP.speed),brake:driving?0:tune.brake},dt);
+  return {power:pFinal,turbo:turboP,rates:ratesP,output:combined,bench:benchP,vehicle:vehicleP,meter:integrateMeter(s.meter,ratesP,dt),fuel:stepFuel(fuel,ratesP.fuelLph,dt,vehicleP.speed),ers:{...ers,drs:!!c.drs}};
+ }
  const hybridLoad=driving?throttle:Math.max(c.load||0,throttle);
  const motorDemand=hybrid&&driving?Math.min(hp.motorKW*throttle,hp.motorNm*throttle*Math.max(45,rpmToOmega(shaft))/1000):undefined;
  const fuelCut=!hybrid&&(driving&&(!v.powerSplit&&(shaft>revCeiling||throttle===0&&shaft>spec.idleRPM+450))||!driving&&engineThrottle===0&&s.power.rpm>spec.idleRPM+550);
@@ -81,6 +146,10 @@ function stepOnce(s,c,dt){
   const amp=(cam.idleLope-1)*.018,sec=s.meter.seconds;
   const wobble=(Math.sin(sec*cam.idleRate)*.6+Math.sin(sec*cam.idleRate*2.37+1.7)*.4)*amp;
   power={...power,rpm:Math.max(0,power.rpm*(1+wobble))};
+ }
+ // v4.2.0 manual clutch stall: dumping the clutch at low RPM stalls the engine until re-ignition.
+ if(manualState?.stall&&power.phase==='running'){
+  power={...power,rpm:0,phase:'stalled',combustion:false,fuelCut:false,engineKW:0,starterKW:0,motorKW:0};
  }
  const turbo=advanceTurbo(s.turbo,power,engineThrottle,spec,c.turboType,boostTarget(c.boostLimit,tune.boostPct),dt,leak.limitScale,boostSpoolScale(tune.boostPct));
  // Neutral free-rev fueling follows the governor, rather than reporting full load at the setpoint.

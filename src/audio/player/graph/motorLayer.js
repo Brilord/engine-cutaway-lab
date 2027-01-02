@@ -3,8 +3,8 @@ import {smooth} from '../util.js';
 export const motorLayer={
  buildMotorLayer(){
   const ctx=this.ctx;
-  // Hybrid / EV inverter whine: fundamental saw + upper harmonic, low-passed for a soft hum.
-  this.motorOsc=ctx.createOscillator();this.motorOsc.type='sawtooth';this.motorOsc2=ctx.createOscillator();this.motorOsc2.type='sine';
+  // Hybrid / EV inverter whir: v4.2.0 triangle fundamental + upper sine harmonic, low-passed and near-silent (gain from ELECTRIC_NOISE).
+  this.motorOsc=ctx.createOscillator();this.motorOsc.type='triangle';this.motorOsc2=ctx.createOscillator();this.motorOsc2.type='sine';
   this.motorFilter=ctx.createBiquadFilter();this.motorFilter.type='lowpass';this.motorFilter.frequency.value=2200;this.motorFilter.Q.value=1.4;
   this.motorGain=ctx.createGain();this.motorGain.gain.value=0;this.motorOsc.connect(this.motorFilter);this.motorOsc2.connect(this.motorFilter);this.motorFilter.connect(this.motorGain).connect(this.mix);this.motorOsc.start();this.motorOsc2.start();
  },

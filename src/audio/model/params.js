@@ -24,6 +24,11 @@ export function audioActive({power={},engine,ignition=true,vehicle}={}){
  if(Math.abs(finite(p.motorKW,0))>.05||Math.abs(finite(p.regenKW,0))>.05||Math.abs(finite(v.regenKW,0))>.05||Math.abs(finite(v.motorAssistKW,0))>.05||Math.abs(finite(v.engineChargeKW,0))>.05)return true;
  return p.phase==='running'||p.phase==='cranking';
 }
+// v4.2.0 electric motor / inverter noise budget (linear oscillator gain). Deliberately tiny:
+// v3.18.0 used .028 standby / .028+.050 load / .016 combustion assist (ceiling .10); v4.2.0 is about
+// 17 dB lower across the board so the motor is almost silent at low load and a faint whir at full load.
+export const ELECTRIC_NOISE=Object.freeze({evStandby:.0038,evLoad:.0075,combustionAssist:.0022,ceiling:.013});
+
 export function audioParams(input={}){
  const tuning=exhaustTuning({preset:input.exhaustPreset??input.preset,popIntensity:input.popIntensity,balance:input.balance});
  // v3.16.0 Tuning Workshop: cam profile & ignition timing shape sound character (Stock = identity).
@@ -67,7 +72,9 @@ export function audioParams(input={}){
  // hum stays softly audible (>0) but is dialled down about 15–16 dB (0.028 standby, ≤0.10 at load)
  // after the user asked for the electric motor not to make a huge noise.
  const evMode=hybridArch&&!combustion;
- const evHumGain=evMode?clamp((.028+.050*clamp(motorPower/55,0,1))*Math.max(.6,Math.min(1.5,tuning.mechScale)),0,.10):0;
+ // v4.2.0 (user: "remove the electric motor noise, make very little noise"): another ~17 dB below
+ // v3.18.0 (was .028 + .050·load, ceiling .10) — almost silent at low load, a faint whir at full load.
+ const evHumGain=evMode?clamp((ELECTRIC_NOISE.evStandby+ELECTRIC_NOISE.evLoad*clamp(motorPower/55,0,1))*Math.max(.6,Math.min(1.5,tuning.mechScale)),0,ELECTRIC_NOISE.ceiling):0;
  const motorWhineHz=clamp(Math.max(motorRPM/60*6,hybridArch?92:0),0,6000);
  const turboWhistleHz=clamp(300+turboRPM*.018,220,6200);
  const fireRumble=profile.rumble>0?clamp(profile.rumble*(.4+.6*load)*tuning.exhaustScale*(character.rumble??1)*cam.idleLope,0,.55*Math.max(1,cam.idleLope)):0;
@@ -167,7 +174,7 @@ export function audioParams(input={}){
   motorWhineHz:+motorWhineHz.toFixed(1),
   // Hybrid inverter / EV hum: v3.18.0 subtle background layer (≤0.10 in EV & standby, rising
   // gently with motor load); while combustion runs the motor whine is only a faint assist (≤0.016).
-  motorWhineGain:+(clamp(Math.max(evHumGain,(combustion?1:0)*clamp(motorPower/70,0,1)*.016),0,.10)*tuning.mechScale).toFixed(4),
+  motorWhineGain:+(clamp(Math.max(evHumGain,(combustion?1:0)*clamp(motorPower/70,0,1)*ELECTRIC_NOISE.combustionAssist)*tuning.mechScale,0,ELECTRIC_NOISE.ceiling)).toFixed(4),
   evHumGain:+evHumGain.toFixed(4),
   presence:+presence.toFixed(3),
   // v3.5 exhaust tuning state exported for the player and UI.

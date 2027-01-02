@@ -2,6 +2,7 @@
 // v3.20.0: sections split into app/shell/*, app/workspaces/* and app/dialogs/PreferencesDialog.jsx.
 import React,{useEffect,useRef,useState} from 'react';
 import {Icon,Accelerator} from '../features/engine/EngineControls.jsx';
+import {ClutchPedal} from '../features/drive/ClutchPedal.jsx';
 import {BrakePedal,ShiftPaddles,GearSelector} from '../features/drive/DriveControls.jsx';
 import {BenchPanel} from '../features/dyno/BenchPanel.jsx';
 import {EngineStage} from '../features/stage/EngineStage.jsx';
@@ -70,8 +71,9 @@ export function Workbench({lab}){
     <button type="button" className={'quickToggle labButton'+(faultActive?' hasFault':'')} onClick={()=>openLab()} aria-label={t('lab.aria')} title={t('lab.button')} aria-haspopup="dialog"><Icon name="flask"/><span className="quickLabel">{t('lab.button')}</span>{faultActive&&<i className="labFaultDot" aria-hidden="true"/>}</button>
    </div>
    <div className="cockpitDrive">
-    <div className="desktopGear"><GearSelector selector={lab.selector} vehicle={lab.vehicle} onChange={lab.changeSelector} benchOnly={benchOnly}/>{lab.selector==='M'&&!benchOnly&&<ShiftPaddles onShift={lab.shiftManual} disabled={lab.paused}/>}</div>
+    <div className="desktopGear"><GearSelector selector={lab.selector} vehicle={lab.vehicle} onChange={lab.changeSelector} benchOnly={benchOnly}/>{lab.selector==='M'&&!benchOnly&&!lab.hPattern&&<ShiftPaddles onShift={lab.shiftManual} disabled={lab.paused}/>}</div>
     <MobileGear lab={lab} open={gearOpen} setOpen={setGearOpen}/>
+    {lab.selector==='M'&&lab.hPattern&&!benchOnly&&<ClutchPedal value={lab.clutch||0} onChange={lab.setClutch} disabled={lab.paused} compact/>}
     <BrakePedal value={lab.brake} onChange={lab.changeBrake} onRelease={lab.releaseBrake} disabled={lab.paused}/>
     <Accelerator compact ev={!!lab.engine.ev} value={lab.throttle} onChange={lab.changeThrottle} onPress={lab.pressAccelerator} onDrag={lab.dragAccelerator} onRelease={lab.releaseAccelerator} onCancel={lab.releaseThrottle} disabled={!lab.ignition||lab.paused}/>
    </div>

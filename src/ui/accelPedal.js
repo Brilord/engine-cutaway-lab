@@ -16,6 +16,8 @@ export const PEDAL_TIMING = {
 
 // Throttle levels (ascending) that produce a soft haptic tick while pressing.
 export const PEDAL_MILESTONES = [0.25, 0.5, 0.75];
+// v4.2.0: the last 10 % of travel is a firmer kickdown micro-detent.
+export const PEDAL_KICKDOWN = 0.9;
 
 export const clampPedal = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0; };
 
@@ -67,3 +69,16 @@ export function isFullDetent(prev, next) {
   const a = clampPedal(prev), b = clampPedal(next);
   return a < 1 && b >= 1;
 }
+
+// v4.2.0 kickdown micro-detent: fires once when the pedal crosses into the 90–100 % zone.
+export function crossedKickdown(prev, next) {
+  const a = clampPedal(prev), b = clampPedal(next);
+  return a < PEDAL_KICKDOWN && b >= PEDAL_KICKDOWN;
+}
+// Direct finger travel: a pointer's vertical position inside the pad maps to throttle (top = idle, bottom = full).
+export function pedalTravelFromPointer(clientY, rect) {
+  const top = rect?.top ?? 0, h = Math.max(56, rect?.height || 70);
+  return clampPedal((clientY - top) / h);
+}
+// Visual detent zones for the pedal pad (0..1) used by the UI markers.
+export const PEDAL_ZONES = Object.freeze([0.25, 0.5, 0.75, PEDAL_KICKDOWN, 1]);

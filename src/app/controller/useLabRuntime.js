@@ -11,8 +11,10 @@ import {startSimulationClock} from '../../platform/clock.js';
 import {bindDrivingKeys} from '../../platform/keyboard.js';
 import {idlePedal} from '../../ui/accelPedal.js';
 import {applySceneUpdate} from './sceneUpdate.js';
+import {recordReplayFrame,makeReplayFrame} from '../../core/sim/replay.js';
 
-export function useLabRuntime({mount,scene,audio,latest,simulation,historyRef,publishAt,sampleAt,fallbackAngle,pressing,pedalRef,hapticsRef,setAngle,setError,setInspection,setFocus,setSnapshot,setHistory,setBrake,releasePedals,releaseThrottle,releaseBrake,advancePedal,pressAccelerator,releaseAccelerator}){
+export function useLabRuntime({mount,scene,audio,latest,simulation,historyRef,publishAt,sampleAt,fallbackAngle,pressing,pedalRef,hapticsRef,setAngle,setError,setInspection,setFocus,setSnapshot,setHistory,setBrake,releasePedals,releaseThrottle,releaseBrake,advancePedal,pressAccelerator,releaseAccelerator,replayRef,onReplayRecord}){
+ let lastReplayPublish=0;
  useEffect(()=>{
   try{scene.current=new EngineScene(mount.current,setAngle,setError,part=>{setInspection(part);if(part.cylinder)setFocus(part.cylinder);});}catch(e){console.error(e);setError('3D rendering unavailable. Engine telemetry is still functional.');}
   audio.current=new EngineAudio();
@@ -21,9 +23,11 @@ export function useLabRuntime({mount,scene,audio,latest,simulation,historyRef,pu
    onSuspend:()=>{releasePedals();audio.current?.setVolume(0);},
    onTick:(s,c,dt,now)=>{
     advancePedal(dt*1000);
-    if(now-publishAt.current>=80){publishAt.current=now;setSnapshot(s);}
-    if(now-sampleAt.current>=500){sampleAt.current=now;historyRef.current=addSample(historyRef.current,s.power,{...s.rates,hp:s.output.hp,boost:s.turbo.boost,torque:s.output.torque,coolant:s.bench.coolant,blockTemp:s.bench.thermal?.blockTemp,radiatorOutlet:s.bench.thermal?.radiatorOutlet,heatKW:s.bench.thermal?.heatKW,rejectedKW:s.bench.thermal?.rejectedKW,pumpLpm:s.bench.thermal?.pumpLpm,fan:s.bench.thermal?.fan,oilPressure:s.bench.oilPressure,speed:s.vehicle.speed*3.6,gear:c.selector==='D'||c.selector==='M'||c.selector==='R'?s.vehicle.gear:0,wheelKW:s.vehicle.wheelKW,regenKW:s.vehicle.regenKW,slip:s.vehicle.slip,pressure:s.bench.pressure,bsfc:s.bench.bsfc,bmep:s.bench.bmep},c.throttle,s.meter.seconds);setHistory(historyRef.current);}
-    applySceneUpdate(scene.current,s,c);
+    if(now-publishAt.current>=80){publishAt.current=now;if(!c.replayActive)setSnapshot(s);}
+    if(now-sampleAt.current>=500&&!c.replayActive){sampleAt.current=now;historyRef.current=addSample(historyRef.current,s.power,{...s.rates,hp:s.output.hp,boost:s.turbo.boost,torque:s.output.torque,coolant:s.bench.coolant,blockTemp:s.bench.thermal?.blockTemp,radiatorOutlet:s.bench.thermal?.radiatorOutlet,heatKW:s.bench.thermal?.heatKW,rejectedKW:s.bench.thermal?.rejectedKW,pumpLpm:s.bench.thermal?.pumpLpm,fan:s.bench.thermal?.fan,oilPressure:s.bench.oilPressure,speed:s.vehicle.speed*3.6,gear:c.selector==='D'||c.selector==='M'||c.selector==='R'?s.vehicle.gear:0,wheelKW:s.vehicle.wheelKW,regenKW:s.vehicle.regenKW,slip:s.vehicle.slip,pressure:s.bench.pressure,bsfc:s.bench.bsfc,bmep:s.bench.bmep},c.throttle,s.meter.seconds);setHistory(historyRef.current);}
+    // v4.2.0 run replay: record a 20 Hz frame during live runs (never while replaying or paused).
+    if(replayRef?.current&&!c.replayActive&&!c.paused){recordReplayFrame(replayRef.current,makeReplayFrame(s,c,s.meter.seconds));if(now-lastReplayPublish>=1000){lastReplayPublish=now;onReplayRecord?.();}}
+    if(!c.replayActive)applySceneUpdate(scene.current,s,c);
     if(!scene.current){fallbackAngle.current=(fallbackAngle.current+s.power.rpm/60*Math.PI*2*dt*c.speed)%CYCLE;setAngle(fallbackAngle.current);}
     // v3.13.0 fix: this clock callback was created once on mount, so the outer `spec` was the
     // mount-time engine. Re-derive the current spec (power-split Prius motor whine + idle threshold)

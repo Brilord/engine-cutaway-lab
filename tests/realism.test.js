@@ -58,7 +58,7 @@ test('launch coupling progresses to lock-up; shift disengages coupling',()=>{
  assert.ok(locked.lock>=.95);assert.ok(couplingState(moving,v,spec,.5,'D',3,.01,.2).lock<locked.lock);
 });
 test('regenerative braking closes DC bus energy balance and cannot exceed mechanical braking work',()=>{
- for(const e of ENGINES.filter(e=>e.hybrid)){
+ for(const e of ENGINES.filter(e=>e.hybrid&&!getSpec(e).hybridProfile?.parallel)){
   const c=config(e),h=getSpec(e).hybridProfile;let s=run(initialSimulation(e),c,6);
   const before=s.power.soc;let recovered=0;
   for(let i=0;i<100;i++){const old=s;s=stepSimulation(s,{...c,brake:.7},.01);const x=s.power,dist=s.vehicle.distance-old.vehicle.distance;

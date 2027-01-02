@@ -1,0 +1,114 @@
+/* v4.2.0 — high-quality tactile pedal box, clutch & H-pattern shifter, F1 ERS/DRS, thermal cutaway HUD, replay & PNG stats card */
+/* ---------- accelerator: brushed-metal / ribbed rubber pad with hinge, travel track and kickdown zone ---------- */
+.accelerator.hq{margin:10px 0 14px;min-width:0}
+.accelerator.hq .acceleratorPedal.hqPedal{display:grid;grid-template-columns:58px 12px minmax(0,1fr) auto;grid-template-areas:"pad travel label pct";align-items:center;gap:12px;width:100%;min-height:104px;padding:12px 14px;border-radius:16px;border:1px solid #566a7d;background:linear-gradient(160deg,#243341,#121c26 62%,#0d151d);box-shadow:inset 0 1px 0 #ffffff12,0 8px 18px #0007;transform:translateY(calc(var(--throttle,0)*2px)) scale(calc(1 - var(--throttle,0)*.012));overflow:hidden}
+.acceleratorPedal.hqPedal>span,.acceleratorPedal.hqPedal>b{position:relative;z-index:2}
+.acceleratorPedal.hqPedal i{position:absolute;inset:0 auto 0 0;z-index:0;background:linear-gradient(90deg,#b45f2a00,#ff9a4d52);opacity:calc(.25 + var(--throttle,0)*.75);pointer-events:none}
+.acceleratorPedal.hqPedal i::after{content:'';position:absolute;right:0;top:0;bottom:0;width:3px;background:#ffb066;box-shadow:0 0 10px #ff9a4d;opacity:calc(var(--throttle,0)*1.2)}
+.acceleratorPedal.hqPedal>.pedalPad{grid-area:pad;position:relative;display:block;width:58px;height:80px;perspective:260px;pointer-events:none}
+.acceleratorPedal.hqPedal .pedalPadFace{position:absolute;inset:0 0 8px 0;display:flex;flex-direction:column;justify-content:space-evenly;padding:6px 7px;border-radius:10px 10px 7px 7px;border:1px solid #91a5b8;background:linear-gradient(135deg,#d7e1ea,#8c9cac 38%,#5e6e7f 70%,#9fb0c0);box-shadow:inset 0 1px 0 #fff9,inset 0 -4px 6px #0007,0 4px 8px #0008;transform-origin:50% 100%;transform:rotateX(calc(8deg + var(--throttle,0)*30deg)) translateY(calc(var(--throttle,0)*4px))}
+.acceleratorPedal.hqPedal .pedalPadFace em{display:block;height:7px;border-radius:3px;background:repeating-linear-gradient(90deg,#242e38 0 3px,#3b4956 3px 6px);box-shadow:inset 0 1px 2px #000c,0 1px 0 #ffffff40}
+.acceleratorPedal.hqPedal .pedalHinge{position:absolute;left:5px;right:5px;bottom:0;height:7px;border-radius:4px;background:linear-gradient(180deg,#94a7b9,#3a4755);box-shadow:0 2px 5px #0009}
+.acceleratorPedal.hqPedal>.pedalTravel{grid-area:travel;position:relative;display:block;width:12px;height:78px;border-radius:7px;background:#0b1118;border:1px solid #33465a;overflow:hidden;pointer-events:none}
+.acceleratorPedal.hqPedal .pedalTravel em{position:absolute;left:0;right:0;height:2px;background:#6b8096}
+.acceleratorPedal.hqPedal .pedalTravel em.kick{background:#ff9a4d;box-shadow:0 0 4px #ff9a4d}
+.acceleratorPedal.hqPedal .travelFill{position:absolute;left:1px;right:1px;bottom:1px;border-radius:5px;background:linear-gradient(0deg,#ff7b3a,#ffd27a)}
+.acceleratorPedal.hqPedal>.pedalIcon{grid-area:icon;display:none;pointer-events:none}
+.acceleratorPedal.hqPedal>.pedalLabel{grid-area:label;justify-self:start;text-align:left;font:800 11px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;color:#d8e6f2;white-space:normal}
+.acceleratorPedal.hqPedal>.pedalPct{grid-area:pct;font:800 26px/1 ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;color:#ffd0a4;min-width:62px;text-align:right}
+.acceleratorPedal.hqPedal.pressed{border-color:#ff9a4d;background:linear-gradient(160deg,#3a2c22,#1c1611 62%,#120d09);box-shadow:inset 0 1px 0 #ffffff18,0 0 22px #ff8b3a55,0 6px 16px #0008}
+.acceleratorPedal.hqPedal.kickdown{border-color:#ffd36e;box-shadow:inset 0 0 0 1px #ffd36e66,0 0 26px #ffb34788}
+.acceleratorPedal.hqPedal.kickdown .pedalLabel{color:#ffe2a6}
+.acceleratorPedal.hqPedal:disabled{opacity:.55}
+/* cockpit (compact) pedal: keeps the tactile pad, travel track and detents in the thumb bar */
+.cockpitDrive:has(.clutchPedal){grid-template-columns:auto auto minmax(0,.8fr) minmax(0,1.35fr)}
+.cockpitDrive .accelerator.compact .acceleratorPedal.hqPedal{display:grid;grid-template-columns:32px 5px minmax(0,1fr) auto;grid-template-areas:"pad travel label pct";gap:4px;min-height:80px;height:100%;padding:6px 8px;border-radius:14px}
+.cockpitDrive .accelerator.compact .acceleratorPedal.hqPedal>span.pedalPad{grid-area:pad;position:relative;display:block;width:32px;height:60px;align-self:center;justify-self:center;overflow:visible;opacity:1;font-size:0;white-space:normal;max-width:none}
+.acceleratorPedal.hqPedal .pedalPadFace{padding:4px 4px;border-radius:7px 7px 5px 5px}
+.acceleratorPedal.hqPedal .pedalPadFace em{height:5px}
+.cockpitDrive .accelerator.compact .acceleratorPedal.hqPedal>span.pedalTravel{grid-area:travel;position:relative;display:block;width:5px;height:56px;align-self:center;justify-self:center;overflow:hidden;opacity:1;font-size:0}
+.cockpitDrive .accelerator.compact .acceleratorPedal.hqPedal>span.pedalLabel{grid-area:label;justify-self:start;align-self:center;font:800 9px/1.15 ui-monospace,monospace;letter-spacing:.03em;color:#c9f7de;white-space:normal;max-width:100%;overflow:visible;text-overflow:clip;opacity:1}
+.cockpitDrive .accelerator.compact .acceleratorPedal.hqPedal>b.pedalPct{grid-area:pct;justify-self:end;align-self:center;font:800 16px/1 ui-monospace,monospace;color:#d6ffe9;min-width:40px;text-align:right;display:block}
+.cockpitDrive .accelerator.compact .acceleratorPedal.hqPedal>span.pedalIcon{display:none}
+.cockpitDrive:not(:has(.clutchPedal)){grid-template-columns:auto minmax(92px,.9fr) minmax(0,1.3fr)}
+/* ---------- clutch pedal ---------- */
+.clutchPedal{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"label pct" "icon icon";align-items:start;align-content:start;column-gap:6px;min-height:70px;height:100%;padding:8px 10px;border-radius:14px;border:2px solid #7d7fb4;background:linear-gradient(160deg,#2e3058,#191b33);color:#d7d9ff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:inset 0 -3px 0 #0006,0 2px 10px #0007}
+.clutchPedal i{position:absolute;inset:auto 0 0 0;z-index:-1;background:linear-gradient(0deg,#5b5fd0aa,#a9adff66);opacity:.9}
+.clutchPedal .clutchBite{position:absolute;right:0;width:5px;background:#ffd36e;box-shadow:0 0 8px #ffd36e;opacity:.85;pointer-events:none}
+.clutchPedal .pedalLabel{grid-area:label;justify-self:start;font:800 10px/1.1 ui-monospace,monospace;letter-spacing:.04em;white-space:nowrap;color:#e6e7ff}
+.clutchPedal b{grid-area:pct;justify-self:end;font:800 19px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.clutchPedal.pressed{border-color:#b3b6ff;box-shadow:0 0 18px #8d92ff77,inset 0 0 0 1px #d7d9ff66}
+.clutchPedal.bite{border-color:#ffd36e;box-shadow:0 0 18px #ffd36e77}
+.clutchPedal.open .pedalLabel{color:#ffe9a8}
+/* ---------- H-pattern gate shifter ---------- */
+.manualHShifter{margin:8px 0;padding:10px;border:1px solid #3c4c5f;border-radius:12px;background:linear-gradient(160deg,#16202c,#0d141d)}
+.manualHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
+.manualHead b{color:#e8eff7}.clutchState{font:700 10px ui-monospace,monospace;padding:3px 7px;border-radius:99px;background:#1d2c3d;color:#9fc4e8;border:1px solid #35506b}
+.clutchState.bite{background:#4a3a17;color:#ffe2a0;border-color:#b98f38}.clutchState.warn{background:#4a211c;color:#ffc2b3;border-color:#b1553f}
+.hShifter{position:relative;width:min(100%,230px);height:186px;margin:0 auto;border-radius:12px;border:1px solid #314356;background:radial-gradient(circle at 50% 35%,#1c2a3a,#0b1219 75%);overflow:hidden;touch-action:none}
+.hShifter svg{position:absolute;inset:0;width:100%;height:100%}
+.hShifter .rail{stroke:#5d7b98;stroke-width:3.6;fill:none;stroke-linecap:round}
+.hShifter .rail.mid{stroke:#31465c;stroke-width:2.4;stroke-dasharray:4 5}
+.gateSlot{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;border:1px solid #4e657d;background:#132030;color:#a8c0d8;font:800 13px ui-monospace,monospace}
+.gateSlot.selected{border-color:#ffb066;background:#3a2a1e;color:#ffd6ac;box-shadow:0 0 12px #ff9a4d77}
+.gateSlot.reverse{border-color:#9a5a5a;color:#ffb3a8}
+.gateSlot.neutral{border-color:#6f86a0}
+.gateKnob{position:absolute;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3f8ff,#8da2b7 45%,#3b4c5d 80%);border:2px solid #cfe0f1;box-shadow:0 4px 10px #000a,inset 0 -3px 5px #0008;cursor:grab;touch-action:none;transition:left .08s ease,top .08s ease;z-index:2}
+.gateKnob.grind{background:radial-gradient(circle at 35% 30%,#ffd0c4,#d0563f 50%,#5a1d13);border-color:#ff9a85}
+.hShifter.grinding{border-color:#c05a45;box-shadow:0 0 16px #ff6a4a55}
+.gateCaption{position:absolute;left:8px;top:5px;font:700 8.5px ui-monospace,monospace;color:#7e96ae;letter-spacing:.05em}
+.manualFoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:11px;color:#a9bbce}
+.clutchAssistToggle{display:flex;align-items:center;gap:6px;cursor:pointer}
+.manualGearNow{font:800 11px ui-monospace,monospace;color:#ffbe91}
+/* ---------- F1 ERS / DRS panel + HUD ---------- */
+.ersPanel{margin:10px 0;padding:10px;border:1px solid #2b6f78;border-radius:12px;background:linear-gradient(160deg,#0f2a2f,#0a171d);color:#d5f6f3}
+.ersHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px}
+.ersHead b{letter-spacing:.08em;color:#6ff0e2}.ersState{font:700 10px ui-monospace,monospace;padding:2px 7px;border-radius:99px;border:1px solid #2f7d86;background:#10333a;color:#8ff0e6}
+.ersState.drs{background:#3c3110;color:#ffe08a;border-color:#b9963a}.ersState.charge{background:#143a24;color:#9af0b8;border-color:#3c8a5c}
+.ersBattery{position:relative;height:14px;border-radius:8px;background:#081317;border:1px solid #2b5a63;overflow:hidden}
+.ersBattery i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#2bd8c8,#7ef0b0)}
+.ersBattery em{position:absolute;top:0;bottom:0;width:2px;background:#ffd36e}
+.ersRow{display:flex;flex-wrap:wrap;gap:6px 12px;margin:7px 0;font-size:11px;color:#9cc9c8}.ersRow b{color:#d9fffa;font-variant-numeric:tabular-nums}
+.ersModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:7px 0}
+.ersModes button{padding:7px 4px;font:700 11px ui-monospace,monospace;border-radius:8px;border:1px solid #2f6670;background:#0c2128;color:#9fd7d3}
+.ersModes button.selected{border-color:#6ff0e2;background:#14414a;color:#e9fffc;box-shadow:0 0 12px #3fd8c855}
+.drsButton{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 10px;border-radius:9px;border:1px solid #4a586b;background:#141d29;color:#b7c6d8}
+.drsButton b{font:900 14px ui-monospace,monospace;letter-spacing:.12em}
+.drsButton.armed{border-color:#c9a23f;color:#ffe08a}
+.drsButton.active{border-color:#ffd36e;background:linear-gradient(90deg,#5a4414,#2e250f);color:#fff3c4;box-shadow:0 0 16px #ffcf5a66}
+.ersTotals{border-top:1px solid #1d4046;padding-top:6px}
+.ersHud{position:absolute;top:10px;left:10px;z-index:5;width:158px;padding:8px 9px;border:1px solid #2b7f88;border-radius:11px;background:#07161ce6;color:#d9fffa;font:700 10px ui-monospace,monospace;pointer-events:none}
+.ersHudTop{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}.ersHudTop b{color:#6ff0e2;letter-spacing:.1em}
+.ersHudBar{height:7px;margin:5px 0;border-radius:4px;background:#0c2a30;overflow:hidden}.ersHudBar i{display:block;height:100%;background:linear-gradient(90deg,#2bd8c8,#9cf5b5)}
+.ersHudRow{display:flex;justify-content:space-between;align-items:center;font-size:11px}.ersHudRow em{font-style:normal;padding:1px 6px;border-radius:5px;border:1px solid #3d5266;color:#8296ab}
+.ersHudRow em.on{border-color:#ffd36e;background:#4a3a15;color:#ffe9a8;box-shadow:0 0 8px #ffcf5a88}
+.ersHud.drs{border-color:#ffd36e}
+/* ---------- thermal / cooling overlay HUD ---------- */
+.thermalHud{position:absolute;top:10px;right:255px;z-index:5;width:212px;padding:9px 10px;border:1px solid #2f7f94;border-radius:12px;background:#08131bf0;color:#d8f1ff;pointer-events:none}
+.thermalHud.hot{border-color:#e09a3e}.thermalHud.overheat{border-color:#ff5a3c;box-shadow:0 0 18px #ff5a3c88}
+.thermalTop{display:flex;justify-content:space-between;align-items:baseline;font-size:12px}.thermalTop b{letter-spacing:.07em;color:#7dd9f2}.thermalState{font:700 10px ui-monospace,monospace;color:#9fe6ff}.thermalHud.hot .thermalState{color:#ffc46b}.thermalHud.overheat .thermalState{color:#ff8f7a}
+.thermalBar{height:6px;margin:6px 0;border-radius:4px;background:#0d2430;overflow:hidden}.thermalBar i{display:block;height:100%;background:linear-gradient(90deg,#38c9c1,#f2bd4b 60%,#ff5a3c)}
+.thermalRows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px}.thermalRows small{display:block;font:600 8px ui-monospace,monospace;color:#86a7bd}.thermalRows b{font-size:12px;color:#e9f7ff;font-variant-numeric:tabular-nums}
+.thermalLegend{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:6px;font:600 9px ui-monospace,monospace;color:#a8c4d6}.thermalLegend span{display:flex;align-items:center;gap:4px}.thermalLegend i{display:inline-block;width:9px;height:9px;border-radius:3px}
+.thermalLegend.stageThermalLegend{position:absolute;left:10px;bottom:10px;z-index:5;margin:0;padding:6px 8px;border-radius:8px;background:#08131bcc;border:1px solid #24475a}
+.thermalWarn{margin-top:6px;padding:4px 6px;border-radius:6px;background:#5a1d14;color:#ffd0c4;font:800 10px ui-monospace,monospace;text-align:center;animation:thermalPulse 1s infinite alternate}
+@keyframes thermalPulse{from{opacity:.65}to{opacity:1}}
+.transViewChip.thermalViewChip.selected{border-color:#ffb066;color:#ffd6ac}
+/* ---------- run replay & PNG stats card ---------- */
+.replayPanel{margin:8px 0;padding:10px;border:1px solid #3c4c5f;border-radius:12px;background:linear-gradient(160deg,#16202c,#0d141d)}
+.replayHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px}.replayHead b{color:#e8eff7}.replayHead span{font:600 10px ui-monospace,monospace;color:#8fa8c0}
+.replayTransport{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}
+.replayTransport button{padding:6px 10px;font:700 11px ui-monospace,monospace;border-radius:8px;min-height:32px}
+.replayPlay{background:#1b3f59;border-color:#3e86b8;color:#cdeeff}.replayRate{display:flex;align-items:center;gap:4px;font-size:10px;color:#9fb4c9}.replayRate select{min-height:30px}
+.replayClock{margin-left:auto;font:700 11px ui-monospace,monospace;color:#ffbe91;font-variant-numeric:tabular-nums}
+.replayScrub{width:100%;margin:4px 0 6px}
+.replayStats{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:#9fb4c9;margin-bottom:6px}.replayStats b{color:#eef6ff}
+.statsCardWrap{display:flex;flex-direction:column;gap:6px}
+.statsCardCanvas{width:100%;height:auto;border-radius:10px;border:1px solid #2a3b50;background:#0b1220;display:block}
+.statsCardDownload{min-height:34px;font-weight:700}
+@media(max-width:900px){
+ .thermalHud{width:168px;padding:7px 8px;top:196px;right:6px}.thermalRows{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ersHud{width:132px;top:6px;left:6px;padding:6px 7px}
+ .hShifter{height:170px}
+}
+@media(max-width:380px){.cockpitDrive .accelerator.compact .acceleratorPedal.hqPedal{grid-template-columns:24px 4px minmax(0,1fr) auto;gap:3px;padding:5px 6px}.cockpitDrive .accelerator.compact .acceleratorPedal.hqPedal>span.pedalPad{width:24px;height:48px}.cockpitDrive .accelerator.compact .acceleratorPedal.hqPedal>b.pedalPct{font-size:14px;min-width:30px}}

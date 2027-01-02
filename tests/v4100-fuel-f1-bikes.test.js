@@ -1,4 +1,4 @@
-// v4.1.0 — fuel gauge & fuel consumption physics, Formula 1 and motorcycle engines, animated transmission cutaway.
+// v4.2.0 — fuel gauge & fuel consumption physics, Formula 1 and motorcycle engines, animated transmission cutaway.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -29,7 +29,7 @@ const run=(s,c,n)=>{for(let i=0;i<n;i++)s=stepSimulation(s,c,.01);return s;};
 const near=(a,b,tol,msg)=>assert.ok(Math.abs(a-b)<=tol,(msg||'')+a+' != '+b);
 
 // ===================== fuel gauge & consumption physics =====================
-test('v4.1.0 fuel: tank capacities are realistic per powertrain and pure EVs have no liquid tank',()=>{
+test('v4.2.0 fuel: tank capacities are realistic per powertrain and pure EVs have no liquid tank',()=>{
  assert.equal(tankLiters(vehicleEngine(findVehicle('elantra-n'))),47);
  assert.equal(tankLiters(vehicleEngine(findVehicle('gt3-992'))),64);
  assert.equal(tankLiters(vehicleEngine(findVehicle('ferrari-812'))),92);
@@ -43,7 +43,7 @@ test('v4.1.0 fuel: tank capacities are realistic per powertrain and pure EVs hav
  assert.ok(ENGINE_TANKS.i4>=45&&ENGINE_TANKS.i4<=65);
 });
 
-test('v4.1.0 fuel flow: idle flow is small, WOT is much larger, fuel cut and closed throttle coasting burn nothing',()=>{
+test('v4.2.0 fuel flow: idle flow is small, WOT is much larger, fuel cut and closed throttle coasting burn nothing',()=>{
  const i4=E('i4'),spec=getSpec(i4);
  const idle=consumption(i4,{rpm:spec.idleRPM,combustion:true,fuelCut:false},0);
  const wot=consumption(i4,{rpm:6000,combustion:true,fuelCut:false},1);
@@ -62,7 +62,7 @@ test('v4.1.0 fuel flow: idle flow is small, WOT is much larger, fuel cut and clo
  assert.ok(before>0&&s.fuel.usedL>0,'WOT burned fuel');
 });
 
-test('v4.1.0 fuel: cumulative fuel used, trip economy and instantaneous economy integrate the live flow',()=>{
+test('v4.2.0 fuel: cumulative fuel used, trip economy and instantaneous economy integrate the live flow',()=>{
  const v8=E('v8c'),c=config(v8,{selector:'D'}),s=run(initialSimulation(v8),c,1200);
  assert.ok(s.fuel.usedL>0.02,'fuel used '+s.fuel.usedL);
  assert.ok(s.fuel.levelL<s.fuel.capacityL,'tank drained');
@@ -82,7 +82,7 @@ test('v4.1.0 fuel: cumulative fuel used, trip economy and instantaneous economy 
  assert.equal(hoursToEmpty({capacityL:50,levelL:10},20),.5);
 });
 
-test('v4.1.0 fuel: hybrid burns fuel only while the ICE runs; pure EV never consumes liquid fuel',()=>{
+test('v4.2.0 fuel: hybrid burns fuel only while the ICE runs; pure EV never consumes liquid fuel',()=>{
  const h=E('f1_v6t'),spec=getSpec(h);
  // EV mode keeps the V6 off → zero flow, zero fuel used while the car drives.
  let s=run(initialSimulation(h),config(h,{mode:'ev'}),500);
@@ -99,7 +99,7 @@ test('v4.1.0 fuel: hybrid burns fuel only while the ICE runs; pure EV never cons
  assert.ok(ev.vehicle.speed>5);assert.equal(ev.rates.fuelLph,0);assert.equal(ev.fuel.capacityL,0);assert.equal(hasLiquidFuel(ev.fuel),false);
 });
 
-test('v4.1.0 fuel: a dry tank starves the engine (combustion stops) and refuelling restarts it',()=>{
+test('v4.2.0 fuel: a dry tank starves the engine (combustion stops) and refuelling restarts it',()=>{
  const e=E('bike_i4'),spec=getSpec(e),c=config(e,{selector:'D'});
  let s=run(initialSimulation(e),c,300);
  assert.ok(s.power.combustion&&s.vehicle.speed>2,'running before the tank runs dry');
@@ -125,7 +125,7 @@ test('v4.1.0 fuel: a dry tank starves the engine (combustion stops) and refuelli
 });
 
 // ===================== Formula 1 & motorcycle engines =====================
-test('v4.1.0 F1 engines: 3.0 L V10 NA (2000s) and 1.6 L V6 turbo hybrid (modern) with realistic specs',()=>{
+test('v4.2.0 F1 engines: 3.0 L V10 NA (2000s) and 1.6 L V6 turbo hybrid (modern) with realistic specs',()=>{
  const v10=E('f1_v10'),v6=E('f1_v6t');
  assert.ok(v10&&v6,'both F1 engines exist');
  const a=SPEC('f1_v10');
@@ -141,9 +141,13 @@ test('v4.1.0 F1 engines: 3.0 L V10 NA (2000s) and 1.6 L V6 turbo hybrid (modern)
  const b=SPEC('f1_v6t');
  near(b.cc,1600,10,'V6 displacement');assert.equal(b.cylinders,6);assert.equal(v6.hybrid,true);assert.ok(b.hybridProfile,'V6 hybrid has a hybrid bus profile');
  assert.equal(b.maxRPM,15000);
- assert.ok(b.hybridProfile.generatorKW>=300&&b.hybridProfile.motorKW>=300,'electric boost capability');
+ // v4.2.0: f1_v6t is a true parallel MGU-K hybrid (replaces the v4.1.0 series generator-bus approximation).
+ assert.equal(b.hybridProfile.parallel,true,'true parallel hybrid driveline');
+ assert.ok(b.hybridProfile.mgukKW>=100&&b.hybridProfile.mgukKW<=150,'MGU-K rated power '+b.hybridProfile.mgukKW);
+ assert.ok(b.hybridProfile.motorKW>=100&&b.hybridProfile.motorKW<=150,'MGU-K electric drive capability');
  assert.equal(b.hybridProfile.motorMaxRPM,15000,'8-speed box shifts on the 15,000 rpm limit');
  assert.ok(b.hybridProfile.batteryKWh>0&&b.hybridProfile.chargeKW>0&&b.hybridProfile.dischargeKW>0,'battery boost + energy recovery');
+ assert.ok(b.hybridProfile.drsDragReduction>=.15&&b.hybridProfile.drsDragReduction<=.3,'DRS drag reduction');
  const dv=runEngineDynoAudit(v6);
  assert.ok(dv.pass,'V6 dyno envelope '+JSON.stringify(dv));
  assert.ok(dv.peakKW>=300&&dv.peakKW<=420,'V6 hybrid ICE peak '+dv.peakKW);
@@ -153,7 +157,7 @@ test('v4.1.0 F1 engines: 3.0 L V10 NA (2000s) and 1.6 L V6 turbo hybrid (modern)
  assert.ok(searchCatalog('formula 1').some(x=>x.key==='engine:f1_v10')&&searchCatalog('F1').some(x=>x.key==='engine:f1_v6t'));
 });
 
-test('v4.1.0 motorcycle engines: superbike I4, 90° V-twin and CP3 inline triple with 6-speed bike gearboxes',()=>{
+test('v4.2.0 motorcycle engines: superbike I4, 90° V-twin and CP3 inline triple with 6-speed bike gearboxes',()=>{
  const i4=E('bike_i4'),vt=E('bike_vtwin'),i3=E('bike_i3');
  assert.ok(i4&&vt&&i3);
  const a=SPEC('bike_i4'),b=SPEC('bike_vtwin'),c=SPEC('bike_i3');
@@ -180,7 +184,7 @@ test('v4.1.0 motorcycle engines: superbike I4, 90° V-twin and CP3 inline triple
  }
 });
 
-test('v4.1.0 F1 & bike gearboxes: 7-speed V10 / 8-speed hybrid / 6-speed bikes with verified ratios and spacing',()=>{
+test('v4.2.0 F1 & bike gearboxes: 7-speed V10 / 8-speed hybrid / 6-speed bikes with verified ratios and spacing',()=>{
  const v10=vehicleSpec(SPEC('f1_v10')),v6=vehicleSpec(SPEC('f1_v6t'),true);
  assert.equal(gearCount(v10),7);assert.equal(gearCount(v6),8);
  assert.ok(v10.finalDrive>=3.8&&v10.finalDrive<=4.8,'V10 final drive '+v10.finalDrive);
@@ -200,7 +204,7 @@ test('v4.1.0 F1 & bike gearboxes: 7-speed V10 / 8-speed hybrid / 6-speed bikes w
  assert.ok(rpm340>11000&&rpm340<13000,'rpm at 340 km/h '+rpm340);
 });
 
-test('v4.1.0 motorsport exhaust: distinct high-revving F1 harmonics and three different bike characters',()=>{
+test('v4.2.0 motorsport exhaust: distinct high-revving F1 harmonics and three different bike characters',()=>{
  const ids=['f1_v10','f1_v6t','bike_i4','bike_vtwin','bike_i3'];
  const chars=ids.map(id=>exhaustCharacter(E(id),'').id);
  assert.deepEqual(chars,ids,'each new engine has its own exhaust character');
@@ -217,7 +221,7 @@ test('v4.1.0 motorsport exhaust: distinct high-revving F1 harmonics and three di
 });
 
 // ===================== animated transmission cutaway =====================
-test('v4.1.0 transmission view model: shafts follow the real gear ratios, clutch and synchro follow shifts',()=>{
+test('v4.2.0 transmission view model: shafts follow the real gear ratios, clutch and synchro follow shifts',()=>{
  const e=E('i4'),spec=getSpec(e),c=config(e,{selector:'D'});
  let s=run(initialSimulation(e),c,900); // accelerate through the gears
  const v=vehicleSpec(spec,false);
@@ -246,7 +250,7 @@ test('v4.1.0 transmission view model: shafts follow the real gear ratios, clutch
  assert.equal(g2.gear,2);assert.equal(g2.sleeve.pair,0);assert.equal(g2.sleeve.side,1);near(g2.sleeve.x,1,1e-9);
 });
 
-test('v4.1.0 transmission view model: hybrids drive the box from the motor and EVs are a single-speed reduction',()=>{
+test('v4.2.0 transmission view model: hybrids drive the box from the motor and EVs are a single-speed reduction',()=>{
  const h=E('f1_v6t'),hs=getSpec(h);let s=run(initialSimulation(h),config(h,{mode:'auto',load:1}),500);
  const hm=transmissionViewModel({spec:hs,engine:h,vehicle:s.vehicle,power:s.power,selector:'D',ignition:true,throttle:1,brake:0});
  assert.equal(hm.kind,'hybrid');assert.equal(hm.n,8);assert.ok(hm.inputRPM>0&&hm.outputRPM>0);
@@ -264,7 +268,7 @@ test('v4.1.0 transmission view model: hybrids drive the box from the motor and E
  assert.ok(src('app/controller/sceneUpdate.js').includes('transmission:transmissionViewModel')||src('app/controller/sceneUpdate.js').includes('transmissionViewModel('));
 });
 
-test('v4.1.0 animated transmission stage: builds every visible component and animates from the view model (headless)',async()=>{
+test('v4.2.0 animated transmission stage: builds every visible component and animates from the view model (headless)',async()=>{
  // Drive the real Three.js builder with a tiny geometry-free stub check: functions & geometry constants are present.
  const t=src('render/assemblies/transmissionScene.js');
  for(const tok of ['inputShaft','layShaft','pairs','sleeves','clutch','ringPivot','axle','caseBox','EdgesGeometry','emissiveIntensity','diffAngle'])assert.ok(t.includes(tok),'transmissionScene '+tok);
@@ -276,11 +280,11 @@ test('v4.1.0 animated transmission stage: builds every visible component and ani
  assert.ok(transScene.TRANS_GEOM.inputY-transScene.TRANS_GEOM.layshaftY===transScene.TRANS_GEOM.shaftD,'shaft spacing equals the gear centre distance');
 });
 
-test('v4.1.0 i18n & UI: fuel gauge, fuel card and transmission labels exist in EN and KO (734 keys)',()=>{
+test('v4.2.0 i18n & UI: fuel gauge, fuel card and transmission labels exist in EN and KO (808 keys)',()=>{
  const keys=['fuel.title','fuel.section','fuel.lph','fuel.used','fuel.flow','fuel.economyAvg','fuel.economyNow','fuel.range','fuel.refuel','fuel.refuelAria','fuel.low','fuel.empty','fuel.emptyNote','fuel.hudAria','fuel.note','trans.view','trans.toggleAria','trans.legend.title','trans.part.path','trans.part.gears','trans.part.input','trans.part.layshaft','trans.part.synchro','trans.part.finalDrive','trans.part.diff','trans.part.clutch','trans.part.motor','trans.state.gear','trans.state.shifting','trans.state.clutchLocked','trans.state.clutchOpen','trans.state.ev','trans.state.input','trans.state.output'];
  for(const k of keys){assert.ok(EN[k]&&EN[k].length>1,'EN '+k);assert.ok(KO[k]&&KO[k].length>1,'KO '+k);if(k!=='fuel.lph')assert.notEqual(EN[k],KO[k],k+' translated');}
- assert.equal(Object.keys(EN).length,734);assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
- assert.ok(EN['app.subtitle'].includes('V4.10')&&KO['app.subtitle'].includes('V4.10'));
+ assert.equal(Object.keys(EN).length,808);assert.deepEqual(Object.keys(EN).sort(),Object.keys(KO).sort());
+ assert.ok(EN['app.subtitle'].includes('V4.20')&&KO['app.subtitle'].includes('V4.20'));
  // Fuel HUD hides for pure EVs and shows gauge/refuel + live readouts
  const hud=src('features/fuel/FuelHud.jsx');
  for(const tok of ['hasLiquidFuel(fuel)','data-testid="fuel-hud"','data-testid="fuel-pct"','data-testid="fuel-litres"','data-testid="fuel-flow"','data-testid="fuel-used"','data-testid="fuel-economy"','data-testid="fuel-refuel"','onClick={lab.refuel}','fuel.empty','fuel.low'])assert.ok(hud.includes(tok),'FuelHud '+tok);
@@ -293,9 +297,9 @@ test('v4.1.0 i18n & UI: fuel gauge, fuel card and transmission labels exist in E
  assert.ok(src('styles/index.css').includes("@import './fuel.css';"));
 });
 
-test('v4.1.0 docs & version: 4.1.0 package, CHANGELOG, README, ARCHITECTURE and smoke markers',()=>{
+test('v4.2.0 docs & version: 4.2.0 package, CHANGELOG, README, ARCHITECTURE and smoke markers',()=>{
  const pkg=JSON.parse(readRoot('package.json')),lock=JSON.parse(readRoot('package-lock.json'));
- assert.equal(pkg.version,'4.1.0');assert.equal(lock.version,'4.1.0');assert.equal(lock.packages[''].version,'4.1.0');
- assert.ok(readRoot('CHANGELOG.md').includes('## v4.1.0'));assert.ok(readRoot('README.md').includes('## V4.10'));assert.ok(readRoot('ARCHITECTURE.md').includes('v4.1.0'));
- assert.ok(readRoot('scripts/smoke.mjs').includes("offlineHtml.includes('V4.10')"));
+ assert.equal(pkg.version,'4.2.0');assert.equal(lock.version,'4.2.0');assert.equal(lock.packages[''].version,'4.2.0');
+ assert.ok(readRoot('CHANGELOG.md').includes('## v4.2.0'));assert.ok(readRoot('README.md').includes('## V4.20'));assert.ok(readRoot('ARCHITECTURE.md').includes('v4.2.0'));
+ assert.ok(readRoot('scripts/smoke.mjs').includes("offlineHtml.includes('V4.20')"));
 });

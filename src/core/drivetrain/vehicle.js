@@ -12,11 +12,11 @@ export {GEARS,wheelRPM,shaftRPM,selectGear,coupledRPM};
 export const REGEN_EFF=.82;
 // v3.10 power-split (Prius) battery bands: assist floor, target and top guard (% SOC).
 export const PS_SOC=Object.freeze({floor:30,target:65,ceiling:80});
-export const initialVehicle=()=>({speed:0,gear:1,shiftTime:0,shiftCooldown:0,shiftRequest:0,distance:0,acceleration:0,brakeTemp:25,brakeFade:0,brakeEnergy:0,wheelRPM:0,driveForce:0,brakeForce:0,wheelKW:0,shaftRPM:0,converterSlip:0,converterLock:0,transmissionTemp:25,tractionLimited:false,slip:0,gripForce:0,regenKW:0,regenForce:0,regenEnergy:0,gradeForce:0,elapsed:0,zeroTo100:null,batterySOC:65,motorAssistKW:0,systemInputKW:0,engineChargeKW:0,psCharging:false,absActive:false,absSlip:0,brakeLocked:false,motorRamp:0,shiftEase:1,regenEase:0});
+export const initialVehicle=()=>({speed:0,gear:1,shiftTime:0,shiftCooldown:0,shiftRequest:0,distance:0,acceleration:0,brakeTemp:25,brakeFade:0,brakeEnergy:0,wheelRPM:0,driveForce:0,brakeForce:0,wheelKW:0,shaftRPM:0,converterSlip:0,converterLock:0,transmissionTemp:25,tractionLimited:false,slip:0,gripForce:0,regenKW:0,regenForce:0,regenEnergy:0,gradeForce:0,elapsed:0,zeroTo100:null,batterySOC:65,motorAssistKW:0,systemInputKW:0,engineChargeKW:0,psCharging:false,absActive:false,absSlip:0,brakeLocked:false,motorRamp:0,shiftEase:1,regenEase:0,manualSeq:0,manualTarget:null,grindTimer:0});
 export function vehicleSpec(spec,hybrid=false,payloadKg=0,aeroMode='top'){
  const real=spec.vehicleProfile;
  const aero=real?.aeroModes?.[aeroMode]||real?.aeroModes?.top;
- if(real)return {realProfile:true,mass:real.mass+clamp(Number(payloadKg)||0,0,600),curbMass:real.mass,radius:real.radius,finalDrive:real.transmission.finalDrive,gears:real.transmission.ratios,transmission:real.transmission,hybrid:false,ev:!!real.ev,evProfile:real.evProfile||null,motorRatio:real.evProfile?.motorRatio,motorMaxRPM:real.evProfile?.motorMaxRPM,motorNm:real.evProfile?.motorNm,cdA:aero?.cdA??real.cdA,highSpeedCdA:aero?.highSpeedCdA,roadLoad:real.roadLoad,crr:real.crr,highSpeedCrr:real.highSpeedCrr,efficiency:real.efficiency,layout:real.layout,wheelbase:real.wheelbase,cgHeight:real.cgHeight,frontWeight:real.frontWeight,mu:real.mu,topKmh:aero?.topKmh??real.topKmh,brakeMu:real.calibration?.brakeMu,airBrakeCdA:real.calibration?.airBrakeCdA,airBrakeLiftArea:real.calibration?.airBrakeLiftArea,downforceArea:real.calibration?.downforceArea||0,brakePowerLimitKW:real.calibration?.brakePowerLimitKW,powerSplit:real.powerSplit};
+ if(real)return {realProfile:true,mass:real.mass+clamp(Number(payloadKg)||0,0,600),curbMass:real.mass,radius:real.radius,finalDrive:real.transmission.finalDrive,gears:real.transmission.ratios,transmission:real.transmission,hybrid:false,ev:!!real.ev,evProfile:real.evProfile||null,motorRatio:real.evProfile?.motorRatio,motorMaxRPM:real.evProfile?.motorMaxRPM,motorNm:real.evProfile?.motorNm,cdA:aero?.cdA??real.cdA,highSpeedCdA:aero?.highSpeedCdA,roadLoad:real.roadLoad,crr:real.crr,highSpeedCrr:real.highSpeedCrr,efficiency:real.efficiency,layout:real.layout,parallel:false,wheelbase:real.wheelbase,cgHeight:real.cgHeight,frontWeight:real.frontWeight,mu:real.mu,topKmh:aero?.topKmh??real.topKmh,brakeMu:real.calibration?.brakeMu,airBrakeCdA:real.calibration?.airBrakeCdA,airBrakeLiftArea:real.calibration?.airBrakeLiftArea,downforceArea:real.calibration?.downforceArea||0,brakePowerLimitKW:real.calibration?.brakePowerLimitKW,powerSplit:real.powerSplit};
 
  const heavy=spec.liters>8,moto=spec.liters<.5||['single','i2','two250'].includes(spec.id);
  // v4.1.0 motorsport applications (F1 V10, motorcycles): representative vehicle-level overrides.
@@ -24,18 +24,18 @@ export function vehicleSpec(spec,hybrid=false,payloadKg=0,aeroMode='top'){
  const mass=app?app.mass:moto?(spec.id==='i2'?240:260):heavy?clamp(spec.liters*850,7000,26000):clamp(1050+spec.liters*170,1100,2600),radius=app?app.radius:heavy?.52:moto?.30:.32;
  const p=hybrid?(spec.hybridProfile||DEFAULT_HYBRID):null,transmission=transmissionProfile(spec,p?.radius??radius,p);
  const layout=app?app.layout:moto||heavy||['v8c','v8f','v10','v12','i6','boxer6','rotary'].includes(spec.id)?'RWD':spec.id==='w16'?'AWD':'FWD';
- return {mass:(p?.mass??mass)+clamp(Number(payloadKg)||0,0,600),curbMass:p?.mass??mass,radius:p?.radius??radius,finalDrive:transmission.finalDrive,gears:transmission.ratios,transmission,hybrid,ev:false,evProfile:null,motorRatio:p?.motorRatio??8.5,motorMaxRPM:p?.motorMaxRPM??10500,motorNm:p?.motorNm??210,cdA:p?.cdA??app?.cdA??(heavy?4.8:moto?.52:.67),crr:app?.crr??.012,efficiency:app?.efficiency??.88,layout:p?.layout??(spec.id==='hybrid_truck'?'RWD':layout),wheelbase:app?app.wheelbase:heavy||spec.id==='hybrid_truck'?4.8:moto?1.45:2.7,cgHeight:app?app.cgHeight:heavy||spec.id==='hybrid_truck'?1.15:moto?.58:.53,frontWeight:p?.frontWeight??(app?app.frontWeight:spec.id==='hybrid_truck'?.49:layout==='FWD'?.60:.49),mu:p?.mu??app?.mu,topKmh:spec.id==='truck13'||spec.id==='hybrid_truck'?90:undefined};
+ return {parallel:!!p?.parallel,mass:(p?.mass??mass)+clamp(Number(payloadKg)||0,0,600),curbMass:p?.mass??mass,radius:p?.radius??radius,finalDrive:transmission.finalDrive,gears:transmission.ratios,transmission,hybrid,ev:false,evProfile:null,motorRatio:p?.motorRatio??8.5,motorMaxRPM:p?.motorMaxRPM??10500,motorNm:p?.motorNm??210,cdA:p?.cdA??app?.cdA??(heavy?4.8:moto?.52:.67),crr:app?.crr??.012,efficiency:app?.efficiency??.88,layout:p?.layout??(spec.id==='hybrid_truck'?'RWD':layout),wheelbase:app?app.wheelbase:heavy||spec.id==='hybrid_truck'?4.8:moto?1.45:2.7,cgHeight:app?app.cgHeight:heavy||spec.id==='hybrid_truck'?1.15:moto?.58:.53,frontWeight:p?.frontWeight??(app?app.frontWeight:spec.id==='hybrid_truck'?.49:layout==='FWD'?.60:.49),mu:p?.mu??app?.mu,topKmh:spec.id==='truck13'||spec.id==='hybrid_truck'?90:undefined};
 }
 // Soft electronic limiter is separate from redline. It removes drive torque, not momentum.
 export const governorFactor=(speed,v)=>v.topKmh?clamp((v.topKmh/3.6-Math.abs(speed))/.25,0,1):1;
 export function advanceVehicle(s,c,dt){
  dt=clamp(dt,0,.1);
  const {spec,power,output,selector}=c,v=vehicleSpec(spec,c.hybrid,c.tune?.payloadKg,c.tune?.aeroMode),brake=clamp(c.brake||0,0,1),throttle=brake>.02?0:clamp(c.throttle||0,0,1),tune=c.tune||{};
- const driving=isDriving(selector),reverse=selector==='R',speedAbs=Math.abs(s.speed),moving=speedAbs>0,sign=s.speed>0?1:s.speed<0?-1:0,elec=v.hybrid||v.ev,ps=v.powerSplit,elecDrive=elec||!!ps;
+ const driving=isDriving(selector),reverse=selector==='R',speedAbs=Math.abs(s.speed),moving=speedAbs>0,sign=s.speed>0?1:s.speed<0?-1:0,parallel=!!v.parallel,elec=(v.hybrid&&!parallel)||v.ev,ps=v.powerSplit,elecDrive=elec||!!ps;
  const tx=c.transmission||planTransmission(s,v,spec,throttle,selector,dt,tune.roadGrade||0);
  const ratio=reverse?reverseRatio(v):gearRatio(tx.gear,v),shaft=shaftRPM(speedAbs,tx.gear,v);
  const coupling=c.coupling||couplingState(s,v,spec,throttle,selector,tx.gear,dt,tx.shiftTime);
- const cap=c.revCeiling??spec.maxRPM,canDrive=!v.transmission.bench&&driving&&c.ignition&&throttle>0&&(elec?power.motorKW>0:power.combustion);
+ const cap=c.revCeiling??spec.maxRPM,canDrive=!v.transmission.bench&&driving&&c.ignition&&throttle>0&&(elec?power.motorKW>0:(power.combustion||(parallel&&(power.motorKW||0)>0)));
  const torque=elec?(power.motorTorque??Math.min(v.motorNm,(power.motorKW||0)*1000/Math.max(45,rpmToOmega(shaft)))):Math.max(0,output.torque);
  const limiter=v.powerSplit?1:elec?clamp((v.motorMaxRPM-shaft)/500,0,1):clamp((cap-shaft)/Math.max(5,cap*.002),0,1);
  // v3.18.0 smooth electric torque handoff: first-order ramps on throttle launch and gear
@@ -73,7 +73,9 @@ export function advanceVehicle(s,c,dt){
  const driveMag=tractive.force,driveForce=reverse?-driveMag:driveMag;
  const airBrake=v.airBrakeCdA?clamp((brake-.5)*2,0,1)*clamp((speedAbs-20)/15,0,1):0;
  const baseCdA=v.highSpeedCdA&&speedAbs>=50?v.highSpeedCdA:v.cdA;
- const cdA=baseCdA+airBrake*((v.airBrakeCdA??baseCdA)-baseCdA);
+ // v4.2.0 F1 DRS: an open drag-reduction flap cuts the car's drag area while the driver keeps the throttle pinned.
+ const drsFactor=parallel&&power.drsActive?Math.max(.5,1-(spec.hybridProfile?.drsDragReduction??.25)):1;
+ const cdA=baseCdA*drsFactor+airBrake*((v.airBrakeCdA??baseCdA)-baseCdA);
  const {rolling,drag}=resistance(s.speed,{...v,cdA},driveForce+Math.max(0,-road.gradeForce),tune.ambientC);
  const engineBrake=driving&&!reverse&&!elec&&!ps&&throttle===0&&speedAbs>1&&(power.phase==='running'||power.combustion)&&shaft>(spec.idleRPM??800)+250?Math.min(grip,v.mass*.45,spec.liters*8*ratio/v.radius)*coupling.lock:0;
  const brakeMu=v.brakeMu?road.mu*v.brakeMu/(v.mu||.95):road.mu;
@@ -85,13 +87,13 @@ export function advanceVehicle(s,c,dt){
  const absResult=absBrakeForce(Math.max(0,requestedBrake-engineBrake),capacityTotal,tune.abs!==false);
  const totalBrake=absResult.force;
  let regenForce=0,regenEase=s.regenEase??0;
- const hybridRegen=(elec||ps)&&driving&&!reverse&&c.ignition&&tune.regen!==false&&dt>0;
+ const hybridRegen=(elec||ps||parallel)&&driving&&!reverse&&c.ignition&&tune.regen!==false&&dt>0;
  if(hybridRegen){
-  const hp=elec?(v.ev?spec.evProfile:(spec.hybridProfile||DEFAULT_HYBRID)):null;
+  const hp=(elec||parallel)?(v.ev?spec.evProfile:(spec.hybridProfile||DEFAULT_HYBRID)):null;
   const bands=ps?PS_SOC:v.ev?evBands(hp):hybridBands(hp);
   // v3.10 SOC top guard: auto / EV stop at the profile ceiling (85 %), manual CHG at 90 %.
   // v3.18.0 pure EV: regen stops at the EV ceiling (95 %).
-  const ceiling=ps?PS_SOC.ceiling:v.ev?bands.ceiling:(c.mode==='charge'?bands.manualCeiling:bands.ceiling);
+  const ceiling=ps?PS_SOC.ceiling:v.ev?bands.ceiling:parallel?(spec.hybridProfile?.ersSocCeiling??95):(c.mode==='charge'?bands.manualCeiling:bands.ceiling);
   const prevSoc=ps?soc:(c.previousSOC??power.soc);
   const headroom=Math.min(ps?ps.chargeKW:hp.chargeKW,Math.max(0,ceiling-prevSoc)*(ps?ps.batteryKWh:hp.batteryKWh)*.01*3600/dt);
   // Braking regen: full above ~9 km/h, fading to zero at 1.8 km/h (low-speed cutoff).
@@ -147,6 +149,6 @@ export function advanceVehicle(s,c,dt){
  const launching=s.speed===0&&k.speed!==0;
  const elapsed=launching?dt:(s.elapsed||0)+(speedAbs>0||Math.abs(k.speed)>0?dt:0);
  const zeroTo100=(launching?null:s.zeroTo100)??(s.speed<100/3.6&&k.speed>=100/3.6?elapsed-dt+dt*(100/3.6-s.speed)/(k.speed-s.speed):null);
- return {...tx,batterySOC,regenEase,motorAssistKW,systemInputKW,engineChargeKW,psCharging,speed:k.speed,distance:s.distance+k.distance,acceleration:k.acceleration,...thermal,brakeFade:fadeState,absActive:absResult.active,absSlip:absResult.slip,brakeLocked:absResult.locked,wheelRPM:wheelRPM(k.speed,v),driveForce,brakeForce,wheelKW,shaftRPM:nextShaft,converterSlip,converterLock:coupling.lock,converterEfficiency:slipEfficiency,converterMultiplier:coupling.multiplier??1,transmissionTemp,tractionLimited:tractive.tractionLimited,slip:tractive.slip,gripForce:grip,regenKW,regenForce,regenEnergy:(s.regenEnergy||0)+regenKW*dt/3600,gradeForce:road.gradeForce,elapsed,zeroTo100,motorRamp:elecDrive?motorRamp:1,shiftEase:elecDrive?shiftEase:1};
+ return {...tx,batterySOC,regenEase,manualSeq:tx.manualSeq??s.manualSeq??0,grindTimer:Math.max(0,((tx.grindTimer??s.grindTimer)||0)-dt),motorAssistKW,systemInputKW,engineChargeKW,psCharging,speed:k.speed,distance:s.distance+k.distance,acceleration:k.acceleration,...thermal,brakeFade:fadeState,absActive:absResult.active,absSlip:absResult.slip,brakeLocked:absResult.locked,wheelRPM:wheelRPM(k.speed,v),driveForce,brakeForce,wheelKW,shaftRPM:nextShaft,converterSlip,converterLock:coupling.lock,converterEfficiency:slipEfficiency,converterMultiplier:coupling.multiplier??1,transmissionTemp,tractionLimited:tractive.tractionLimited,slip:tractive.slip,gripForce:grip,regenKW,regenForce,regenEnergy:(s.regenEnergy||0)+regenKW*dt/3600,gradeForce:road.gradeForce,elapsed,zeroTo100,motorRamp:elecDrive?motorRamp:1,shiftEase:elecDrive?shiftEase:1};
 }
 export const speedKmh=s=>s.speed*3.6;

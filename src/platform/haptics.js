@@ -34,7 +34,21 @@ export const HAPTICS_PATTERN = {
   hPattern: [6, 14, 18],           // H-pattern neutral-gate detent + clutch-bite thunk (default mid smoothness)
   neutral: [8, 26, 8],             // soft double-tick detent for Neutral / drive engagement
   reverse: [8, 32, 8],             // slightly firmer gate gap for Reverse engagement
+  test: [16, 40, 26],              // v4.5.0 settings-panel test vibration (strong → light double pulse)
 };
+// v4.5.0 haptic calibration: global intensity 0..1 scales every pulse length (gaps keep the rhythm).
+export const HAPTICS_INTENSITY_DEFAULT = 1;
+export const HAPTICS_INTENSITY_MIN = 0;
+export const HAPTICS_INTENSITY_MAX = 1;
+// Scale a pattern (number ms or vibrate/pause array) by intensity. Intensity 1 returns the pattern
+// untouched; 0 returns null (nothing to vibrate). Pulse durations stay >= 1 ms so a tick is never lost.
+export function scaleHapticPattern(pattern, intensity = 1) {
+  const k = Number.isFinite(+intensity) ? Math.max(HAPTICS_INTENSITY_MIN, Math.min(HAPTICS_INTENSITY_MAX, +intensity)) : HAPTICS_INTENSITY_DEFAULT;
+  if (k <= 0) return null;
+  if (k >= 1) return pattern;
+  if (Array.isArray(pattern)) return pattern.map((v, i) => (i % 2 === 0 ? Math.max(1, Math.round(v * k)) : v));
+  return Math.max(1, Math.round(Number(pattern) * k));
+}
 export const HAPTICS_MIN_GAP_MS = 45;
 export const SHIFT_MIN_GAP_MS = 12; // guard only against same-instant duplicates — rapid consecutive shifts both fire
 export const TRACTION_HAPTIC = Object.freeze({threshold:.12,cooldownMs:150,minPulseMs:6,maxPulseMs:20,minGapMs:20,maxGapMs:38});
@@ -79,14 +93,17 @@ export function tractionCooldownFor(severity){
 //   enabled (default true) gates every call; setEnabled(false) also cancels a vibration in flight.
 //   tap/step/detent/release/shift/upshift/.../traction return true when a vibration was requested.
 //   now is injectable (ms clock) so the rate limiter is unit-testable without timers.
-export function createHaptics({ nav = defaultNavigator(), now = () => Date.now(), enabled = true } = {}) {
+export function createHaptics({ nav = defaultNavigator(), now = () => Date.now(), enabled = true, intensity = HAPTICS_INTENSITY_DEFAULT } = {}) {
   let on = enabled !== false;
+  let strength = Number.isFinite(+intensity) ? Math.max(HAPTICS_INTENSITY_MIN, Math.min(HAPTICS_INTENSITY_MAX, +intensity)) : HAPTICS_INTENSITY_DEFAULT;
   let lastAt = -Infinity, lastShiftAt = -Infinity, lastTractionAt = -Infinity, lastTractionCooldown = TRACTION_HAPTIC.cooldownMs;
   const fire = (pattern, force = false) => {
     if (!on) return false;
+    const scaled = scaleHapticPattern(pattern, strength);
+    if (scaled == null) return false;
     const t = now();
     if (!force && t - lastAt < HAPTICS_MIN_GAP_MS) return false;
-    const ok = vibratePattern(nav, pattern);
+    const ok = vibratePattern(nav, scaled);
     if (ok) lastAt = t;
     return ok;
   };
@@ -94,15 +111,21 @@ export function createHaptics({ nav = defaultNavigator(), now = () => Date.now()
   // so a quick paddle double-downshift or rapid gate click is felt as two distinct shifts.
   const fireShift = (pattern) => {
     if (!on) return false;
+    const scaled = scaleHapticPattern(pattern, strength);
+    if (scaled == null) return false;
     const t = now();
     if (t - lastShiftAt < SHIFT_MIN_GAP_MS) return false;
-    const ok = vibratePattern(nav, pattern);
+    const ok = vibratePattern(nav, scaled);
     if (ok) { lastShiftAt = t; lastAt = t; }
     return ok;
   };
   const controller = {
     get enabled() { return on; },
     setEnabled(value) { on = value !== false; if (!on) controller.cancel(); },
+    // v4.5.0 calibration: 0..1 intensity scales every pulse; test() plays a fixed double pulse regardless of cooldown.
+    get intensity() { return strength; },
+    setIntensity(value) { strength = Number.isFinite(+value) ? Math.max(HAPTICS_INTENSITY_MIN, Math.min(HAPTICS_INTENSITY_MAX, +value)) : HAPTICS_INTENSITY_DEFAULT; if (strength <= 0) controller.cancel(); },
+    test() { return fire(HAPTICS_PATTERN.test, true); },
     tap() { return fire(HAPTICS_PATTERN.press); },
     step() { return fire(HAPTICS_PATTERN.milestone); },
     detent() { return fire(HAPTICS_PATTERN.detent, true); },
@@ -124,7 +147,7 @@ export function createHaptics({ nav = defaultNavigator(), now = () => Date.now()
     // v4.3.0 traction / wheel-slip pulse: severity 0..1, own cooldown shrinks with severity.
     traction(severity) {
       if (!on) return false;
-      const pattern = tractionPattern(severity);
+      const pattern = scaleHapticPattern(tractionPattern(severity), strength);
       if (!pattern) return false;
       const t = now();
       if (t - lastTractionAt < lastTractionCooldown) return false;

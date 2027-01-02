@@ -1,0 +1,94 @@
+/* v4.5.0 — time attack & ghost lap, muffler EQ, battery/current cutaway HUD, graphics badge, calibration */
+.taPanel{padding:8px;border:1px solid #2c4a60;border-radius:12px;background:#0c1621}
+.taStatus{font:700 9px ui-monospace,monospace;padding:2px 6px;border-radius:6px;background:#123246;color:#9fe6ff;letter-spacing:.03em}
+.taStatus.ta-running{background:#0d3b2e;color:#7df3c4}.taStatus.ta-finished{background:#3b2f10;color:#ffd98a}.taStatus.ta-armed{background:#3a2440;color:#f0b6ff}
+.taHead{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:6px 0}
+.taClock{font:800 26px ui-monospace,monospace;color:#eaf6ff;font-variant-numeric:tabular-nums}
+.taBest{text-align:right}.taBest small{display:block;font:600 8px ui-monospace,monospace;color:#86a7bd;text-transform:uppercase}.taBest b{font:700 14px ui-monospace,monospace;color:#7df3c4}
+.taProgress{position:relative;height:9px;border-radius:5px;background:#12222f;border:1px solid #1d3648;overflow:visible;margin:6px 0 8px}
+.taProgress>i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#2f8fd0,#52d4ff);transition:width .12s linear}
+.taProgress>b{position:absolute;top:-1px;width:1px;height:11px;background:#2c4c63}
+.taProgress .taGhostMark{position:absolute;top:-3px;width:0;height:0;margin-left:-5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid #55e5b2}
+.taSectors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.taSector{padding:5px 6px;border:1px solid #23394c;border-radius:8px;background:#0e1a26;display:flex;flex-direction:column;gap:1px;min-width:0}
+.taSector small{font:700 8px ui-monospace,monospace;color:#7e9cb3}.taSector b{font:700 12px ui-monospace,monospace;color:#e6f2fb;font-variant-numeric:tabular-nums}
+.taSector span{font:700 10px ui-monospace,monospace}.taSector.done{border-color:#2f6a5e}.taSector.active{border-color:#3d8fb5}
+.taGaps{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font:600 10px ui-monospace,monospace;color:#9db6cb}
+.ahead{color:#55e5b2}.behind{color:#ff8a6c}.na{color:#7e95a9}
+.taTraceWrap{margin-top:6px;padding:4px 5px 2px;border:1px solid #1f3648;border-radius:8px;background:#0a141e}
+.taTrace{display:block;width:100%;height:44px}
+.taTraceLegend{display:flex;gap:10px;font:600 8px ui-monospace,monospace;margin-top:1px}
+.taTraceLegend .cur{color:#52d4ff}.taTraceLegend .ghost{color:#55e5b2}
+.taResult{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px;padding:6px 8px;border-radius:8px;border:1px solid #3a6a5a;background:#0e241f;color:#d9f7ec;font-size:11px}
+.taResult b{font:800 10px ui-monospace,monospace;letter-spacing:.05em;color:#7df3c4}.taResult.newBest{border-color:#c79a3a;background:#2a2110;color:#ffe7b0}.taResult.newBest b{color:#ffd36e}
+.taButtons{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.taButtons button{flex:1 1 auto;min-height:30px;padding:0 8px;border-radius:7px;border:1px solid #34506a;background:#122234;color:#d6ebfb;font:700 10px ui-monospace,monospace}
+.taButtons .taArm{border-color:#3f9fd0;background:#0e3a55;color:#e8f8ff}.taButtons button:disabled{opacity:.45}
+/* stage HUD */
+.taHud{position:absolute;left:10px;bottom:8px;z-index:7;width:216px;max-width:calc(100% - 20px);padding:6px 9px 7px;border:1px solid #2f6f84;border-radius:11px;background:#07121bee;color:#dcf3ff;pointer-events:none;font-variant-numeric:tabular-nums;box-shadow:0 6px 18px #0008}
+.taHud.ta-finished{border-color:#c79a3a}.taHud.newBest{box-shadow:0 0 18px #ffd36e55}
+.cutawayView:has(.taHud) .sceneHint{display:none}
+.taHudTop{display:flex;justify-content:space-between;align-items:center;gap:6px}.taHudTop b{font:800 9px ui-monospace,monospace;letter-spacing:.08em;color:#8fe1ff}
+.taHudClock{font:800 23px ui-monospace,monospace;color:#f2faff;line-height:1.1;margin-top:1px}
+.taHudDelta{display:flex;align-items:baseline;gap:6px;font:700 12px ui-monospace,monospace}.taHudDelta small{font-size:9px;color:#93b3c8}
+.taHudBar{position:relative;height:6px;border-radius:3px;background:#0d2430;margin:4px 0 5px}
+.taHudBar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#2f8fd0,#52d4ff)}
+.taHudBar em{position:absolute;top:-3px;width:2px;height:12px;background:#55e5b2;margin-left:-1px}
+.taHudBar b{position:absolute;top:0;width:1px;height:6px;background:#27475a}
+.taHudSectors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.taHudSectors span{padding:2px 4px;border-radius:5px;background:#0e2231;border:1px solid #1e394b;display:flex;flex-direction:column;min-width:0}
+.taHudSectors small{font:700 7px ui-monospace,monospace;color:#7e9cb3}.taHudSectors b{font:700 10px ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.taHudSectors span.done{border-color:#2c6156}
+.taHudResult{margin-top:4px;font:800 10px ui-monospace,monospace;color:#ffd36e;text-align:center}
+/* battery / current cutaway HUD */
+.batteryHud{position:absolute;right:10px;bottom:8px;z-index:7;width:222px;max-width:64%;padding:6px 9px 7px;border:1px solid #2f6f84;border-radius:11px;background:#061118f0;color:#d9f1ff;font-size:10px;pointer-events:auto;box-shadow:0 6px 18px #0008}
+.batteryHud.level-warm{border-color:#b98a35}.batteryHud.level-hot,.batteryHud.level-critical{border-color:#ff5a3c;box-shadow:0 0 16px #ff5a3c55}
+.bhTop{display:flex;justify-content:space-between;align-items:center;gap:6px}.bhTop b{font:800 9px ui-monospace,monospace;letter-spacing:.06em;color:#8fe1ff}
+.bhLevel{font:700 9px ui-monospace,monospace;padding:1px 5px;border-radius:5px;background:#123246;color:#9fe6ff}
+.bhLevel.level-warm{background:#3b2d0c;color:#ffd98a}.bhLevel.level-hot,.bhLevel.level-critical{background:#4a1b12;color:#ff9d87}.bhLevel.level-cool{background:#0e3140;color:#8fe8ff}
+.bhGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px;margin-top:4px}
+.bhGrid small{display:block;font:600 7px ui-monospace,monospace;color:#86a7bd;text-transform:uppercase}.bhGrid b{font:700 11px ui-monospace,monospace;color:#eef8ff}
+.bhTempBar{height:5px;border-radius:3px;background:linear-gradient(90deg,#2f9fd0,#53cfa8 45%,#f3bc54 75%,#ff5a3c);position:relative;margin:5px 0 4px;opacity:.55}
+.bhTempBar i{position:absolute;top:-2px;width:3px;height:9px;background:#fff;border-radius:2px;margin-left:-1px}
+.bhFlow{display:flex;align-items:center;gap:5px;font:700 10px ui-monospace,monospace;color:#a9c6da}
+.bhFlow.flow-discharge{color:#52d4ff}.bhFlow.flow-charge{color:#55e5b2}
+.bhLegend{display:flex;gap:8px;margin-top:2px;font:600 8px ui-monospace,monospace}.bhLegend .dis{color:#52d4ff}.bhLegend .chg{color:#55e5b2}
+.bhFast{margin-top:5px;width:100%;min-height:28px;border-radius:7px;border:1px solid #34506a;background:#122234;color:#d6ebfb;font:700 10px ui-monospace,monospace}
+.bhFast.selected{border-color:#3fbf8f;background:#0e3a2c;color:#b6ffe2}
+.bhNote{margin:4px 0 0;font:600 8px ui-monospace,monospace;color:#9fd8c4}
+/* graphics status badge */
+.graphicsBadge{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 7px;border-radius:7px;border:1px solid #2f4a5e;background:#0e1a24;color:#cfe6f5;font:700 9px ui-monospace,monospace;white-space:nowrap}
+.graphicsBadge i{width:6px;height:6px;border-radius:50%;background:#5ad4a0}
+.graphicsBadge.auto i{background:#52d4ff;box-shadow:0 0 6px #52d4ff}
+.graphicsBadge small{font-weight:600;color:#87a6bb}
+/* muffler EQ & calibration cards */
+.mufflerEq .mufflerBand{display:flex;flex-direction:column;gap:2px;margin:4px 0}
+.mufflerPresets{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mufflerUser{margin-top:6px;padding-top:5px;border-top:1px solid #24384a}
+.mufflerUser>small{display:block;font:700 8px ui-monospace,monospace;color:#86a7bd;text-transform:uppercase;margin-bottom:4px}
+.mufflerSaveRow{display:flex;gap:4px}.mufflerSaveRow input{flex:1 1 auto;min-width:0;height:30px;padding:0 7px;border-radius:7px;border:1px solid #34506a;background:#0c1621;color:#e4f1fb;font-size:11px}
+.mufflerSaveRow button{min-height:30px;padding:0 8px;border-radius:7px;border:1px solid #3f9fd0;background:#0e3a55;color:#e8f8ff;font:700 10px ui-monospace,monospace}
+.mufflerList{list-style:none;margin:5px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.mufflerList li{display:flex;align-items:center;gap:4px;padding:4px 5px;border:1px solid #23394c;border-radius:7px;background:#0e1a26}
+.mufflerList li>span{flex:1 1 auto;min-width:0}.mufflerList b{display:block;font-size:11px;color:#e6f2fb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mufflerList small{display:block;font:600 8px ui-monospace,monospace;color:#87a6bb}
+.mufflerList button{min-height:26px;padding:0 6px;border-radius:6px;border:1px solid #34506a;background:#122234;color:#d6ebfb;font:700 9px ui-monospace,monospace}
+.calibrationCard{margin:8px 0;padding:8px 9px;border:1px solid #263c4e;border-radius:10px;background:#0d1721}
+.calHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px}.calHead b{font-size:12px;color:#e3f1fb}.calHead span{font:700 10px ui-monospace,monospace;color:#8fe1ff}
+.pedalPreview{display:flex;align-items:center;gap:8px;margin:5px 0 2px}.pedalPreview svg{width:110px;height:46px;border:1px solid #22384a;border-radius:7px;background:#0a141d;flex:0 0 auto}
+.pedalPreview small{font:600 8px ui-monospace,monospace;color:#87a6bb}
+@media (max-width:560px){
+ .graphicsBadge small{display:none}
+}
+/* 320x480 fallback: keep the cluster footer single-line so the 3D stage keeps its height */
+@media (max-width:360px){
+ .graphicsBadge{display:none}
+ /* tiny 320x480 Pro: keep the classic dials compact so the 3D cutaway keeps at least ~40px height */
+ .workbench[data-mode=pro] .instrumentCluster .analogDial.gauge{width:min(100%,76px)}
+ .workbench[data-mode=pro] .instrumentCluster .clusterCenter{display:none}
+}
+@media (max-width:560px){
+ .taHud{width:184px;padding:5px 7px 6px}.taHudClock{font-size:19px}
+ .batteryHud{width:176px;max-width:60%;padding:5px 7px 6px}
+ .mufflerPresets{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

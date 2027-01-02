@@ -1,4 +1,4 @@
-# Engine Cutaway Lab — Architecture (v4.4.0)
+# Engine Cutaway Lab — Architecture (v4.5.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
 v3.12.0(1단계, 동작 무변경)에서 기반을 잡고, v3.13.0 버그 감사·`render/mechanics`, v3.14.0 감사 3차, v3.15.0 점진 가속 페달·햅틱, v3.16.0 Tuning Workshop, v3.17.0 전 동력계 소리·모바일 아날로그 계기판, v3.18.0 하이브리드 다단 기어·순수 EV(`core/drivetrain/ev.js`)·모터 소음 감소, v3.19.0 로터리 Wankel 3D(`render/assemblies/rotaryScene.js`)·V12 812를 거쳐, **v3.20.0에서 모듈화 2~4단계를 완료**했다: 오디오 플레이어(`audio/player/*`), 렌더 어댑터(`render/fx/*`, `render/EngineScene.js`, `render/mechanics/*`, `render/model/*`, `render/assemblies/*`), UI·컨트롤러(`features/*`, `app/shell/*`, `app/workspaces/*`, `app/dialogs/*`, `app/controller/*`)를 분해하고 **모든 `src/` 파일에 레이어·크기·고아 가드**를 강제한다.
@@ -115,6 +115,8 @@ node scripts/exhaust-samples.mjs out/   # 오프라인 배기 WAV 통계 비교
 ```
 
 ## 7. 마이그레이션 이력
+
+- **v4.5.0**: 타임어택·고스트 랩(`core/sim/timeAttack.js`, `ui/timeAttackPrefs.js`, `app/controller/useTimeAttack.js`, `features/replay/TimeAttackPanel.jsx`, `features/stage/TimeAttackHud.jsx`, `features/replay/statsCard.js`), 머플러·3밴드 EQ(`core/data/mufflerSpecs.js`, `audio/model/muffler.js`, `audio/player/graph/exhaustBus.js` 톤 체인, `features/lab/MufflerEqPanel.jsx`, `audio/prefs.js`), EV·하이브리드 배터리/전류 컷어웨이(`core/drivetrain/batteryThermal.js`, `render/assemblies/hybridScene.js` 전류 입자·셀 발열·냉각판, `features/stage/BatteryHud.jsx`, `simulation.js`의 `battery` 상태·고속충전), 자동 60 fps 그래픽(`render/model/autoGraphics.js`, `render/EngineScene.js`, `features/stage/GraphicsBadge.jsx`), 햅틱 강도·페달 캘리브레이션(`platform/haptics.js` `scaleHapticPattern`, `ui/pedalCalibration.js`, `features/lab/CalibrationSettings.jsx`), i18n 1,011키, 새 저장 키 `engine-lab-time-attack`·`engine-lab-muffler`·`engine-lab-muffler-presets`·`engine-lab-graphics-mode`·`engine-lab-haptics-intensity`·`engine-lab-pedal-calibration`.
 
 - **v4.4.0**: 신규 엔진 4종(`v12_tt` 트윈터보 V12, `v8_sc` 슈퍼차저 V8, `i5_turbo` I5 터보, `vr6_32` VR6) — `engine.js`·`consumption.js` PRESETS·`engineOperatingProfiles.js`·`fuelTanks.js`·`vehicleApplications.js`·`transmissionPresets.js`·`character.js`; 터보/슈퍼차저 고음역 수정(`audio/model/turboTone.js`의 `TURBO_AUDIO`, `params.js`·`waveform.js`·`pops.js`·`graph/noiseLayers.js` 스풀 레이어·`voices.js` BOV), 변속 햅틱 전 경로(`platform/haptics.js`·`hapticTriggers.js`·`useLabRuntime.js`·`useEngineLab.js`·`transmission.js` 큐 소비), i18n 909키.
 

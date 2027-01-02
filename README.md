@@ -214,6 +214,14 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
 
+## V4.50 — Time attack & ghost lap, muffler EQ, EV battery current cutaway, auto 60 fps & calibration
+
+- **Time attack & ghost lap**: arm the lap timer and move off on Flat strip / Mountain touge / Winding circuit — three sectors with ± deltas, live time/distance/speed gap against the locally saved best-lap 20 Hz ghost, a speed-trace mini graph, a result banner and lap/sector data on the PNG stats card. Best laps are stored per powertrain × track.
+- **Muffler & sound EQ (Lab → Tuning)**: Stock / Sport / Titanium / Straight-pipe presets, low/mid/high EQ sliders, chamber resonance and pop & bang strength with saved user presets. Turbo engines keep the v4.4.0 warm high-frequency budget (high shelf trimmed, low-pass capped) and the electric motor stays ultra-quiet.
+- **Battery & current cutaway (EV / hybrid)**: 3D charge particles along battery → inverter → motor (cyan discharge, green charge/regen), SOC + cell-temperature colouring, active coolant plate, battery cutaway camera toggle, a battery HUD (SOC, cell temp, heat, cooling, flow) and a parked DC fast-charge simulation toggle for pure EVs.
+- **Auto 60 fps graphics & calibration**: graphics modes Auto / High / Balanced / Battery Saver (default High; Auto adapts to the measured frame time) with a live fps badge; settings adds haptic intensity (0–100 %) with a test vibration and accelerator dead zone / sensitivity / Linear·Comfort·Sport response curve, all stored locally.
+- **Tested**: Node tests (units), `npm run modules` 0 violations, production build, offline HTML and Playwright smoke. Version 4.5.0 / subtitle V4.50.
+
 ## V4.40 — Twin-Turbo V12 & new engines, warmer turbo sound, realistic gear-shift haptics
 
 - **New engine types**: flagship **Twin-Turbo V12 6.0** (`v12_tt`, 5,957 cc, 599 kW / 1,097 Nm, 7,200 rpm, 7-speed DCT, RWD) plus **Supercharged V8 6.2** (`v8_sc`, roots blower, 480 kW / 974 Nm), **Inline-5 Turbo 2.5** (`i5_turbo`, odd-fire warble, 308 kW / 492 Nm) and **VR6 3.2 narrow-angle** (`vr6_32`, 185 kW / 320 Nm). Full specs, gear ratios, tanks, dyno envelopes, search and EN/KO names/descriptions.

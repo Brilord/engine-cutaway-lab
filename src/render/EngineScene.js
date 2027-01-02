@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GRAPHICS_PRESETS,normalizeQuality,qualityPreset,computePixelRatio,nextAdaptiveRatio,frameIntervalFor,graphicsSnapshot} from './model/quality.js';
+import {normalizeGraphicsMode,initialAutoState,autoGraphicsStep,AUTO_GRAPHICS} from './model/autoGraphics.js';
 import {cylinders,cylinderState,STROKES,R,L,TAU,CYCLE,mod} from '../core/engine/engine.js';
 import {burnActivity} from '../core/engine/combustion.js';
 import {getSpec} from '../core/sim/consumption.js';
@@ -31,6 +32,8 @@ export class EngineScene {
  constructor(host,onFrame,onError,onInspect=()=>{}){
   this.host=host;this.onFrame=onFrame;this.onInspect=onInspect;this.ray=new THREE.Raycaster();this.pointer=new THREE.Vector2();this.down=null;this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#101319');this.scene.fog=new THREE.FogExp2('#101319',.034);
   this.camera=new THREE.PerspectiveCamera(39,1,.1,100);this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setClearColor('#101319');this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=GRAPHICS_PRESETS.high.exposure;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.quality=normalizeQuality(GRAPHICS_PRESETS.high.id);this.appliedQuality=null;this.adaptiveDpr=1.25;this.userAdjusted=false;this.pixelRatio=computePixelRatio(this.quality,devicePixelRatio,host.clientWidth||1,host.clientHeight||1,this.adaptiveDpr);this.renderer.setPixelRatio(this.pixelRatio);host.appendChild(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Interactive 3D engine cutaway');
+  // v4.5.0 automatic 60 fps graphics controller state (mode Auto/High/Balanced/Battery Saver).
+  this.graphicsMode='high';this.autoGraphics=false;this.autoState=initialAutoState();this.lastAutoCheck=0;this.autoStart=0;this.onGraphics=null;this.lastGraphicsPublish=0;
   this.publishGraphics();
   this.renderer.domElement.addEventListener('webglcontextlost',this.lost=e=>{e.preventDefault();onError('WebGL context lost. Reload to restore the 3D view.');});
   this.renderer.domElement.addEventListener('webglcontextrestored',this.restored=()=>{try{this.buildEnvironment();this.applyQuality(this.quality);this.rebuildFx();onError('');}catch{}});
@@ -106,7 +109,9 @@ export class EngineScene {
   this.publishGraphics();
  }
  refreshScale(){const q=normalizeQuality(this.quality);const w=this.host.clientWidth||1,h=this.host.clientHeight||1;const ratio=computePixelRatio(q,devicePixelRatio,w,h,this.adaptiveDpr);if(Math.abs(ratio-this.pixelRatio)>.005||this.renderer.getPixelRatio()!==ratio){this.pixelRatio=ratio;this.renderer.setPixelRatio(ratio);}this.renderer.setSize(w,h,false);this.publishGraphics();}
- publishGraphics(){const snap=this.host?.dataset?graphicsSnapshot(this.quality,this.pixelRatio):null;if(!snap)return;const d=this.host.dataset;d.graphics=snap.graphics;d.pixelRatio=snap.pixelRatio;d.shadows=snap.shadows;d.environment=snap.environment;d.exposure=snap.exposure;d.fx=snap.fx;}
+ publishGraphics(){const snap=this.host?.dataset?graphicsSnapshot(this.quality,this.pixelRatio):null;if(!snap)return;const d=this.host.dataset;d.graphics=snap.graphics;d.pixelRatio=snap.pixelRatio;d.shadows=snap.shadows;d.environment=snap.environment;d.exposure=snap.exposure;d.fx=snap.fx;
+  // v4.5.0 status badge data: chosen mode, whether auto scaling is active and the measured fps.
+  d.gmode=this.graphicsMode;d.auto=String(!!this.autoGraphics);d.fps=String(Math.round(1000/Math.max(1,this.frameAvg||16.7)));}
  // v3.10: frame the whole engine from its real bounding box for the current aspect ratio.
  // Portrait phones no longer crop the top of the engine; short landscape views fill the width.
  resetCamera(){
@@ -150,6 +155,16 @@ export class EngineScene {
   this.controls.target.copy(c);this.camera.position.copy(c).addScaledVector(dir,dist);this.controls.update();
   if(this.host?.dataset)this.host.dataset.view='awd';
  }
+ // v4.5.0: cutaway camera on the battery pack / inverter / motor assembly (EV and hybrid).
+ focusBattery(){
+  const group=this.ev?(this.ev.pack||this.ev.motor?.g):this.hybrid?this.hybrid.battery:null;if(!group)return;this.userAdjusted=true;if(this.root)this.root.visible=true;
+  const box=new THREE.Box3().setFromObject(group);const c=box.getCenter(new THREE.Vector3());c.y+=.15;
+  const size=box.getSize(new THREE.Vector3());const halfW=Math.max(1.15,size.x*.62),halfH=Math.max(.85,size.y*.62+1.0);
+  const tanV=Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2)),tanH=tanV*(this.camera.aspect||1);
+  const dist=Math.max(halfW/Math.max(.2,tanH),halfH/tanV)*1.18+.35;const dir=new THREE.Vector3(.34,.36,.87).normalize();
+  this.controls.target.copy(c);this.camera.position.copy(c).addScaledVector(dir,dist);this.controls.update();
+  if(this.host?.dataset)this.host.dataset.view='battery';
+ }
  focusTransmission(){
   if(!this.transmission)return;this.userAdjusted=true;if(this.root)this.root.visible=false; // isolate the gearbox cutaway (the engine returns with resetCamera)
   const g=this.transmission.group,c=g.position.clone();c.y+=.02;
@@ -160,10 +175,22 @@ export class EngineScene {
   if(this.host?.dataset)this.host.dataset.view='transmission';
  }
  focusPiston(number=1){this.userAdjusted=true;if(this.boxer?.pistons?.[number-1]){const target=this.boxer.pistons[number-1].getWorldPosition(new THREE.Vector3());this.controls.target.copy(target);this.camera.position.copy(target).add(new THREE.Vector3(3.6,1.5,4.0));this.controls.update();return;}const p=this.parts.find(part=>part.c.number===number);if(!p){if(this.rotary?.rotors?.[number-1]){const target=this.rotary.rotors[number-1].getWorldPosition(new THREE.Vector3());this.controls.target.copy(target);this.camera.position.copy(target).add(new THREE.Vector3(3.5,1.7,3.5));this.controls.update();}return;}const target=p.group.localToWorld(new THREE.Vector3(0,1.15,0));this.controls.target.copy(target);const d=this.camera.aspect<.85?5.9:4.25;this.camera.position.copy(target).add(new THREE.Vector3(d*.32,d*.19,d));this.controls.update();}
- update(settings){Object.assign(this.settings,settings);const q=normalizeQuality(this.settings.quality);if(this.appliedQuality!==q){this.appliedQuality=q;this.adaptiveDpr=1.25;this.applyQuality(q);}if(this.glass)this.glass.opacity=this.settings.opacity;this.controls.autoRotate=this.settings.autoRotate;this.controls.autoRotateSpeed=.7;}
+ update(settings){
+  Object.assign(this.settings,settings);const q=normalizeQuality(this.settings.quality);if(this.appliedQuality!==q){this.appliedQuality=q;this.adaptiveDpr=1.25;this.applyQuality(q);}
+  // v4.5.0 graphics mode: Auto rescales the quality tier from the measured frame time; the other
+  // modes simply follow the quality preset the controller selected (high / adaptive / eco).
+  const mode=this.settings.graphicsMode?normalizeGraphicsMode(this.settings.graphicsMode):'high';
+  if(mode!==this.graphicsMode){this.graphicsMode=mode;this.autoGraphics=mode==='auto';
+   if(this.autoGraphics){this.autoState=initialAutoState();this.lastAutoCheck=0;this.autoStart=typeof performance!=='undefined'?performance.now():0;this.appliedQuality='high';this.applyQuality('high');}}
+  if(this.glass)this.glass.opacity=this.settings.opacity;this.controls.autoRotate=this.settings.autoRotate;this.controls.autoRotateSpeed=.7;}
  step(){this.settings.running=false;this.angle=mod(this.angle+Math.PI/12,CYCLE);this.onFrame(this.angle);}
  frame(now){if(document.hidden){this.last=now;return;}const dt=Math.min(.05,Math.max(0,(now-this.last)/1000));this.last=now;const s=this.settings;this.frameAvg=this.frameAvg*.96+dt*1000*.04;
-  if(s.quality==='adaptive'&&now-this.lastQualityCheck>2000){this.lastQualityCheck=now;const next=nextAdaptiveRatio(this.adaptiveDpr,this.frameAvg);if(Math.abs(next-this.adaptiveDpr)>.01){this.adaptiveDpr=next;this.refreshScale();}}
+  // v4.5.0: Auto mode watches the smoothed frame time every 1.5 s (after a 12 s warm-up grace) and
+  // steps the quality tier down/up to hold 60 fps; the adaptive tier still micro-scales the DPR.
+  const effQuality=this.autoGraphics?this.quality:s.quality;
+  if(this.autoGraphics&&now-this.autoStart>AUTO_GRAPHICS.warmupMs&&now-this.lastAutoCheck>=AUTO_GRAPHICS.sampleMs){this.lastAutoCheck=now;const next=autoGraphicsStep(this.autoState,this.frameAvg);if(next.level!==this.autoState.level){this.autoState=next;this.adaptiveDpr=1.25;this.applyQuality(next.level);}else this.autoState=next;}
+  if(effQuality==='adaptive'&&now-this.lastQualityCheck>2000){this.lastQualityCheck=now;const next=nextAdaptiveRatio(this.adaptiveDpr,this.frameAvg);if(Math.abs(next-this.adaptiveDpr)>.01){this.adaptiveDpr=next;this.refreshScale();}}
+  if(now-this.lastGraphicsPublish>400&&this.onGraphics){this.lastGraphicsPublish=now;this.onGraphics({mode:this.graphicsMode,effective:this.quality,frameAvgMs:this.frameAvg,pixelRatio:this.pixelRatio,auto:this.autoGraphics});}
   this.updateHeat(s);if(s.running)this.angle=mod(this.angle+s.rpm/60*TAU*dt*s.speed,CYCLE);
   if(this.root){const vibe=Math.max(0,Math.min(1,s.vibration||0))*.02;if(vibe>0)this.root.position.set(vibe*Math.sin(this.angle*37.1),vibe*.7*Math.sin(this.angle*53.3+1.2),0);else if(this.root.position.x||this.root.position.y)this.root.position.set(0,0,0);if(this.rotary)updateRotaryStage(this.rotary,this.angle,s);else if(this.boxer)updateBoxerStage(this.boxer,this.angle,s);else if(this.fly)this.fly.rotation.x=this.angle;// v4.0.0 frame-loop allocation cleanup: reuse bar vectors, the states array, and per-frame cam profile (no per-cylinder Vector3 churn).
    // Hoisted from the old per-cylinder cylinderState(this.angle,p.c,s.systemState?.tune?.valveTiming||0,camProfile(s.systemState?.tune?.camProfile)) call.
@@ -175,12 +202,12 @@ export class EngineScene {
    if(this.systems)updateSystems(this.systems,s.systemState,this.angle,s.running?dt*s.speed:0);
    if(this.thermalStage){const show=!!s.thermal;this.thermalStage.group.visible=show;if(show&&s.systemState)updateThermalStage(this.thermalStage,thermalViewModel({bench:s.systemState.bench,spec:s.systemState.spec,power:s.power,ignition:s.ignition}),s.running?dt*s.speed:dt);}
    if(this.turbo)updateTurbo(this.turbo,s.turbo,s.running?dt*s.speed:0,this.fx?.turboHeat||0);
-   if(this.hybrid)updateHybrid(this.hybrid,s.power,this.angle,s.running?dt*s.speed:0);
-   if(this.ev)updateEv(this.ev,s.power,this.angle);
+   if(this.hybrid)updateHybrid(this.hybrid,s.power,this.angle,s.running?dt*s.speed:0,s.battery||null);
+   if(this.ev)updateEv(this.ev,s.power,this.angle,dt,s.battery||null);
    if(this.transmission&&s.transmission)updateTransmissionStage(this.transmission,s.transmission,vdt);
    if(this.awdStage){const show=!!s.awd&&!this.engine?.ev;this.awdStage.group.visible=show;if(show&&s.awdView)updateAwdStage(this.awdStage,s.awdView,vdt);}
    if(now-this.lastUI>100){this.lastUI=now;this.onFrame(this.angle);}}
-  if(now-this.lastRender<frameIntervalFor(s.quality))return;this.lastRender=now;this.controls.update();this.renderer.render(this.scene,this.camera);
+  if(now-this.lastRender<frameIntervalFor(effQuality))return;this.lastRender=now;this.controls.update();this.renderer.render(this.scene,this.camera);
  }
  dispose(){if(this.fx){disposeCombustionFx(this.fx);this.fx=null;}if(this.transmission){disposeTransmissionStage(this.transmission);this.transmission=null;}if(this.awdStage){disposeAwdStage(this.awdStage);this.awdStage=null;}this.renderer.setAnimationLoop(null);this.resize.disconnect();this.controls.dispose();this.renderer.domElement.removeEventListener('webglcontextlost',this.lost);this.renderer.domElement.removeEventListener('webglcontextrestored',this.restored);this.renderer.domElement.removeEventListener('pointerdown',this.pointerDown);this.renderer.domElement.removeEventListener('pointerup',this.pointerUp);this.renderer.domElement.removeEventListener('pointercancel',this.pointerCancel);disposeTree(this.scene);this.envMap?.dispose?.();this.scene.environment=null;this.renderer.dispose();this.renderer.forceContextLoss?.();this.renderer.domElement.remove();this.root=null;this.parts=[];this._states=null;this._barA=this._barB=this._barA2=this._barB2=null;}
 }

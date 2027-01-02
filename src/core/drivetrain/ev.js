@@ -9,8 +9,8 @@ const MOTOR_EFF=.90;
 
 // Electrical/vehicle-assist profiles keyed by engine id. Units: kW, Nm, kWh, rpm.
 export const EV_PROFILES=Object.freeze({
- ev_m3:Object.freeze({id:'ev_m3',label:'Dual-motor · 75 kWh',batteryKWh:75,motorKW:380,motorNm:730,generatorKW:0,starterKW:0,dischargeKW:430,chargeKW:160,motorRatio:9.0,motorMaxRPM:20000,socLow:10,socTarget:55,socHold:35,socCeiling:95,chargeCeiling:100}),
- ev_plaid:Object.freeze({id:'ev_plaid',label:'Tri-motor · 100 kWh',batteryKWh:100,motorKW:760,motorNm:1420,generatorKW:0,starterKW:0,dischargeKW:850,chargeKW:220,motorRatio:8.3,motorMaxRPM:20000,socLow:10,socTarget:55,socHold:35,socCeiling:95,chargeCeiling:100})
+ ev_m3:Object.freeze({id:'ev_m3',label:'Dual-motor · 75 kWh',batteryKWh:75,motorKW:380,motorNm:730,generatorKW:0,starterKW:0,dischargeKW:430,chargeKW:160,fastChargeKW:170,motorRatio:9.0,motorMaxRPM:20000,socLow:10,socTarget:55,socHold:35,socCeiling:95,chargeCeiling:100}),
+ ev_plaid:Object.freeze({id:'ev_plaid',label:'Tri-motor · 100 kWh',batteryKWh:100,motorKW:760,motorNm:1420,generatorKW:0,starterKW:0,dischargeKW:850,chargeKW:220,fastChargeKW:250,motorRatio:8.3,motorMaxRPM:20000,socLow:10,socTarget:55,socHold:35,socCeiling:95,chargeCeiling:100})
 });
 export const DEFAULT_EV=EV_PROFILES.ev_m3;
 export const evProfile=id=>EV_PROFILES[id]||DEFAULT_EV;

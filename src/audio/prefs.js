@@ -1,5 +1,5 @@
 // 모듈: audio/prefs — 책임: 배기 튜닝·공간/부스트 설정 저장(키 소유). 의존: audio/model, platform/storage. 테스트: tests/v350-improvements.test.js, tests/v3110-exhaust-bugs.test.js
-import {EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning,EXHAUST_ROOMS,EXHAUST_SPACE_DEFAULTS,exhaustSpace} from './model/index.js';
+import {EXHAUST_PRESETS,EXHAUST_TUNING_DEFAULTS,exhaustTuning,EXHAUST_ROOMS,EXHAUST_SPACE_DEFAULTS,exhaustSpace,normalizeMuffler} from './model/index.js';
 import {readJSON,writeJSON,safeGet,safeSet} from '../platform/storage.js';
 
 export const EXHAUST_STORAGE_KEY='engine-lab-exhaust-tuning';
@@ -30,3 +30,36 @@ export function writeExhaustSpace(storage,value){
 export const ANTI_LAG_STORAGE_KEY='engine-lab-antilag';
 export function readAntiLag(storage){return safeGet(storage,ANTI_LAG_STORAGE_KEY,'off')==='on';}
 export function writeAntiLag(storage,on){const v=on===true||on==='on';safeSet(storage,ANTI_LAG_STORAGE_KEY,v?'on':'off');return v;}
+// v4.5.0 muffler & 3-band EQ state (preset + eqLow/eqMid/eqHigh dB + resonance) in its own key.
+export const MUFFLER_STORAGE_KEY='engine-lab-muffler';
+export function readMufflerTuning(storage){
+ const raw=readJSON(storage,MUFFLER_STORAGE_KEY,null);
+ return normalizeMuffler(raw||{});
+}
+export function writeMufflerTuning(storage,value){
+ const m=normalizeMuffler(value||{});
+ try{writeJSON(storage,MUFFLER_STORAGE_KEY,m);}catch{}
+ return m;
+}
+// User-saved muffler/EQ presets: bounded list of {name, preset, eqLow, eqMid, eqHigh, resonance}.
+export const MUFFLER_USER_STORAGE_KEY='engine-lab-muffler-presets';
+export const MAX_USER_MUFFLERS=8;
+export function sanitizeUserMufflers(list){
+ const out=[];
+ if(!Array.isArray(list))return out;
+ for(const item of list){
+  if(!item||typeof item!=='object')continue;
+  const name=String(item.name??'').trim().slice(0,28);if(!name)continue;
+  if(out.some(x=>x.name.toLowerCase()===name.toLowerCase()))continue;
+  const m=normalizeMuffler(item);
+  out.push({name,...m});
+  if(out.length>=MAX_USER_MUFFLERS)break;
+ }
+ return out;
+}
+export function readMufflerUserPresets(storage){return sanitizeUserMufflers(readJSON(storage,MUFFLER_USER_STORAGE_KEY,null)?.presets);}
+export function writeMufflerUserPresets(storage,list){
+ const presets=sanitizeUserMufflers(list);
+ try{writeJSON(storage,MUFFLER_USER_STORAGE_KEY,{presets});}catch{}
+ return presets;
+}

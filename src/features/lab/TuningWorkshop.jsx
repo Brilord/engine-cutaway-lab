@@ -2,6 +2,7 @@ import React,{useMemo} from 'react';
 import {useUi} from '../../ui/UiContext.jsx';
 import {dynoSweep,defaultTune,initialBench} from '../../core/sim/bench.js';
 import {TUNING_PRESET_IDS,TUNING_LIMITS,CAM_PROFILE_IDS,camProfile,estimateTuningHealth,boostTarget} from '../../core/engine/tuning.js';
+import {MufflerEqPanel} from './MufflerEqPanel.jsx';
 
 const fmt=(v,d=1)=>Number(v||0).toFixed(d);
 const signed=(v,d=1,unit='')=>{const n=Number(v||0);return (Math.abs(n)<Math.pow(10,-d)/2?'±':n>0?'+':'')+n.toFixed(d)+unit;};
@@ -90,6 +91,8 @@ export function TuningWorkshop({lab}){
     <p className="consoleNote">{t('sound.characterNote',{name:t('sound.character.'+(lab.exhaustCharacterId||'generic'))})}</p>
     <p className="consoleNote">{t('tuning.exhaust.note')}</p>
    </section>
+
+   <MufflerEqPanel lab={lab}/>
   </div>
 
   <div className="tuningFooter">

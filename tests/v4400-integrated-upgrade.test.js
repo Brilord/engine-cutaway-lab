@@ -294,7 +294,7 @@ test('v4.4.0 real solver shifts fire the right pattern on every path (auto, H-pa
 // ===================== 4. i18n, metadata & docs =====================
 test('v4.4.0 i18n/docs: EN and KO cover new engine names/descriptions/characters and haptic notes; version 4.4.0',()=>{
  const ek=Object.keys(EN),kk=Object.keys(KO);
- assert.equal(ek.length,909);assert.equal(kk.length,909);assert.deepEqual([...ek].sort(),[...kk].sort());
+ assert.equal(ek.length,1012);assert.equal(kk.length,1012);assert.deepEqual([...ek].sort(),[...kk].sort());
  for(const id of NEW_IDS){
   for(const pre of ['engine.name.','engine.desc.','sound.character.']){
    const k=pre+id;assert.ok(EN[k]&&EN[k].length>3,'EN '+k);assert.ok(KO[k]&&KO[k].length>3,'KO '+k);
@@ -304,15 +304,15 @@ test('v4.4.0 i18n/docs: EN and KO cover new engine names/descriptions/characters
  }
  assert.ok(EN['settings.hapticsNote'].includes('H-pattern')&&EN['settings.hapticsNote'].includes('Neutral or Reverse')&&EN['settings.hapticsNote'].includes('paddle'));
  assert.ok(KO['settings.hapticsNote'].includes('H패턴')&&KO['settings.hapticsNote'].includes('중립')&&KO['settings.hapticsNote'].includes('패들'));
- assert.ok(EN['app.subtitle'].includes('V4.40')&&EN['app.subtitle'].includes('Maximum graphics'));
- assert.ok(KO['app.subtitle'].includes('V4.40')&&KO['app.subtitle'].includes('최고 화질'));
+ assert.ok(EN['app.subtitle'].includes('V4.50')&&EN['app.subtitle'].includes('Maximum graphics'));
+ assert.ok(KO['app.subtitle'].includes('V4.50')&&KO['app.subtitle'].includes('최고 화질'));
  // UI consumes the localized new-engine names/descriptions
  assert.ok(src('features/garage/Showroom.jsx').includes("'engine.name.'+engine.id"));
  assert.ok(src('app/workspaces/EngineeringWorkspace.jsx').includes("'engine.desc.'+lab.engine.id"));
  // metadata & docs
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'4.4.0');assert.equal(lock.version,'4.4.0');assert.equal(lock.packages[''].version,'4.4.0');
- assert.ok(root('CHANGELOG.md').includes('## v4.4.0'));assert.ok(root('README.md').includes('## V4.40'));assert.ok(root('ARCHITECTURE.md').includes('v4.4.0'));
+ assert.equal(pkg.version,'4.5.0');assert.equal(lock.version,'4.5.0');assert.equal(lock.packages[''].version,'4.5.0');
+ assert.ok(root('CHANGELOG.md').includes('## v4.4.0'));assert.ok(root('README.md').includes('## V4.50'));assert.ok(root('ARCHITECTURE.md').includes('v4.4.0'));
  assert.ok(root('ARCHITECTURE.md').includes('turboTone.js'));
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.40')")&&root('scripts/smoke.mjs').includes("count(),42")&&root('scripts/smoke.mjs').includes('Show all 53'));
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.50')")&&root('scripts/smoke.mjs').includes("count(),42")&&root('scripts/smoke.mjs').includes('Show all 53'));
 });

@@ -8,3 +8,4 @@ export {popTraits,overrunPopEvent,antiLagEvent,ANTILAG_LIMITS,turboBlowOffEvent,
 export {AUDIO_MIX,formantBands,bandpassMagnitude,exhaustBandEnergy,audioAudibility} from './mix.js';
 export {audioActive,audioParams,audioTelemetryInput} from './params.js';
 export {TURBO_AUDIO,isForcedInductionEngine,FORCED_INDUCTION_TYPES} from './turboTone.js';
+export {MUFFLER_PRESET_IDS,MUFFLER_LIMITS,MUFFLER_PRESETS,MUFFLER_DEFAULTS,MUFFLER_BANDS,normalizeMuffler,mufflerPresetValues,mufflerTuning,turboCutoffCeiling} from './muffler.js';

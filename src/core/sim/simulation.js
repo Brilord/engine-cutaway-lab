@@ -7,13 +7,14 @@ import {initialVehicle,vehicleSpec,advanceVehicle,governorFactor,PS_SOC} from '.
 import {planTransmission,couplingState,shaftRPM,isDriving,gearCount} from '../drivetrain/transmission.js';
 import {hybridPower,hybridMotorAvailableKW} from '../drivetrain/hybrid.js';
 import {hybridProfile} from '../drivetrain/hybridPresets.js';
-import {evMotorAvailableKW,evPower} from '../drivetrain/ev.js';
+import {evMotorAvailableKW,evPower,EV_RESERVE_SOC} from '../drivetrain/ev.js';
 import {clamp,rpmToOmega} from '../math/physicsMath.js';
 import {sanitizeFaults,boostLeakFactor,misfireEffect,limpScale} from '../engine/faults.js';
 import {boostTarget,boostSpoolScale,camProfile,idleRpmScale} from '../engine/tuning.js';
 import {manualDriveState,evaluateShift,CLUTCH,clutchEngagement} from '../drivetrain/clutch.js';
 import {initialErs,stepErs,ERS_MODES} from '../drivetrain/ers.js';
 import {initialGlow,advanceGlow,isDieselEngine} from '../engine/diesel.js';
+import {initialBatteryThermal,stepBatteryThermal,fastChargePower} from '../drivetrain/batteryThermal.js';
 
 export const zeroOutput=()=>({kw:0,hp:0,torque:0,availableKW:0});
 export function initialSimulation(engine){
@@ -21,7 +22,7 @@ export function initialSimulation(engine){
  const hp=engine.hybrid?hybridProfile(engine.id):null;
  const parallel=!!hp?.parallel;
  if(parallel)power.soc=clamp(hp.ersSocStart??70,0,100);
- return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle(),fuel:initialFuel(engine),ers:parallel?initialErs(hp):null,glow:initialGlow(engine)};
+ return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle(),fuel:initialFuel(engine),ers:parallel?initialErs(hp):null,glow:initialGlow(engine),battery:initialBatteryThermal(engine)};
 }
 function fuelRates(c,p,turbo,throttle){return consumption(c.engine,p,throttle,c.engine.twoStroke?.02:.001,turbo.boost*(c.tune.intercooler?1:.88),c.tune);}
 function estimateOutput(c,p,turbo,throttle,spec,bench){const rates=fuelRates(c,p,turbo,throttle);return tunedOutput(c.engine,p,rates,throttle,spec,c.tune,bench,c.turboType);}
@@ -93,12 +94,19 @@ function stepOnce(s,c,dt){
   const electric=evPower(s.power,{evProfile:evP,ignition:c.ignition,motorDemand,actualMotorKW,regenKW:vehicle.regenKW,motorShaftRPM:driving?vehicle.shaftRPM:undefined},dt);
   const motorTorque=powered?Math.min(evP.motorNm*throttle,electric.motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft||1))):0;
   const output={kw:electric.motorKW,hp:electric.motorKW/.745699872,torque:motorTorque,availableKW:electric.motorAvailableKW};
-  const power={...interim,...electric,motorTorque,phase:c.ignition?'ev':'off',rpm:electric.motorRPM};
+  // v4.5.0 DC fast-charge simulation: while parked (speed < 0.5 m/s) with the fast-charge toggle on,
+  // the charger pushes tapered power into the pack, heating the cells and raising the SOC.
+  const parked=Math.abs(vehicle.speed)<.5;
+  const fastChargeKW=c.fastCharge&&parked?fastChargePower(evP,electric.soc):0;
+  const evSoc=fastChargeKW>0?clamp(electric.soc+fastChargeKW*dt/(3600*evP.batteryKWh)*100,EV_RESERVE_SOC,100):electric.soc;
+  const evBatteryKW=(electric.batteryKW||0)-fastChargeKW;
+  const power={...interim,...electric,soc:evSoc,batteryKW:evBatteryKW,fastChargeKW,charging:fastChargeKW>0,motorTorque,phase:c.ignition?'ev':'off',rpm:electric.motorRPM};
   const rates=consumption(c.engine,power,throttle,.001,0,tune);
   const turbo=advanceTurbo(s.turbo,{...power,rpm:0},throttle,spec,c.turboType,0,dt,1,1);
   const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
   const glow=advanceGlow(s.glow||initialGlow(c.engine),{ignition:c.ignition,running:false,coolantC:bench.coolant,ambientC:tune.ambientC,dt});
-  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed),glow};
+  const battery=stepBatteryThermal(s.battery||initialBatteryThermal(c.engine),{batteryKW:electric.batteryKW||0,chargeKW:fastChargeKW,ambientC:tune.ambientC,soc:evSoc,coolingEnabled:tune.batteryCooling!==false,dt,profile:evP});
+  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed),glow,battery};
  }
  // v4.2.0 F1 TRUE PARALLEL HYBRID (MGU-K on the driveline): the 1.6 L turbo V6 drives through
  // the 8-speed gearbox as a combustion engine and the 120 kW MGU-K sums its torque directly onto
@@ -129,7 +137,8 @@ function stepOnce(s,c,dt){
   const vehicleP=advanceVehicle(s.vehicle,{spec,power:pFinal,output:combined,selector,ignition:c.ignition,hybrid:true,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:ers.soc,revCeiling,speedGoverned:true},dt);
   const benchP=advanceBench(s.bench,pFinal,ratesP,combined,spec,{...tune,roadSpeed:Math.abs(vehicleP.speed),brake:driving?0:tune.brake},dt);
   const glow=advanceGlow(s.glow||initialGlow(c.engine),{ignition:c.ignition,running:!!pFinal.combustion,coolantC:benchP.coolant,ambientC:tune.ambientC,dt});
-  return {power:pFinal,turbo:turboP,rates:ratesP,output:combined,bench:benchP,vehicle:vehicleP,meter:integrateMeter(s.meter,ratesP,dt),fuel:stepFuel(fuel,ratesP.fuelLph,dt,vehicleP.speed),ers:{...ers,drs:!!c.drs},glow};
+  const batteryP=stepBatteryThermal(s.battery||initialBatteryThermal(c.engine),{batteryKW:pFinal.batteryKW||0,ambientC:tune.ambientC,soc:pFinal.soc,coolingEnabled:tune.batteryCooling!==false,dt,profile:hp});
+  return {power:pFinal,turbo:turboP,rates:ratesP,output:combined,bench:benchP,vehicle:vehicleP,meter:integrateMeter(s.meter,ratesP,dt),fuel:stepFuel(fuel,ratesP.fuelLph,dt,vehicleP.speed),ers:{...ers,drs:!!c.drs},glow,battery:batteryP};
  }
  const hybridLoad=driving?throttle:Math.max(c.load||0,throttle);
  // v4.3.0 hybrid electric launch fix: the motor power request is the throttle-scaled motor rating (torque is
@@ -172,7 +181,7 @@ function stepOnce(s,c,dt){
   const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:command.ignition,hybrid:false,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true,psChargeRamp:psRamp},dt);
   const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
   const glow=advanceGlow(s.glow||initialGlow(c.engine),{ignition:command.ignition,running:!!power.combustion,coolantC:bench.coolant,ambientC:tune.ambientC,dt});
-  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed),glow};
+  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed),glow,battery:s.battery??null};
  }
  // Series hybrid: one capability evaluation (tunedOutput), one pre-traction motor
  // capability query, and one authoritative hybridPower settlement per step.
@@ -188,7 +197,8 @@ function stepOnce(s,c,dt){
  const output=shaftLimitedOutput(capability,power);
  const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
  const glow=advanceGlow(s.glow||initialGlow(c.engine),{ignition:command.ignition,running:!!power.combustion,coolantC:bench.coolant,ambientC:tune.ambientC,dt});
- return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed),glow};
+ const battery=stepBatteryThermal(s.battery||initialBatteryThermal(c.engine),{batteryKW:power.batteryKW||0,ambientC:tune.ambientC,soc:power.soc,coolingEnabled:tune.batteryCooling!==false,dt,profile:hp});
+ return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed),glow,battery};
 }
 // Integrate with a bounded 10 ms step, independent of UI or display refresh.
 export function stepSimulation(s,c,dt){

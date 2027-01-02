@@ -327,18 +327,18 @@ test('v4.2.0 electric motor noise: inverter/MGU-K whine is ~17 dB quieter than v
 
 // ===================== i18n, controller, version docs =====================
 test('v4.2.0 i18n & wiring: 808 EN/KO keys, new strings translated, controller keys and docs updated',()=>{
- const ek=Object.keys(EN),kk=Object.keys(KO);assert.equal(ek.length,909);assert.equal(kk.length,909);assert.deepEqual([...ek].sort(),[...kk].sort());
+ const ek=Object.keys(EN),kk=Object.keys(KO);assert.equal(ek.length,1012);assert.equal(kk.length,1012);assert.deepEqual([...ek].sort(),[...kk].sort());
  const keys=['pedal.slideHint','pedal.kickdown','pedal.clutch','pedal.clutchAria','gear.hPatternAria','gear.gateAria','gear.hPattern','manual.section','manual.enterHint','manual.hTitle','manual.stalled','manual.grinding','manual.clutchOpen','manual.clutchBite','manual.clutchEngaged','manual.autoClutch','manual.gearNow','manual.note','ers.title','ers.mode.recharge','ers.mode.balanced','ers.mode.overtake','ers.modeAria','ers.soc','ers.deploy','ers.regen','ers.drsOpen','ers.harvesting','ers.deploying','ers.standby','ers.drsActive','ers.drsArmed','ers.drsClosed','ers.deployedWh','ers.harvestedWh','ers.drag','ers.dragOpen','ers.dragClosed','ers.note','ers.hudAria','thermal.title','thermal.toggle','thermal.toggleAria','thermal.state.overheat','thermal.state.hot','thermal.state.normal','thermal.state.warm','thermal.coolant','thermal.block','thermal.radOut','thermal.exhaust','thermal.rejected','thermal.pump','thermal.legend.cold','thermal.legend.hot','thermal.legend.jacket','thermal.legend.exhaust','thermal.overheat','thermal.hudAria','replay.title','replay.section','replay.frames','replay.full','replay.play','replay.pause','replay.stop','replay.speed','replay.scrubAria','replay.peak','replay.top','replay.fuel','replay.cardAria','replay.download','replay.note'];
  for(const k of keys){assert.ok(EN[k]&&EN[k].length>1,'EN '+k);assert.ok(KO[k]&&KO[k].length>1,'KO '+k);assert.notEqual(EN[k],KO[k],k+' translated');}
- assert.ok(EN['app.subtitle'].includes('V4.40')&&KO['app.subtitle'].includes('V4.40'));
+ assert.ok(EN['app.subtitle'].includes('V4.50')&&KO['app.subtitle'].includes('V4.50'));
  assert.ok(EN['app.subtitle'].includes('Maximum graphics')&&KO['app.subtitle'].includes('최고 화질'));
  const lab=src('app/controller/useEngineLab.js');
  for(const tok of ['clutch,setClutch,clutchAssist,setClutchAssist,hPattern,selectGate,thermalView,setThermalView,drs,setDrs','replayMeta:replay.replayMeta','statsCard:replay.statsCard','evaluateShift','selectGate(g)','useReplay({','replayRef','onReplayRecord','manualSeq','Math.round(g)','grindFeedback'])assert.ok(lab.includes(tok),'useEngineLab '+tok);
  const dw=src('app/workspaces/DriveWorkspace.jsx');
  for(const tok of ['ErsPanel','ReplayPanel','ManualHShifter','spec.hybridProfile?.parallel'])assert.ok(dw.includes(tok),'DriveWorkspace '+tok);
  const stage=src('features/stage/EngineStage.jsx');for(const tok of ['<ErsHud lab={lab}/>','<ThermalHud lab={lab}/>','transmission-toggle','thermal-toggle'])assert.ok(stage.includes(tok),'EngineStage '+tok);
- const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'4.4.0');
- const lock=JSON.parse(root('package-lock.json'));assert.equal(lock.version,'4.4.0');assert.equal(lock.packages[''].version,'4.4.0');
+ const pkg=JSON.parse(root('package.json'));assert.equal(pkg.version,'4.5.0');
+ const lock=JSON.parse(root('package-lock.json'));assert.equal(lock.version,'4.5.0');assert.equal(lock.packages[''].version,'4.5.0');
  assert.ok(root('CHANGELOG.md').includes('## v4.2.0'));assert.ok(root('README.md').includes('## V4.20'));assert.ok(root('ARCHITECTURE.md').includes('v4.2.0'));
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.40')"));
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.50')"));
 });

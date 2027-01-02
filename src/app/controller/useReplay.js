@@ -3,11 +3,12 @@
 // charts and the 3D scene from stored frames while the live solver is paused.
 import {useState,useRef,useEffect,useCallback,useMemo} from 'react';
 import {replayFrameAt,replayMonitorHistory,buildReplaySnapshot,replayDuration,statsCardModel,REPLAY} from '../../core/sim/replay.js';
+import {lapSummary} from '../../core/sim/timeAttack.js';
 import {applySceneUpdate} from './sceneUpdate.js';
 import {getSpec,engineTitle} from '../../core/sim/consumption.js';
 import {vehicleSpec} from '../../core/drivetrain/vehicle.js';
 
-export function useReplay({latest,simulation,replayRef,replayActiveRef,scene,setSnapshot,setHistory,setThrottle,setBrake,setPaused,releasePedals,engine,spec,selectedVehicle,engineKey}){
+export function useReplay({latest,simulation,replayRef,replayActiveRef,scene,setSnapshot,setHistory,setThrottle,setBrake,setPaused,releasePedals,engine,spec,selectedVehicle,engineKey,timeAttackRef}){
  const [meta,setMeta]=useState({frames:0,duration:0,full:false});
  const [time,setTime]=useState(0);
  const [playing,setPlaying]=useState(false);
@@ -73,6 +74,9 @@ export function useReplay({latest,simulation,replayRef,replayActiveRef,scene,set
  },[playing,rate,applyFrame,replayRef]);
  // Stop playback and restore the live snapshot when the selected powertrain changes.
  useEffect(()=>{setPlaying(false);if(replayActiveRef)replayActiveRef.current=false;latest.current.replayActive=false;timeRef.current=0;setTime(0);setMeta({frames:0,duration:0,full:false});},[engineKey]);
- const statsCard=useMemo(()=>statsCardModel({replay:replayRef.current,engine,spec,vehicleName:selectedVehicle?.name||engineTitle(engine),transmissionName:vehicleSpec(spec,!!engine?.hybrid).transmission?.label||''}),[meta,engine,spec,selectedVehicle]);
+ // v4.5.0: the finished time-attack lap (lap time, sector splits, new-best flag) rides on the stats card.
+ const lap=timeAttackRef?.current?lapSummary(timeAttackRef.current):null;
+ const lapKey=lap?`${lap.lapTime}|${lap.isNewBest}|${lap.track}`:'';
+ const statsCard=useMemo(()=>statsCardModel({replay:replayRef.current,engine,spec,vehicleName:selectedVehicle?.name||engineTitle(engine),transmissionName:vehicleSpec(spec,!!engine?.hybrid).transmission?.label||'',lap}),[meta,engine,spec,selectedVehicle,lapKey]);
  return {replayMeta:meta,replayTime:time,replayPlaying:playing,replayRate:rate,setReplayRate:setRate,replayToggle,replaySeek,replayStop,replayReset,refreshReplayMeta:refreshMeta,statsCard};
 }

@@ -80,7 +80,7 @@ export function buildReplaySnapshot(frame,{engine=null,spec=null,base={}}={}){
  };
 }
 // Summary + chart series for the shareable PNG stats card.
-export function statsCardModel({replay,engine,spec,vehicleName,transmissionName}={}){
+export function statsCardModel({replay,engine,spec,vehicleName,transmissionName,lap=null}={}){
  const frames=replay?.frames||[];
  const peak=frames.reduce((a,f)=>({kw:Math.max(a.kw,f.kw||0),torque:Math.max(a.torque,f.torque||0),rpm:Math.max(a.rpm,f.rpm||0)}),{kw:0,torque:0,rpm:0});
  const topSpeed=frames.reduce((m,f)=>Math.max(m,f.speedKmh||0),0);
@@ -104,5 +104,7 @@ export function statsCardModel({replay,engine,spec,vehicleName,transmissionName}
   peakKW:+peak.kw.toFixed(1),peakHP:+(peak.kw/.745699872).toFixed(1),peakTorque:+peak.torque.toFixed(1),maxRPM:Math.round(peak.rpm),
   topSpeedKmh:+topSpeed.toFixed(1),zeroTo100,fuelUsedL:+fuelUsedL.toFixed(3),distanceKm:+distanceKm.toFixed(3),kmPerL:kmPerL==null?null:+kmPerL.toFixed(2),
   duration:+duration.toFixed(2),frames:frames.length,series,
+  // v4.5.0 time-attack lap data (null when no lap was completed in this run)
+  lap:lap&&Number.isFinite(+lap.lapTime)?lap:null,
   hybrid:!!(engine?.hybrid||engine?.ev),parallel:!!spec?.hybridProfile?.parallel,ersDeployedWh:last?.deployWh??null,ersHarvestedWh:last?.harvestWh??null};
 }

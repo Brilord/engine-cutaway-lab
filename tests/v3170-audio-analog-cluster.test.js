@@ -167,9 +167,9 @@ test('v3.17 cluster: the style chip is labelled ("Cluster · Classic") and opens
 
 test('v3.17 docs/version: 3.19.0 metadata, EN/KO subtitle and changelog',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'4.4.0');assert.equal(lock.version,'4.4.0');assert.equal(lock.packages[''].version,'4.4.0');
- assert.ok(EN['app.subtitle'].includes('V4.40')&&EN['app.subtitle'].includes('Maximum graphics'));
- assert.ok(KO['app.subtitle'].includes('V4.40')&&KO['app.subtitle'].includes('최고 화질'));
+ assert.equal(pkg.version,'4.5.0');assert.equal(lock.version,'4.5.0');assert.equal(lock.packages[''].version,'4.5.0');
+ assert.ok(EN['app.subtitle'].includes('V4.50')&&EN['app.subtitle'].includes('Maximum graphics'));
+ assert.ok(KO['app.subtitle'].includes('V4.50')&&KO['app.subtitle'].includes('최고 화질'));
  assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.20'));
  assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
 });

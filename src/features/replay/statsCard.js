@@ -20,7 +20,7 @@ function chartBox(ctx,{x,y,w,h,title,unit,series,accessor,color,maxValue,seconda
  ctx.fillStyle='#7f93ad';ctx.font='500 12px ui-monospace,monospace';ctx.fillText('0 s',gx,gy+gh+15);const durTxt=fmt(span,1)+' s';ctx.fillText(durTxt,gx+gw-34,gy+gh+15);
 }
 export function drawStatsCard(ctx,model,W=CARD_SIZE.w,H=CARD_SIZE.h){
- const m=model||{},series=Array.isArray(m.series)?m.series:[];
+ const m=model||{},series=Array.isArray(m.series)?m.series:[],lap=m.lap&&Number.isFinite(+m.lap.lapTime)?m.lap:null;
  const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0b1220');g.addColorStop(.55,'#111c2e');g.addColorStop(1,'#1a1524');
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  // accent top stripe
@@ -31,10 +31,11 @@ export function drawStatsCard(ctx,model,W=CARD_SIZE.w,H=CARD_SIZE.h){
  ctx.fillStyle='#f4f8ff';ctx.font='800 42px system-ui,Segoe UI,sans-serif';ctx.fillText(String(m.engineName||'Engine').slice(0,42),44,102);
  ctx.fillStyle='#9fb4cf';ctx.font='600 17px system-ui,Segoe UI,sans-serif';
  ctx.fillText([m.vehicleName,m.transmissionName].filter(Boolean).join(' · ')||'Cutaway engine simulation',44,130);
- // right badge
+ // right badge — v4.5.0 shows the finished time-attack lap time (and NEW BEST) when a lap was completed
  panel(ctx,W-238,36,194,58,'#162235','#314867');
- ctx.fillStyle='#ffbe85';ctx.font='800 26px ui-monospace,monospace';ctx.fillText(fmt(m.duration,1)+' s',W-220,73);
- ctx.fillStyle='#8ea4bf';ctx.font='600 12px ui-monospace,monospace';ctx.fillText(m.frames+' samples · replay',W-160,92-8);
+ const lapTxt=lap?(Number(lap.lapTime)>=60?Math.floor(lap.lapTime/60)+':'+(lap.lapTime%60).toFixed(2).padStart(5,'0'):fmt(lap.lapTime,2)+' s'):null;
+ ctx.fillStyle=lap?(lap.isNewBest?'#ffd36e':'#ffbe85'):'#ffbe85';ctx.font='800 '+(lapTxt&&lapTxt.length>7?19:26)+'px ui-monospace,monospace';ctx.fillText(lapTxt||fmt(m.duration,1)+' s',W-220,73);
+ ctx.fillStyle='#8ea4bf';ctx.font='600 12px ui-monospace,monospace';ctx.fillText(lap?(lap.isNewBest?'TIME ATTACK · NEW BEST':'TIME ATTACK · LAP'):m.frames+' samples · replay',W-220,91);
  // stat tiles (6)
  const tiles=[
   {label:'PEAK POWER',value:fmt(m.peakHP,0)+' hp',sub:fmt(m.peakKW,1)+' kW',c:'#ff9a5a'},
@@ -58,6 +59,18 @@ export function drawStatsCard(ctx,model,W=CARD_SIZE.w,H=CARD_SIZE.h){
  chartBox(ctx,{x:44,y:cy,w:cw,h:ch,title:'SPEED',unit:'km/h',series,accessor:s=>s.speed,color:'#4dd0ff',maxValue:maxSpeed});
  chartBox(ctx,{x:44+cw+14,y:cy,w:cw,h:ch,title:'ENGINE RPM',unit:'rpm',series,accessor:s=>s.rpm,color:'#ffd36e',maxValue:maxRpm});
  chartBox(ctx,{x:44+2*(cw+14),y:cy,w:cw,h:ch,title:'POWER / TORQUE',unit:'kW·Nm',series,accessor:s=>s.kw,color:'#ff9a5a',maxValue:maxKw,secondary:{accessor:s=>s.torque,maxValue:maxTq,color:'#8ef0b4'}});
+ // v4.5.0 time-attack sector strip: S1/S2/S3 sector times, delta to the previous best and the track name
+ if(lap){
+  const secs=Array.isArray(lap.sectorTimes)?lap.sectorTimes:[],deltas=Array.isArray(lap.sectorDeltas)?lap.sectorDeltas:[];
+  const sx=44,sy=H-84,sw=(W-88-3*10)/4,sh=30;
+  for(let i=0;i<3;i++){const x=sx+i*(sw+10);panel(ctx,x,sy,sw,sh,'#111a29','#253449');
+   ctx.fillStyle='#8095b0';ctx.font='700 10px ui-monospace,monospace';ctx.fillText('S'+(i+1)+' SECTOR',x+10,sy+12);
+   ctx.fillStyle='#e8eef7';ctx.font='700 13px ui-monospace,monospace';ctx.fillText(secs[i]!=null?fmt(secs[i],2)+' s':'—',x+10,sy+25);
+   if(deltas[i]!=null){ctx.textAlign='right';ctx.fillStyle=deltas[i]<=0?'#8ef0b4':'#ff8a6c';ctx.fillText((deltas[i]>0?'+':deltas[i]<0?'−':'±')+Math.abs(deltas[i]).toFixed(2),x+sw-10,sy+25);ctx.textAlign='left';}}
+  const bx=sx+3*(sw+10);panel(ctx,bx,sy,sw,sh,'#131c2c','#31405a');
+  ctx.fillStyle='#8095b0';ctx.font='700 10px ui-monospace,monospace';ctx.fillText(String(lap.track||'flat').toUpperCase(),bx+10,sy+12);
+  ctx.fillStyle=lap.isNewBest?'#ffd36e':'#4dd0ff';ctx.font='700 13px ui-monospace,monospace';ctx.fillText(lap.isNewBest?'NEW BEST LAP':(lap.deltaToBest!=null?(lap.deltaToBest>0?'+':'−')+Math.abs(lap.deltaToBest).toFixed(2)+' s vs best':fmt(lap.lapTime,2)+' s lap'),bx+10,sy+25);
+ }
  // footer legend + note
  ctx.fillStyle='#ff9a5a';ctx.fillRect(44,H-42,14,4);ctx.fillStyle='#8ea4bf';ctx.font='600 12px ui-monospace,monospace';ctx.fillText('Power (kW)',64,H-36);
  ctx.fillStyle='#8ef0b4';ctx.fillRect(170,H-42,14,4);ctx.fillStyle='#8ea4bf';ctx.fillText('Torque (Nm, dashed)',190,H-36);

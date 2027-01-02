@@ -272,11 +272,11 @@ test('v3.18 audio: electric motor / inverter whine is >12 dB quieter than v3.17 
 
 test('v3.18 metadata: version 3.19.0, changelog, README, architecture and catalog counts',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'4.4.0');assert.equal(lock.version,'4.4.0');assert.equal(lock.packages[''].version,'4.4.0');
+ assert.equal(pkg.version,'4.5.0');assert.equal(lock.version,'4.5.0');assert.equal(lock.packages[''].version,'4.5.0');
  assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.20'));assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
  assert.ok(root('ARCHITECTURE.md').includes('drivetrain/ev.js'));
  const engines=CATALOG.filter(x=>x.kind==='engines').length,vehicles=CATALOG.filter(x=>x.kind==='vehicles').length;
  assert.equal(engines,42);assert.equal(vehicles,11);assert.equal(CATALOG.length,53);
  const en=root('src/ui/i18n/en.js'),ko=root('src/ui/i18n/ko.js');
- assert.ok(en.includes('V4.40')&&ko.includes('V4.40'));
+ assert.ok(en.includes('V4.50')&&ko.includes('V4.50'));
 });

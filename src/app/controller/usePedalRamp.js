@@ -2,12 +2,15 @@
 // Press starts the ramp (onPress), dragging down retargets a partial throttle (onDrag), release returns smoothly to idle.
 import {useRef} from 'react';
 import {idlePedal,pressPedal,releasePedal,dragPedal,stepPedal,crossedMilestones,isFullDetent} from '../../ui/accelPedal.js';
+import {applyPedalCalibration} from '../../ui/pedalCalibration.js';
 
 export function usePedalRamp({latest,hapticsRef,setThrottle}){
  const pedalRef=useRef(null);if(!pedalRef.current)pedalRef.current=idlePedal(0);
  const pressing=useRef(false);
  // Returns the applied throttle (0 when blocked by brake, pause or ignition off) so the ramp can detect a hard cutoff.
- function changeThrottle(v){const c=latest.current;const raw=Number.isFinite(+v)?+v:0;const n=c.ignition&&!c.paused&&(c.brake||0)<.02?Math.max(0,Math.min(1,raw)):0;latest.current.throttle=n;setThrottle(n);return n;}
+ // v4.5.0: the pedal travel (raw ramp value) is mapped through the saved calibration (dead zone, curve,
+ // sensitivity) before it reaches the solver. Default calibration is the exact identity.
+ function changeThrottle(v){const c=latest.current;const raw=Number.isFinite(+v)?+v:0;const mapped=applyPedalCalibration(Math.max(0,Math.min(1,raw)),c.pedalCalibration);const n=c.ignition&&!c.paused&&(c.brake||0)<.02?mapped:0;latest.current.throttle=n;setThrottle(n);return n;}
  function advancePedal(ms){
   const st=pedalRef.current;if(!st||st.phase!=='moving')return;
   const next=stepPedal(st,ms);if(next===st)return;

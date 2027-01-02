@@ -18,7 +18,11 @@ export const ENGINE_OPERATING_PROFILES=Object.freeze({
  rotary:e(850,.96,.85,.35,'none'),two250:e(1500,.92,.88,.36),
  truck13:e(600,1.06,.51,.49,'single',1.38,1100,1750),
  marine100:e(400,1.07,.75,.49,'single',1.95,650,1000),
- radial9:e(600,.94,.80,.37),hydrogen4:e(800,1.03,.78,.40),v8f:e(850,1.12,.87,.41)
+ radial9:e(600,.94,.80,.37),hydrogen4:e(800,1.03,.78,.40),v8f:e(850,1.12,.87,.41),
+ // v4.1.0 motorsport profiles: 3.0 L F1 V10 (2000s, 19,000 rpm), 1.6 L F1 V6 turbo hybrid (15,000 rpm),
+ // liter superbike I4, 1,198 cc V-twin and the 890 cc CP3 inline triple.
+ f1_v10:e(5500,1.22,.92,.41),f1_v6t:e(4000,1.12,.86,.44,'single',1.35,6000,12500),
+ bike_i4:e(1400,1.10,.88,.40),bike_vtwin:e(1300,1.08,.86,.40),bike_i3:e(1300,1.06,.86,.40)
 });
 export const operatingProfile=id=>ENGINE_OPERATING_PROFILES[id]||ENGINE_OPERATING_PROFILES.i4;
 export const baselineInduction=engine=>engine.vehicleProfile?{type:engine.vehicleProfile.induction,boost:engine.vehicleProfile.boost}:{type:operatingProfile(engine.id).induction,boost:operatingProfile(engine.id).boost};
@@ -35,5 +39,7 @@ export const DYNO_ENVELOPES=Object.freeze({
  ethanol4:[95,175,160,275],lpg4:[75,145,145,240],boxer4:[100,175,160,250],boxer6:[260,405,350,520],
  v10:[330,520,440,670],v12:[440,680,570,860],w16:[750,1200,1200,2050],
  rotary:[110,220,140,270],two250:[20,43,24,45],truck13:[280,450,1900,2900],
- marine100:[1450,2600,17000,32000],radial9:[350,700,1550,2900],hydrogen4:[60,120,110,210],v8f:[310,480,425,660]
+ marine100:[1450,2600,17000,32000],radial9:[350,700,1550,2900],hydrogen4:[60,120,110,210],v8f:[310,480,425,660],
+ // v4.1.0 motorsport envelopes (representative, not measured OEM targets; hybrid = generator-constrained shaft output).
+ f1_v10:[560,720,300,420],f1_v6t:[280,390,300,640],bike_i4:[130,200,75,120],bike_vtwin:[95,160,95,140],bike_i3:[75,125,65,105]
 });

@@ -1,5 +1,6 @@
 import {initialPower,advancePower,acceleratorTarget} from '../drivetrain/power.js';
 import {getSpec,emptyMeter,consumption,integrateMeter} from './consumption.js';
+import {initialFuel,stepFuel,fuelStarved} from './fuelSystem.js';
 import {initialTurbo,advanceTurbo,TURBO_TYPES} from '../engine/turbo.js';
 import {initialBench,tunedOutput,dynamics,advanceBench,shaftLimitedOutput} from './bench.js';
 import {initialVehicle,vehicleSpec,advanceVehicle,governorFactor,PS_SOC} from '../drivetrain/vehicle.js';
@@ -11,7 +12,7 @@ import {sanitizeFaults,boostLeakFactor,misfireEffect,limpScale} from '../engine/
 import {boostTarget,boostSpoolScale,camProfile,idleRpmScale} from '../engine/tuning.js';
 
 export const zeroOutput=()=>({kw:0,hp:0,torque:0,availableKW:0});
-export function initialSimulation(engine){const power=initialPower();if(engine.ev)power.soc=90;return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle()};}
+export function initialSimulation(engine){const power=initialPower();if(engine.ev)power.soc=90;return {power,turbo:initialTurbo(),bench:initialBench(),output:zeroOutput(),meter:emptyMeter(),rates:consumption(engine,power,0),vehicle:initialVehicle(),fuel:initialFuel(engine)};}
 function fuelRates(c,p,turbo,throttle){return consumption(c.engine,p,throttle,c.engine.twoStroke?.02:.001,turbo.boost*(c.tune.intercooler?1:.88),c.tune);}
 function estimateOutput(c,p,turbo,throttle,spec,bench){const rates=fuelRates(c,p,turbo,throttle);return tunedOutput(c.engine,p,rates,throttle,spec,c.tune,bench,c.turboType);}
 // v3.6 fault & diagnostics: scale an output record by a torque multiplier. A factor of 1 returns the record untouched.
@@ -19,6 +20,8 @@ function scaleOutput(o,scale){if(!(scale<1))return o;const kw=Math.max(0,(o.kw||
 function faultMultiply(s,faults,spec){const m=misfireEffect(faults.misfire,s.meter.seconds,!!s.power.combustion),l=limpScale(faults.overheat,s.bench?.coolant,s.bench?.thermal?.blockTemp,spec.coolingType);return {scale:clamp(m.torqueScale*l.scale,.02,1),misfire:m,limp:l};}
 function stepOnce(s,c,dt){
  const spec=getSpec(c.engine),v=vehicleSpec(spec,c.engine.hybrid,c.tune?.payloadKg,c.tune?.aeroMode),selector=v.transmission.bench?'N':c.selector||'N';
+ // v4.1.0 fuel tank: a dry tank starves the engine exactly like an empty fuel system (no combustion).
+ const fuel=s.fuel||initialFuel(c.engine),starved=fuelStarved(fuel);
  const driving=isDriving(selector),hybrid=!!c.engine.hybrid,ev=!!c.engine.ev;
  const pedal=c.brake>.02?0:clamp(c.throttle||0,0,1),revCeiling=clamp(c.targetRPM||spec.maxRPM,spec.idleRPM,spec.maxRPM);
  const throttle=driving?pedal*governorFactor(s.vehicle.speed,v):pedal;
@@ -54,13 +57,13 @@ function stepOnce(s,c,dt){
   const rates=consumption(c.engine,power,throttle,.001,0,tune);
   const turbo=advanceTurbo(s.turbo,{...power,rpm:0},throttle,spec,c.turboType,0,dt,1,1);
   const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
-  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt)};
+  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed)};
  }
  const hp=spec.hybridProfile;
  const hybridLoad=driving?throttle:Math.max(c.load||0,throttle);
  const motorDemand=hybrid&&driving?Math.min(hp.motorKW*throttle,hp.motorNm*throttle*Math.max(45,rpmToOmega(shaft))/1000):undefined;
  const fuelCut=!hybrid&&(driving&&(!v.powerSplit&&(shaft>revCeiling||throttle===0&&shaft>spec.idleRPM+450))||!driving&&engineThrottle===0&&s.power.rpm>spec.idleRPM+550);
- const command={ignition:c.ignition&&!s.bench.thermal?.shutdown,hybrid,hybridProfile:hp,targetRPM:revCeiling,maxRPM:spec.maxRPM,idleRPM:spec.idleRPM*idleRpmScale(tune.camProfile),mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle:engineThrottle,driveRPM,fuelCut,motorDemand,motorShaftRPM:hybrid&&driving?shaft:undefined};
+ const command={ignition:c.ignition&&!s.bench.thermal?.shutdown&&!starved,hybrid,hybridProfile:hp,targetRPM:revCeiling,maxRPM:spec.maxRPM,idleRPM:spec.idleRPM*idleRpmScale(tune.camProfile),mode:c.mode,load:c.load,hybridLoad,managedHybrid:true,throttle:engineThrottle,driveRPM,fuelCut,motorDemand,motorShaftRPM:hybrid&&driving?shaft:undefined};
  let power;
  if(hybrid){
   // advancePower keeps its internal electrical estimate for the load seen by the
@@ -91,7 +94,7 @@ function stepOnce(s,c,dt){
   const output=scaleOutput(tunedOutput(c.engine,power,rates,fueling,spec,tune,s.bench,c.turboType),after.scale);
   const vehicle=advanceVehicle(s.vehicle,{spec,power,output,selector,ignition:command.ignition,hybrid:false,throttle,brake:c.brake,transmission:tx,coupling,tune,previousSOC:s.power.soc,revCeiling,speedGoverned:true},dt);
   const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
-  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt)};
+  return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed)};
  }
  // Series hybrid: one capability evaluation (tunedOutput), one pre-traction motor
  // capability query, and one authoritative hybridPower settlement per step.
@@ -106,7 +109,7 @@ function stepOnce(s,c,dt){
  power={...interim,...electric,motorTorque:driving?Math.min(hp.motorNm*throttle,electric.motorAvailableKW*1000/Math.max(45,rpmToOmega(shaft))):0};
  const output=shaftLimitedOutput(capability,power);
  const bench=advanceBench(s.bench,power,rates,output,spec,{...tune,roadSpeed:Math.abs(vehicle.speed),brake:driving?0:c.tune.brake},dt);
- return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt)};
+ return {power,turbo,rates,output,bench,vehicle,meter:integrateMeter(s.meter,rates,dt),fuel:stepFuel(fuel,rates.fuelLph,dt,vehicle.speed)};
 }
 // Integrate with a bounded 10 ms step, independent of UI or display refresh.
 export function stepSimulation(s,c,dt){

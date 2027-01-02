@@ -1,6 +1,6 @@
 // data-only — English UI strings (694 keys). Edit together with ko.js; the key sets must match (tests/architecture.test.js).
 export const EN={
-  'app.subtitle':'V4.00 · modular engine · Rotary & V12 · EV · Maximum graphics',
+  'app.subtitle':'V4.10 · fuel gauge · F1 & bikes · gearbox · Maximum graphics',
   'cluster.button':'Cluster','cluster.title':'Instrument cluster style','cluster.sub':'Pick a look for the live gauges','cluster.close':'Close cluster style picker','cluster.listAria':'Instrument cluster styles','cluster.switchAria':'Instrument cluster style — current: {name}. Tap to change.','cluster.next':'Next cluster style','cluster.nextAria':'Switch to the next instrument cluster style','cluster.note':'The style only changes how the gauges look — every value comes from the same live simulation.',
   'cluster.speed':'SPEED','cluster.rpm':'RPM','cluster.power':'POWER','cluster.delta':'Δ 0–100','cluster.throttle':'THROTTLE','cluster.brake':'BRAKE','cluster.gearLabel':'GEAR','cluster.limit':'limit','cluster.redline':'REDLINE','cluster.tempShort':'TEMP','cluster.boostShort':'BOOST','cluster.oilShort':'OIL','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'Classic Analog','cluster.style.classic.short':'Classic','cluster.style.classic.desc':'Twin analog dials with red needles and a classic centre gear',
@@ -203,4 +203,11 @@ export const EN={
   'ev.powerOn':'Power on','ev.powerOff':'Power off','ev.powerOnShort':'On','ev.powerOffShort':'Off','ev.state.off':'POWER OFF',
   'pedal.powerToDrive':'TAP POWER TO DRIVE','tips.2.ev':'Press Power on, then hold the accelerator pedal',
   'badge.battery':'Battery','badge.battery.ok':'Normal','badge.battery.low':'Low',
+  // ===== v4.1.0 fuel gauge, fuel consumption, F1/bike powertrains, animated transmission =====
+  'fuel.title':'FUEL','fuel.section':'Fuel tank','fuel.lph':'L/h','fuel.used':'used','fuel.capacity':'{l} L tank','fuel.flow':'Fuel flow','fuel.economyAvg':'Average economy','fuel.economyNow':'Instant economy','fuel.range':'≈ {km} km range','fuel.movingNote':'drive to measure','fuel.idleFlow':'not burning fuel','fuel.timeLeft':'≈ {h} h at this flow',
+  'fuel.refuel':'Refuel','fuel.refuelAria':'Refuel to full and reset fuel-used statistics','fuel.low':'LOW FUEL','fuel.empty':'OUT OF FUEL · engine stalled','fuel.emptyNote':'Refuel to restart.',
+  'fuel.hudAria':'Fuel {pct}% · {l} litres left · {flow} litres per hour',
+  'fuel.note':'Fuel flow is calculated from the live engine state (RPM, load, displacement, air-fuel ratio) and fuel cut; the tank level, fuel used and economy integrate that flow. A dry tank starves the engine until you refuel.',
+  'trans.view':'Gearbox','trans.toggleAria':'Show or hide the animated transmission cutaway','trans.legend.title':'Transmission cutaway','trans.part.path':'Power path','trans.part.gears':'Gear pairs','trans.part.pairs':'speeds','trans.part.input':'Input shaft','trans.part.layshaft':'Layshaft','trans.part.synchro':'Synchro sleeve','trans.part.finalDrive':'Final drive','trans.part.diff':'Differential','trans.part.clutch':'Clutch','trans.part.motor':'Electric motor',
+  'trans.state.gear':'Gear {g}','trans.state.shifting':'Shifting…','trans.state.clutchLocked':'engaged','trans.state.clutchOpen':'open','trans.state.ev':'Single-speed reduction','trans.state.input':'Input','trans.state.output':'Output','trans.ratioLabel':'ratio',
 };

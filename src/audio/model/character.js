@@ -51,6 +51,12 @@ const CHAR_DEFS={
  'rx7-fd':{label:{en:'13B twin-rotor turbo · wing & brap',ko:'13B 트윈로터 터보 · 윙·브라프'},lowBody:.92,midBass:1.02,growl:1.26,howl:1.38,brightness:1.18,popBoost:1.3,overrun:1.15,burble:1.3,crackle:1.35,reflection:.15,lowThrob:.09,attack:1.02,quirky:.05},
  'twoStroke':{label:{en:'Two-stroke · tinny ring',ko:'2행정 · 얇은 링'},lowBody:.8,midBass:.92,growl:1.12,howl:1.2,brightness:1.15,reflection:.12,lowThrob:.05,quirky:.02},
  'hybrid':{label:{en:'Hybrid · quiet stock',ko:'하이브리드 · 조용한 순정'},lowBody:.68,midBass:.78,growl:.64,howl:.58,brightness:.84,popBoost:0,overrun:.55,burble:.2,crackle:.15,reflection:.1,lowThrob:.03,attack:1.1,quirky:.015},
+ // v4.1.0 motorsport characters: 2000s F1 V10 scream, F1 V6 turbo hybrid, liter superbike I4, V-twin thump, CP3 triple howl.
+ 'f1_v10':{label:{en:'F1 V10 · 19,000 rpm scream',ko:'F1 V10 · 19,000 rpm 스크림'},lowBody:.84,midBass:.9,growl:1.18,howl:1.92,brightness:1.34,popBoost:.55,overrun:1.3,burble:.7,crackle:.8,reflection:.12,lowThrob:.04,attack:.72,quirky:.018},
+ 'f1_v6t':{label:{en:'F1 V6 turbo hybrid · turbo whistle & scream',ko:'F1 V6 터보 하이브리드 · 터보 휘슬·스크림'},lowBody:.9,midBass:.94,growl:1.12,howl:1.72,brightness:1.28,popBoost:.5,overrun:1.15,burble:.55,crackle:.7,reflection:.14,lowThrob:.05,attack:.78,quirky:.02},
+ 'bike_i4':{label:{en:'Superbike I4 · 14,500 rpm wail',ko:'슈퍼바이크 I4 · 14,500 rpm 웨일'},lowBody:.88,midBass:.98,growl:1.2,howl:1.72,brightness:1.3,popBoost:1.15,overrun:1.2,burble:1.0,crackle:1.05,reflection:.12,lowThrob:.05,attack:.82,quirky:.03},
+ 'bike_vtwin':{label:{en:'V-twin · 90° thump',ko:'V트윈 · 90° 썸프'},lowBody:1.38,midBass:1.28,growl:1.14,howl:.76,brightness:.9,popBoost:1.2,overrun:1.3,burble:1.5,crackle:1.3,reflection:.14,lowThrob:.28,attack:1.15,quirky:.07},
+ 'bike_i3':{label:{en:'Inline-3 CP3 · 240° howl',ko:'인라인3 CP3 · 240° 하울'},lowBody:1.02,midBass:1.06,growl:1.14,howl:1.42,brightness:1.14,popBoost:1.1,overrun:1.15,burble:1.05,crackle:1.05,reflection:.15,lowThrob:.1,attack:.95,quirky:.045},
 };
 function architectureCharacterId(engine){
  const id=engine?.id||'single';

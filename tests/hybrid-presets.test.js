@@ -9,8 +9,8 @@ import {vehicleSpec} from '../src/core/drivetrain/vehicle.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,a+' != '+b);
 const config=(engine,overrides={})=>({engine,ignition:true,selector:'D',targetRPM:getSpec(engine).maxRPM,throttle:1,brake:0,mode:'auto',load:.2,turboType:'single',boostLimit:1,tune:defaultTune(),...overrides});
 test('seven unique hybrid presets share catalog and drivetrain ratings',()=>{
- assert.equal(HYBRID_PRESETS.length,7);
- assert.equal(new Set(HYBRID_PRESETS.map(p=>p.engine.id)).size,7);
+ assert.equal(HYBRID_PRESETS.length,8);
+ assert.equal(new Set(HYBRID_PRESETS.map(p=>p.engine.id)).size,8);
  for(const {engine,profile} of HYBRID_PRESETS){
   assert.ok(ENGINES.includes(engine));const s=getSpec(engine),v=vehicleSpec(s,true);
   assert.equal(s.hybridProfile,profile);assert.equal(v.mass,profile.mass);assert.equal(v.motorRatio,profile.motorRatio);assert.equal(v.motorNm,profile.motorNm);assert.ok(s.cc>0);

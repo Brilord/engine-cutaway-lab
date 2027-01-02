@@ -23,25 +23,34 @@ const P=Object.freeze({
  // v3.18.0: stepped hybrid / electric-drive gearboxes replace the old 1-speed electric reduction.
  hybrid6:profile('6-speed hybrid automatic',[3.8,2.25,1.52,1.14,.86,.68],200,.55,.90,.24,.42,.20,.55),
  hybrid8:profile('8-speed hybrid automatic',[4.56,2.97,2.08,1.69,1.32,1,.80,.64],250,.52,.90,.23,.42,.18,.5),
- hybrid10:profile('10-speed hybrid heavy-duty automatic',[6.0,4.45,3.32,2.50,1.89,1.44,1.12,.89,.73,.61],200,.52,.86,.28,.44,.18,.12)
+ hybrid10:profile('10-speed hybrid heavy-duty automatic',[6.0,4.45,3.32,2.50,1.89,1.44,1.12,.89,.73,.61],200,.52,.86,.28,.44,.18,.12),
+ // v4.1.0 motorsport gearboxes: close-ratio Formula 1 boxes (7-speed V10 era, 8-speed V6 turbo hybrid)
+ // and sequential 6-speed motorcycle boxes. Internal ratios, the final drive is derived from the design speed.
+ f1v10:profile('7-speed F1 close-ratio sequential',[4.05,3.05,2.47,2.10,1.84,1.64,1.47],375,.60,.97,.30,.47,.035,.25),
+ f1h:profile('8-speed F1 hybrid sequential',[3.15,2.40,1.92,1.60,1.38,1.22,1.07,.93],430,.62,.97,.31,.48,.04,.25),
+ superbike:profile('6-speed superbike sequential',[2.60,2.05,1.68,1.42,1.24,1.12],300,.58,.95,.30,.46,.09,.40),
+ vtwin:profile('6-speed V-twin sport sequential',[2.466,1.763,1.35,1.13,1.0,.909],270,.58,.95,.30,.46,.10,.42),
+ cp3:profile('6-speed CP3 triple sequential',[2.667,1.947,1.529,1.273,1.13,1.0],235,.57,.94,.29,.45,.10,.42)
 });
 const byEngine=Object.freeze({
  single:'moto',two250:'moto',i2:'twin',i3:'city',i4:'compact',i5:'touring',i6:'touring',v6:'touring',v8c:'performance',v8f:'sport',
  diesel4:'diesel',diesel6:'heavy',ethanol4:'compact',lpg4:'city',boxer4:'sport',boxer6:'sport',v10:'sport',v12:'performance',w16:'hyper',rotary:'sport',
- truck13:'truck',marine100:'marine',radial9:'radial',hydrogen4:'compact'
+ truck13:'truck',marine100:'marine',radial9:'radial',hydrogen4:'compact',
+ f1_v10:'f1v10',bike_i4:'superbike',bike_vtwin:'vtwin',bike_i3:'cp3'
 });
 // Top-gear speed at redline per engine class (km/h). Higher-revving engines get a longer
 // top gear so the derived final drive stays realistic and highway rpm stays relaxed.
 const designByEngine=Object.freeze({
  single:175,two250:180,i2:195,i3:235,lpg4:235,i4:295,ethanol4:295,hydrogen4:295,i5:355,i6:355,v6:355,
- v8c:365,v12:450,v8f:390,boxer6:390,v10:390,rotary:395,boxer4:370,w16:440,diesel4:260,diesel6:175,truck13:150
+ v8c:365,v12:450,v8f:390,boxer6:390,v10:390,rotary:395,boxer4:370,w16:440,diesel4:260,diesel6:175,truck13:150,
+ f1_v10:375,bike_i4:300,bike_vtwin:270,bike_i3:235
 });
 // Each series-hybrid preset gets an application-matched stepped gearbox and a design
 // top speed at the motor redline; final drive is derived from that target so every
 // ratio stays a real wheel-speed calculation.
 const hybridGear=Object.freeze({
  hybrid:['hybrid6',200],hybrid_i3:['hybrid6',175],hybrid_i4_25:['hybrid6',215],hybrid_diesel:['hybrid6',195],
- hybrid_v6:['hybrid8',250],hybrid_v8:['hybrid8',295],hybrid_truck:['hybrid10',200]
+ hybrid_v6:['hybrid8',250],hybrid_v8:['hybrid8',295],hybrid_truck:['hybrid10',200],f1_v6t:['f1h',430]
 });
 export function transmissionProfile(spec,radius,hybridProfile=null){
  if(hybridProfile){
@@ -56,6 +65,6 @@ export function transmissionProfile(spec,radius,hybridProfile=null){
  // Fixed-ratio marine/aircraft examples represent shaft reduction, not a calibrated road vehicle.
  const bench=spec.id==='marine100'||spec.id==='radial9';
  const finalDrive=bench?1:spec.maxRPM*(2*Math.PI*radius)*.06/(designKmh*top);
- const kind=bench?'fixed':['moto','twin','sport','hyper','truck'].includes(key)?'clutch':'converter';
+ const kind=bench?'fixed':['moto','twin','sport','hyper','truck','f1v10','superbike','vtwin','cp3'].includes(key)?'clutch':'converter';
  return {...p,designKmh,finalDrive,bench,kind};
 }

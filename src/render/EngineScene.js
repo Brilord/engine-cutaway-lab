@@ -17,6 +17,10 @@ import {buildHybrid,updateHybrid,buildEv,updateEv} from './assemblies/hybridScen
 import {buildTurbo,updateTurbo} from './assemblies/turboScene.js';
 import {buildSystems,updateSystems} from './assemblies/systemsScene.js';
 import {buildRotaryStage,updateRotaryStage} from './assemblies/rotaryScene.js';
+import {buildTransmissionStage,updateTransmissionStage,disposeTransmissionStage} from './assemblies/transmissionScene.js';
+import {gearCount} from '../core/drivetrain/transmission.js';
+import {vehicleSpec} from '../core/drivetrain/vehicle.js';
+const TRANS_HALF_W=.15; // half gear spacing (m): the gearbox is n × this wide
 const HEAT_STOPS=[new THREE.Color(0x458bea),new THREE.Color(0x53d4ad),new THREE.Color(0xf3bc54),new THREE.Color(0xff584e)];
 export class EngineScene {
  constructor(host,onFrame,onError,onInspect=()=>{}){
@@ -44,7 +48,10 @@ export class EngineScene {
  }
  setEngine(engine){
   if(this.fx){disposeCombustionFx(this.fx);this.fx=null;}
-  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;this.floor.visible=!engine.radial;this.hybrid=null;this.ev=null;this.turbo=null;this.turboType='none';this.systems=null;this.rotary=null;this.thermalTargets=[];this.lastHeat=-999;this.lastHeatMap=null;this.fx=null;this.mechanics=null;this.renderMechanics=null;
+  if(this.root){this.scene.remove(this.root);disposeTree(this.root);}this.root=new THREE.Group();this.scene.add(this.root);this.parts=[];this.angle=0;this.engine=engine;
+  // v4.1.0 animated transmission cutaway (rebuilt for every powertrain, including EV single-speed reduction).
+  if(this.transmission){disposeTransmissionStage(this.transmission);this.transmission=null;}
+  try{const vs=vehicleSpec(getSpec(engine),!!engine.hybrid),ev=!!engine.ev;this.transmission=buildTransmissionStage(this.scene,{n:ev?1:gearCount(vs),ev,hybrid:!!engine.hybrid,ratios:ev?[3.2]:Array.from(vs.gears)});}catch(e){console.warn('Transmission stage unavailable',e);}this.floor.visible=!engine.radial;this.hybrid=null;this.ev=null;this.turbo=null;this.turboType='none';this.systems=null;this.rotary=null;this.thermalTargets=[];this.lastHeat=-999;this.lastHeatMap=null;this.fx=null;this.mechanics=null;this.renderMechanics=null;
   // v3.18.0 pure EV: motor + inverter + battery stage only — no cylinders, no combustion FX.
   if(engine.ev){this.fly=null;this.ev=buildEv(this.root,getSpec(engine).evProfile||engine.vehicleProfile?.evProfile);this.span=2.6;this.updateMeshShadows();this.resetCamera();return;}
   const cs=cylinders(engine), span=Math.max(...cs.map(c=>c.x))-Math.min(...cs.map(c=>c.x));this.span=span;this.fxSpan=span;
@@ -95,7 +102,7 @@ export class EngineScene {
  // v3.10: frame the whole engine from its real bounding box for the current aspect ratio.
  // Portrait phones no longer crop the top of the engine; short landscape views fill the width.
  resetCamera(){
-  this.userAdjusted=false;
+  this.userAdjusted=false;if(this.host?.dataset)this.host.dataset.view='engine';if(this.root)this.root.visible=true;
   if(!this.root){this.controls.target.set(0,1,0);return;}
   try{
    this.root.updateMatrixWorld(true);
@@ -124,6 +131,16 @@ export class EngineScene {
    const s=Math.max(this.engine?.radial?3.8:1,this.span||0);this.controls.target.set(this.engine?.hybrid?1.2:0,this.engine?.radial?0:.9,0);const d=(4.1+s*.62)*Math.max(1,.85/this.camera.aspect);this.camera.position.copy(this.controls.target).add(new THREE.Vector3(d*.62,d*.40,d*.88));this.controls.update();
   }
  }
+ // v4.1.0: centre the camera on the animated transmission cutaway (fits width and height for portrait phones too).
+ focusTransmission(){
+  if(!this.transmission)return;this.userAdjusted=true;if(this.root)this.root.visible=false; // isolate the gearbox cutaway (the engine returns with resetCamera)
+  const g=this.transmission.group,c=g.position.clone();c.y+=.02;
+  const halfW=this.transmission.n*TRANS_HALF_W+.78,halfH=.98,tanV=Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2)),tanH=tanV*(this.camera.aspect||1);
+  const dist=Math.max(halfW/Math.max(.2,tanH),halfH/tanV)*1.22+.6;
+  const dir=new THREE.Vector3(.22,.32,-.93).normalize(); // view from behind the engine block so nothing blocks the gearbox
+  this.controls.target.copy(c);this.camera.position.copy(c).addScaledVector(dir,dist);this.controls.update();
+  if(this.host?.dataset)this.host.dataset.view='transmission';
+ }
  focusPiston(number=1){this.userAdjusted=true;const p=this.parts.find(part=>part.c.number===number);if(!p){if(this.rotary?.rotors?.[number-1]){const target=this.rotary.rotors[number-1].getWorldPosition(new THREE.Vector3());this.controls.target.copy(target);this.camera.position.copy(target).add(new THREE.Vector3(3.5,1.7,3.5));this.controls.update();}return;}const target=p.group.localToWorld(new THREE.Vector3(0,1.15,0));this.controls.target.copy(target);const d=this.camera.aspect<.85?5.9:4.25;this.camera.position.copy(target).add(new THREE.Vector3(d*.32,d*.19,d));this.controls.update();}
  update(settings){Object.assign(this.settings,settings);const q=normalizeQuality(this.settings.quality);if(this.appliedQuality!==q){this.appliedQuality=q;this.adaptiveDpr=1.25;this.applyQuality(q);}if(this.glass)this.glass.opacity=this.settings.opacity;this.controls.autoRotate=this.settings.autoRotate;this.controls.autoRotateSpeed=.7;}
  step(){this.settings.running=false;this.angle=mod(this.angle+Math.PI/12,CYCLE);this.onFrame(this.angle);}
@@ -141,9 +158,10 @@ export class EngineScene {
    if(this.turbo)updateTurbo(this.turbo,s.turbo,s.running?dt*s.speed:0,this.fx?.turboHeat||0);
    if(this.hybrid)updateHybrid(this.hybrid,s.power,this.angle,s.running?dt*s.speed:0);
    if(this.ev)updateEv(this.ev,s.power,this.angle);
+   if(this.transmission&&s.transmission)updateTransmissionStage(this.transmission,s.transmission,vdt);
    if(now-this.lastUI>100){this.lastUI=now;this.onFrame(this.angle);}}
   if(now-this.lastRender<frameIntervalFor(s.quality))return;this.lastRender=now;this.controls.update();this.renderer.render(this.scene,this.camera);
  }
- dispose(){if(this.fx){disposeCombustionFx(this.fx);this.fx=null;}this.renderer.setAnimationLoop(null);this.resize.disconnect();this.controls.dispose();this.renderer.domElement.removeEventListener('webglcontextlost',this.lost);this.renderer.domElement.removeEventListener('webglcontextrestored',this.restored);this.renderer.domElement.removeEventListener('pointerdown',this.pointerDown);this.renderer.domElement.removeEventListener('pointerup',this.pointerUp);this.renderer.domElement.removeEventListener('pointercancel',this.pointerCancel);disposeTree(this.scene);this.envMap?.dispose?.();this.scene.environment=null;this.renderer.dispose();this.renderer.forceContextLoss?.();this.renderer.domElement.remove();this.root=null;this.parts=[];this._states=null;this._barA=this._barB=this._barA2=this._barB2=null;}
+ dispose(){if(this.fx){disposeCombustionFx(this.fx);this.fx=null;}if(this.transmission){disposeTransmissionStage(this.transmission);this.transmission=null;}this.renderer.setAnimationLoop(null);this.resize.disconnect();this.controls.dispose();this.renderer.domElement.removeEventListener('webglcontextlost',this.lost);this.renderer.domElement.removeEventListener('webglcontextrestored',this.restored);this.renderer.domElement.removeEventListener('pointerdown',this.pointerDown);this.renderer.domElement.removeEventListener('pointerup',this.pointerUp);this.renderer.domElement.removeEventListener('pointercancel',this.pointerCancel);disposeTree(this.scene);this.envMap?.dispose?.();this.scene.environment=null;this.renderer.dispose();this.renderer.forceContextLoss?.();this.renderer.domElement.remove();this.root=null;this.parts=[];this._states=null;this._barA=this._barB=this._barA2=this._barB2=null;}
 }
 

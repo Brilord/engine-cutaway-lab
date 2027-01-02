@@ -1,4 +1,4 @@
-# Engine Cutaway Lab — Architecture (v4.0.0)
+# Engine Cutaway Lab — Architecture (v4.1.0)
 
 AI와 사람이 **변경 유형별로 열어볼 파일 2~3개**를 바로 고를 수 있게 만든 모듈 지도다.
 v3.12.0(1단계, 동작 무변경)에서 기반을 잡고, v3.13.0 버그 감사·`render/mechanics`, v3.14.0 감사 3차, v3.15.0 점진 가속 페달·햅틱, v3.16.0 Tuning Workshop, v3.17.0 전 동력계 소리·모바일 아날로그 계기판, v3.18.0 하이브리드 다단 기어·순수 EV(`core/drivetrain/ev.js`)·모터 소음 감소, v3.19.0 로터리 Wankel 3D(`render/assemblies/rotaryScene.js`)·V12 812를 거쳐, **v3.20.0에서 모듈화 2~4단계를 완료**했다: 오디오 플레이어(`audio/player/*`), 렌더 어댑터(`render/fx/*`, `render/EngineScene.js`, `render/mechanics/*`, `render/model/*`, `render/assemblies/*`), UI·컨트롤러(`features/*`, `app/shell/*`, `app/workspaces/*`, `app/dialogs/*`, `app/controller/*`)를 분해하고 **모든 `src/` 파일에 레이어·크기·고아 가드**를 강제한다.
@@ -115,6 +115,8 @@ node scripts/exhaust-samples.mjs out/   # 오프라인 배기 WAV 통계 비교
 ```
 
 ## 7. 마이그레이션 이력
+
+- **v4.1.0**: 연료 게이지·연료 소비(`core/data/fuelTanks.js`, `core/sim/fuelSystem.js`, `simulation.js`의 `fuel` 상태), 모터스포츠 파워트레인(F1 V10 `f1_v10`, F1 V6 터보 하이브리드 `f1_v6t` = `HYBRID_PRESETS`, 바이크 `bike_i4`/`bike_vtwin`/`bike_i3`, `core/data/vehicleApplications.js`의 차량 제원), 변속기 애니메이션(`core/drivetrain/transmissionView.js` 순수 뷰 모델 + `render/assemblies/transmissionScene.js` 3D 단면), 연료 HUD(`features/fuel/FuelHud.jsx`·`FuelCard.jsx`, `styles/fuel.css`), i18n 734키, 컨트롤러 `fuel`·`refuel` 2키 추가(110키).
 
 - **v3.12.0 (1단계)**: `uiPrefs.js` 7분할(`ui/i18n/*`, `ui/prefs.js`, `ui/status.js`, `audio/prefs.js`), `audioModel.js` → `audio/model/*`, `clusterStyles.js` → `features/cluster/{clusterMath,registry}.js`, 물리 28모듈 → `core/{math,engine,drivetrain,data,sim,analysis}`, CSS 분할, `platform/storage.js`·`clock.js`·`keyboard.js`·`viewport.js`·`install.js`.
 - **v3.13.0–v3.19.0**: `render/mechanics` 신설(v3.13.0), `ui/accelPedal.js`·`platform/haptics.js`(v3.15.0), `core/engine/tuning.js`·`ui/tuningPrefs.js`(v3.16.0), `core/drivetrain/ev.js`(v3.18.0), `render/assemblies/rotaryScene.js`(v3.19.0).

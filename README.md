@@ -214,6 +214,15 @@ Two more stock cars join the lab — **2022 Porsche 911 GT3 PDK (992)** (4.0 L n
 - **Engine sound v3.10** (`src/audioModel.js`, `src/audio.js`): three-layer exhaust (body low-pass + 90–350 Hz mid-bass formant + 500–1800 Hz growl), intake honk, valvetrain tick, idle-lope LFOs, load-driven dynamics, 36 Hz sub-sonic high-pass, warm soft clipper and glue compressor, smooth `setTargetAtTime` ramps; EV mode plays only the inverter whine and ICE fades back in on restart.
 - **Tested**: 278 Node tests (23 new in `tests/v3100-improvements.test.js` + `tests/v3100-hybrid-audio.test.js`), production build and Playwright smoke on desktop, Pixel 7, 320×480, landscape and offline standalone; version 3.10.0 / subtitle V3.10. Notes in `docs/graphics-mobile-hybrid-audio-v310.md`.
 
+## V4.10 — Fuel gauge, Formula 1 & motorcycle engines, animated transmission cutaway
+
+- **Fuel gauge & live fuel consumption**: always-on Fuel HUD (tank %, litres left, L/h, fuel used, km/L, low/empty warning, **Refuel** button) plus a Fuel panel in the Drive workspace (average & instant economy, range, time to empty). Flow comes from the physics consumption map (RPM, load, displacement, BSFC/AFR, fuel cut); hybrids burn fuel only while the ICE runs, pure EVs show no fuel gauge at all. A dry tank starves the engine until you refuel.
+- **Tank capacities**: cars 43–100 L, F1 V10 125 L, F1 V6 hybrid 100 L, motorcycles 14–16 L.
+- **2 Formula 1 engines**: 3.0 L V10 NA (2000s, 19,000 rpm, 7-speed, ~640 kW, 605 kg F1 car) and 1.6 L V6 turbo hybrid (15,000 rpm limit, 8-speed, battery boost + regen through the hybrid bus, 798 kg).
+- **3 motorcycle engines**: 998 cc inline-4 superbike (14,500 rpm), 1,198 cc 90° V-twin (10,500 rpm) and 890 cc CP3 inline triple (11,500 rpm) — all 6-speed sequential bike boxes, ~193–196 kg, distinctive exhaust characters.
+- **Animated transmission cutaway**: cutaway casing, clutch, input shaft, layshaft, a gear pair per gear, sliding synchro sleeves, final drive, ring gear and differential. Shafts rotate at the real gear ratio speeds, the clutch opens and the sleeve slides during shifts, and the active power path glows. Tap **Gearbox** in the cluster footer to focus the camera and see the component legend; EVs show a single-speed reduction.
+- **Tested**: 416 Node tests, `npm run modules` 0 violations, production build and Playwright smoke (desktop, Pixel 7, 320×480, landscape, offline). Version 4.1.0 / subtitle V4.10.
+
 ## V4.00 — Gear ratio audit, EV interface, mobile frame & memory optimization
 
 - **Gear ratios corrected**: Elantra N 8DCT expressed as effective ratios on the 3.800 axle (no more 0.767→0.878 inversion; overall ratios unchanged), 911 GT3 PDK axle 4.19→4.54 (321 km/h at redline vs 318 claimed), G70 3.3T exact A8TR1 ratios with 3.538 final drive; Chiron, RX-7, 812, M340i, Mustang and both Teslas re-verified against published data.

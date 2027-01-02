@@ -3,6 +3,7 @@ import {transmissionProfile} from './transmissionPresets.js';
 import {DEFAULT_HYBRID} from './hybridPresets.js';
 import {hybridBands,HYBRID_SOC} from './hybrid.js';
 import {evBands} from './ev.js';
+import {applicationFor} from '../data/vehicleApplications.js';
 import {clamp,GRAVITY,rpmToOmega,AIR_DENSITY} from '../math/physicsMath.js';
 import {GEARS,wheelRPM,gearRatio,shaftRPM,selectGear,planTransmission,coupledRPM,couplingState,isDriving,reverseRatio,REVERSE_LIMIT_KMH} from './transmission.js';
 import {resistance,integrateLongitudinal,powerLimitedForce,brakeThermal} from './longitudinal.js';
@@ -18,10 +19,12 @@ export function vehicleSpec(spec,hybrid=false,payloadKg=0,aeroMode='top'){
  if(real)return {realProfile:true,mass:real.mass+clamp(Number(payloadKg)||0,0,600),curbMass:real.mass,radius:real.radius,finalDrive:real.transmission.finalDrive,gears:real.transmission.ratios,transmission:real.transmission,hybrid:false,ev:!!real.ev,evProfile:real.evProfile||null,motorRatio:real.evProfile?.motorRatio,motorMaxRPM:real.evProfile?.motorMaxRPM,motorNm:real.evProfile?.motorNm,cdA:aero?.cdA??real.cdA,highSpeedCdA:aero?.highSpeedCdA,roadLoad:real.roadLoad,crr:real.crr,highSpeedCrr:real.highSpeedCrr,efficiency:real.efficiency,layout:real.layout,wheelbase:real.wheelbase,cgHeight:real.cgHeight,frontWeight:real.frontWeight,mu:real.mu,topKmh:aero?.topKmh??real.topKmh,brakeMu:real.calibration?.brakeMu,airBrakeCdA:real.calibration?.airBrakeCdA,airBrakeLiftArea:real.calibration?.airBrakeLiftArea,downforceArea:real.calibration?.downforceArea||0,brakePowerLimitKW:real.calibration?.brakePowerLimitKW,powerSplit:real.powerSplit};
 
  const heavy=spec.liters>8,moto=spec.liters<.5||['single','i2','two250'].includes(spec.id);
- const mass=moto?(spec.id==='i2'?240:260):heavy?clamp(spec.liters*850,7000,26000):clamp(1050+spec.liters*170,1100,2600),radius=heavy?.52:moto?.30:.32;
+ // v4.1.0 motorsport applications (F1 V10, motorcycles): representative vehicle-level overrides.
+ const app=hybrid?null:applicationFor(spec.id);
+ const mass=app?app.mass:moto?(spec.id==='i2'?240:260):heavy?clamp(spec.liters*850,7000,26000):clamp(1050+spec.liters*170,1100,2600),radius=app?app.radius:heavy?.52:moto?.30:.32;
  const p=hybrid?(spec.hybridProfile||DEFAULT_HYBRID):null,transmission=transmissionProfile(spec,p?.radius??radius,p);
- const layout=moto||heavy||['v8c','v8f','v10','v12','i6','boxer6','rotary'].includes(spec.id)?'RWD':spec.id==='w16'?'AWD':'FWD';
- return {mass:(p?.mass??mass)+clamp(Number(payloadKg)||0,0,600),curbMass:p?.mass??mass,radius:p?.radius??radius,finalDrive:transmission.finalDrive,gears:transmission.ratios,transmission,hybrid,ev:false,evProfile:null,motorRatio:p?.motorRatio??8.5,motorMaxRPM:p?.motorMaxRPM??10500,motorNm:p?.motorNm??210,cdA:p?.cdA??(heavy?4.8:moto?.52:.67),crr:.012,efficiency:.88,layout:spec.id==='hybrid_truck'?'RWD':layout,wheelbase:heavy||spec.id==='hybrid_truck'?4.8:moto?1.45:2.7,cgHeight:heavy||spec.id==='hybrid_truck'?1.15:moto?.58:.53,frontWeight:spec.id==='hybrid_truck'?.49:layout==='FWD'?.60:.49,topKmh:spec.id==='truck13'||spec.id==='hybrid_truck'?90:undefined};
+ const layout=app?app.layout:moto||heavy||['v8c','v8f','v10','v12','i6','boxer6','rotary'].includes(spec.id)?'RWD':spec.id==='w16'?'AWD':'FWD';
+ return {mass:(p?.mass??mass)+clamp(Number(payloadKg)||0,0,600),curbMass:p?.mass??mass,radius:p?.radius??radius,finalDrive:transmission.finalDrive,gears:transmission.ratios,transmission,hybrid,ev:false,evProfile:null,motorRatio:p?.motorRatio??8.5,motorMaxRPM:p?.motorMaxRPM??10500,motorNm:p?.motorNm??210,cdA:p?.cdA??app?.cdA??(heavy?4.8:moto?.52:.67),crr:app?.crr??.012,efficiency:app?.efficiency??.88,layout:p?.layout??(spec.id==='hybrid_truck'?'RWD':layout),wheelbase:app?app.wheelbase:heavy||spec.id==='hybrid_truck'?4.8:moto?1.45:2.7,cgHeight:app?app.cgHeight:heavy||spec.id==='hybrid_truck'?1.15:moto?.58:.53,frontWeight:p?.frontWeight??(app?app.frontWeight:spec.id==='hybrid_truck'?.49:layout==='FWD'?.60:.49),mu:p?.mu??app?.mu,topKmh:spec.id==='truck13'||spec.id==='hybrid_truck'?90:undefined};
 }
 // Soft electronic limiter is separate from redline. It removes drive torque, not momentum.
 export const governorFactor=(speed,v)=>v.topKmh?clamp((v.topKmh/3.6-Math.abs(speed))/.25,0,1):1;

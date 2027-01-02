@@ -25,8 +25,8 @@ function config(engine,vehicle,overrides={}){
 }
 
 // ===================== v3.19.0 Issue 1: every powertrain is audible =====================
-test('v3.17/3.18 audio: all 42 powertrains are audioActive and finite at idle, with a soft EV standby hum on every hybrid and EV',()=>{
- assert.equal(ALL.length,42);
+test('v3.17/3.18 audio: all 47 powertrains are audioActive and finite at idle, with a soft EV standby hum on every hybrid and EV',()=>{
+ assert.equal(ALL.length,47);
  for(const {key,engine,vehicle} of ALL){
   const spec=getSpec(engine),c=config(engine,vehicle),s=run(initialSimulation(engine),c,260);
   const inp=audioTelemetryInput(s,c,spec),p=audioParams({...inp,engine,vehicleId:vehicle?.id||''});
@@ -167,9 +167,9 @@ test('v3.17 cluster: the style chip is labelled ("Cluster · Classic") and opens
 
 test('v3.17 docs/version: 3.19.0 metadata, EN/KO subtitle and changelog',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'4.0.0');assert.equal(lock.version,'4.0.0');assert.equal(lock.packages[''].version,'4.0.0');
- assert.ok(EN['app.subtitle'].includes('V4.00')&&EN['app.subtitle'].includes('Maximum graphics'));
- assert.ok(KO['app.subtitle'].includes('V4.00')&&KO['app.subtitle'].includes('최고 화질'));
- assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.00'));
+ assert.equal(pkg.version,'4.1.0');assert.equal(lock.version,'4.1.0');assert.equal(lock.packages[''].version,'4.1.0');
+ assert.ok(EN['app.subtitle'].includes('V4.10')&&EN['app.subtitle'].includes('Maximum graphics'));
+ assert.ok(KO['app.subtitle'].includes('V4.10')&&KO['app.subtitle'].includes('최고 화질'));
+ assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.10'));
  assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
 });

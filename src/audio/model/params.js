@@ -101,8 +101,10 @@ export function audioParams(input={}){
  const rotaryWingGain=rotary&&combustion?clamp((.05+.15*loadCurve*(.45+.55*clamp(rpm/8000,0,1)))*tuning.mechScale,0,.30):0;
  const rotaryBrapHz=clamp(firingHz*.5,4,40);
  const rotaryBrapGain=rotary&&combustion?clamp(.42*clamp(1-(rpm-700)/1800,0,1)*clamp(1-load*1.6,0,1),0,.45)*tuning.mechScale:0;
- const v12SheenHz=clamp(cycleHz*24,480,6200);
- const v12SheenGain=n===12&&combustion?clamp((.03+.10*loadCurve*(.35+.65*clamp(rpm/8500,0,1)))*tuning.mechScale,0,.20):0;
+ // v4.1.0: Formula 1 engines (V10 and V6 turbo hybrid) add a bright high-order sheen on top of the firing harmonics.
+ const f1=/^f1_/.test(engine.id||''),sheenN=n===12?24:f1?22:0,sheenRPM=n===12?8500:f1?18500:8500;
+ const v12SheenHz=clamp(cycleHz*(sheenN||24),480,7200);
+ const v12SheenGain=(n===12||f1)&&combustion?clamp((.03+(f1?.15:.10)*loadCurve*(.35+.65*clamp(rpm/sheenRPM,0,1)))*tuning.mechScale,0,.26):0;
  const sourceGain=Math.max(exhaustGain,overrunGain);
  return {
   engineId:engine.id||'engine',vehicleId:input.vehicleId||'',characterId:character.id,characterLabel:character.label,

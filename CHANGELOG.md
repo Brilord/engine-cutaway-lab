@@ -1,5 +1,26 @@
 # Changelog
 
+## v4.1.0 — Fuel gauge & fuel consumption, Formula 1 and motorcycle engines, animated transmission cutaway
+- **Fuel gauge & fuel-used physics** (`core/sim/fuelSystem.js`, `core/data/fuelTanks.js`, `core/sim/simulation.js`)
+  - Tank capacities: stock cars 43–100 L (Elantra N 47, M340i 59, Mustang GT 61, GT3 64, G70 60, 812 92, RX-7 76), F1 V10 **125 L** race tank, F1 V6 turbo hybrid **100 L**, motorcycles **14–16 L**, EVs **0 L** (no liquid fuel — no gauge shown).
+  - Live flow is the physics `consumption()` map (RPM, load, displacement, BSFC/AFR, fuel cut, idle flow); hybrids burn only while the ICE is on, pure EVs never. Cumulative `usedL`, tank `levelL`, trip `distanceM`, economy (km/L, L/100 km), instantaneous L/100 km, range and time-to-empty are derived from it.
+  - **Empty tank starvation**: a dry tank cuts ignition/combustion and the engine stalls cleanly (`OUT OF FUEL · engine stalled`); refuelling restarts it with the ignition still on.
+  - **Fuel HUD** over the 3D stage (tank %, litres, L/h, used, km/L, low/empty warning, **Refuel** button) for Simple/Pro and desktop/mobile, hidden for EVs; **FuelCard** in the Drive workspace adds flow/used/average & instant economy/range; controller adds `fuel` and `refuel()` (110 keys).
+- **Formula 1 engines** (`core/engine/engine.js`, `core/drivetrain/hybridPresets.js`, `core/drivetrain/transmissionPresets.js`, `core/data/vehicleApplications.js`)
+  - **F1 V10 NA (2000s)** `f1_v10`: 3.0 L (96 × 41.4 mm, 2,997 cc) 90° V10, 13:1, **19,000 rpm** redline, ~640 kW @ 18,700 rpm / 355 Nm @ 14,850 rpm, 7-speed close-ratio F1 box (4.05 … 1.47, final drive 4.29, 375 km/h at redline), 605 kg F1 car, ~105 cdA·m², 125 L tank.
+  - **F1 V6 Turbo Hybrid** `f1_v6t`: 1.6 L (80 × 53 mm, 1,598 cc) 90° V6 turbo, **15,000 rpm** limit, peak power band 12–13k, 8-speed F1 box (3.15 … 0.93, final drive 4.67, 430 km/h at 15,000 rpm in 8th, ~11,860 rpm at 340 km/h), 798 kg car, 4 kWh-class battery bus with 330 kW generator / 420 kW electric drive (boost + regen), 100 L tank.
+  - Both exhaust characters: high-order 22× cycle sheen (F1 harmonic layer on top of the firing harmonics) with 1333 Hz firing at 16,000 rpm for the V10.
+- **Motorcycle engines** (same files)
+  - **Superbike inline-4** `bike_i4`: 998 cc (76 × 55 mm), 14,500 rpm, 137 kW @ 13,475 / 103 Nm, 180° crank, 6-speed (2.60 … 1.12, fd 5.04, 300 km/h at redline), 195 kg, 16 L.
+  - **Sport V-twin** `bike_vtwin`: 1,198 cc (106 × 67.9 mm) 90° L-twin, 10,500 rpm, 119 kW @ 9,925 / 125 Nm, 6-speed (2.466 … 0.909, fd 5.00, 270 km/h), 196 kg, 15 L, thump character.
+  - **Inline-3 CP3** `bike_i3`: 890 cc (78 × 62.1 mm), 11,500 rpm, 93 kW @ 10,650 / 89 Nm, 6-speed (2.667 … 1.0, fd 5.54, 235 km/h), 193 kg, 14 L.
+- **Animated 3D transmission cutaway** (`core/drivetrain/transmissionView.js`, `render/assemblies/transmissionScene.js`, `render/EngineScene.js`, `features/stage/EngineStage.jsx`)
+  - Gearbox behind the engine block with translucent cutaway casing, clutch (opens on shifts, glows when slipping) or electric motor housing, input shaft, layshaft, one gear pair per gear (constant shaft centre distance, radius from the real ratio), synchro sleeves that slide onto the engaged pair, final-drive pinion + ring gear + differential and axles.
+  - Shafts spin at real ratios: input at engine/motor rpm, engaged pair locked to the layshaft (road speed ÷ final drive), free gears coast, ring gear at wheel speed; active power path glows with torque flow.
+  - **Gearbox** toggle chip in the cluster footer (Simple + Pro, mobile) focuses the camera on the cutaway (fits portrait) and shows a component legend with live input/output rpm and ratio; EV shows the single-speed reduction.
+- **i18n & UI**: 40 new keys (734 total, EN = KO); subtitle V4.10; new `styles/fuel.css`.
+- **Tests**: **416 Node tests** (392 preserved + 10 new-engine dyno/solver scenarios + 14 v4.1.0 fuel/F1/bike/transmission guards); module report 0 violations (206 files).
+
 ## v4.0.0 — Gear ratio audit & accuracy, EV-specific UI, mobile frame/memory optimization
 - **Gear ratio / final drive audit (all 11 stock vehicles + all generic engines)**
   - **2025 Hyundai Elantra N 8DCT**: manufacturer table uses two output reductions (3.800 for 1–2/5–6, 2.714 for 3–4/7–8). The model now stores the effective ratios on the 3.800 axle (`3.714, 2.261, 1.5527, 1.1577, 0.927, 0.767, 0.6271, 0.4985`) so every gear is strictly shorter than the one below it (the old raw pair 6th 0.767 → 7th 0.878 looked inverted and 2nd→3rd looked like a 1.04 step). Overall ratios are unchanged (1st 14.113, 3rd 5.900, 7th 2.383, 8th 1.894) and shift points stay identical.

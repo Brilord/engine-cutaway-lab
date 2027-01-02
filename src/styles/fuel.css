@@ -1,0 +1,58 @@
+/* v4.1.0 연료 게이지 HUD·연료 카드·변속기 보기 토글과 범례 — v3.20 모듈화 뒤 새 기능 CSS는 별도 파일로 추가한다. */
+.fuelHud{position:absolute;top:8px;right:54px;z-index:9;width:168px;max-width:calc(100% - 120px);padding:6px 9px 7px;border-radius:10px;border:1px solid #4a5a3a;background:#12160ae6;box-shadow:0 6px 18px #0008;color:#ecf0dc;font-variant-numeric:tabular-nums;backdrop-filter:blur(6px)}
+.workbench[data-mode=simple] .fuelHud{right:8px}
+.fuelHud .fuelTop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.fuelHud .fuelLabel{font-size:10px;font-weight:800;letter-spacing:.08em;color:#e6c96b;line-height:1.1}
+.fuelHud .fuelPct{font-size:16px;font-weight:800;color:#f6f2dc;line-height:1}
+.fuelHud .fuelBar{position:relative;display:block;height:6px;border-radius:3px;background:#262b1c;margin:5px 0 4px;overflow:hidden}
+.fuelHud .fuelBar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#d39a2c,#f0d060);transition:width .12s linear}
+.fuelHud .fuelBar em{position:absolute;top:0;width:2px;height:100%;background:#ff8a5c}
+.fuelHud .fuelRow{display:flex;justify-content:space-between;gap:6px;font-size:10px;color:#c9d0b4;white-space:nowrap}
+.fuelHud .fuelEco{color:#9fb08a;font-size:9px}
+.fuelHud .fuelWarn{margin-top:4px;padding:3px 5px;border-radius:5px;background:#4a1c14;color:#ffd9c4;font-size:9px;font-weight:800;letter-spacing:.03em;text-align:center}
+.fuelHud .fuelWarn.low{background:#3c3010;color:#ffe2a0}
+.fuelHud .fuelRefuel{margin-top:5px;width:100%;min-height:26px;height:26px;padding:0 6px;font-size:10px;font-weight:750;border-radius:6px;border:1px solid #6b6a3a;background:#2b2f14;color:#f3e6a8}
+.fuelHud .fuelRefuel:hover{background:#393d1a}
+.fuelHud.low{border-color:#8a6d2c}
+.fuelHud.low .fuelBar i{background:linear-gradient(90deg,#c47a24,#ffbe4a)}
+.fuelHud.empty{border-color:#a8452f;animation:fuelPulse 1.1s ease-in-out infinite}
+.fuelHud.empty .fuelBar i{background:#a8452f}
+@keyframes fuelPulse{50%{box-shadow:0 0 0 2px #ff7a5c66,0 6px 18px #0008}}
+.cutawayView:has(.quickGuide) .fuelHud{top:auto;bottom:8px;right:8px}
+.fuelCard{margin:8px 0;padding:0 0 2px;min-width:0}
+.fuelCard .panelTitle{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:11px;font-weight:800;letter-spacing:.05em;color:#e6c96b;margin-bottom:6px}
+.fuelCard .fuelCap{font-size:10px;color:#9fb08a;font-weight:650}
+.fuelCardGauge{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.fuelCardGauge b{font-size:20px;color:#f6f2dc;line-height:1}
+.fuelCardGauge span{font-size:11px;color:#c9d0b4}
+.fuelCard .fuelBar{position:relative;display:block;height:8px;border-radius:4px;background:#262b1c;overflow:hidden}
+.fuelCard .fuelBar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#d39a2c,#f0d060);transition:width .12s linear}
+.fuelCard .fuelBar em{position:absolute;top:0;width:2px;height:100%;background:#ff8a5c}
+.fuelCard .fuelGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0 6px}
+.fuelCard .fuelWarn{margin:6px 0;padding:5px 7px;border-radius:6px;background:#4a1c14;color:#ffd9c4;font-size:10px;font-weight:700}
+.fuelCard .fuelWarn.low{background:#3c3010;color:#ffe2a0}
+.fuelCard .fuelActions{display:flex;gap:6px;margin:4px 0 2px}
+.fuelCard .fuelActions button{flex:1;min-height:34px}
+.fuelCard.low .fuelCardGauge b{color:#ffd27c}
+.fuelCard.empty .fuelCardGauge b{color:#ff9b7c}
+/* transmission view toggle chip in the cluster footer + component legend over the 3D view */
+.workbench .transViewChip{display:flex;align-items:center;gap:4px;flex:0 0 auto;min-height:23px;height:23px;padding:0 8px;border-radius:6px;border:1px solid #3b4d5e;background:#101a22;color:#b9d3e8;font-size:9px;font-weight:750;white-space:nowrap}
+.workbench .transViewChip svg{width:13px;height:13px}
+.workbench .transViewChip.selected{border-color:#ffb347;background:#2b2312;color:#ffe2a8}
+.transLegend{position:absolute;top:8px;right:54px;z-index:8;width:206px;max-width:calc(100% - 70px);padding:7px 9px 8px;border-radius:10px;border:1px solid #5b6b3f;background:#10150ce6;box-shadow:0 6px 18px #0008;color:#e9efdc;font-size:9.5px;line-height:1.35;backdrop-filter:blur(6px)}
+.workbench[data-mode=simple] .transLegend{right:8px}
+.transLegend b{display:block;font-size:10px;letter-spacing:.04em;color:#ffd98a;margin-bottom:3px}
+.transLegend ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.transLegend li{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.transLegend li i{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.transLegend p{margin:4px 0 0;color:#a9bd9a;font-size:9px;font-variant-numeric:tabular-nums}
+.cutawayView:has(.transLegend) .fuelHud{top:auto;bottom:8px}
+@media(max-width:900px),(pointer:coarse) and (max-height:600px){
+ .fuelHud{width:142px;right:8px;padding:5px 7px 6px}
+ .fuelHud .fuelPct{font-size:14px}
+ .fuelHud .fuelRefuel{min-height:30px;height:30px;font-size:11px}
+ .workbench .transViewChip{min-height:28px;height:28px;padding:0 6px;font-size:8.5px}
+ .transLegend{right:8px;width:186px;font-size:9px}
+}
+@media(max-width:380px){.fuelHud{width:128px}.fuelHud .fuelEco{display:none}.transLegend{width:170px}}
+@media(prefers-reduced-motion:reduce){.fuelHud.empty{animation:none}}

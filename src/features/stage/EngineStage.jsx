@@ -1,4 +1,4 @@
-import React,{useRef} from 'react';
+import React,{useRef,useState} from 'react';
 import {engineTitle} from '../../core/sim/consumption.js';
 import {Icon} from '../engine/EngineControls.jsx';
 import {componentName} from '../garage/ComponentInspector.jsx';
@@ -9,17 +9,25 @@ import {FaultBadge} from '../lab/FaultDiagnostics.jsx';
 import {InstrumentCluster} from '../cluster/InstrumentCluster.jsx';
 import {ClusterStyleChip,ClusterPickerDialog} from '../cluster/ClusterControls.jsx';
 import {HybridHud} from '../drive/HybridHud.jsx';
+import {FuelHud} from '../fuel/FuelHud.jsx';
+import {transmissionViewModel} from '../../core/drivetrain/transmissionView.js';
 const fmt=(n,d=0)=>Number(n||0).toFixed(d);
 export function EngineStage({lab,onInspector,onExpand,collapsed,onFault}){
- const {mount,engine,spec,power,paused,error,rpm,scene,autoRotate,setAutoRotate,focus,rates,output,turbo,tune,speed,crankDegrees,vehicle,selector,bench,heatMap}=lab;
+ const {mount,engine,spec,power,paused,error,rpm,scene,autoRotate,setAutoRotate,focus,rates,output,turbo,tune,speed,crankDegrees,vehicle,selector,bench,heatMap,ignition,throttle,brake}=lab;
  const {t,simple,lang,tipsDismissed,clusterStyle}=useUi();
  const clusterDialog=useRef(null);
+ // v4.1.0 animated transmission view: toggle focuses the camera on the gearbox cutaway and shows the component legend.
+ const [transView,setTransView]=useState(false);
+ const toggleTransView=()=>{const next=!transView;setTransView(next);if(next)scene.current?.focusTransmission();else scene.current?.resetCamera();};
+ const tv=transmissionViewModel({spec,engine,vehicle,power,selector,ignition,throttle,brake});
+ const transParts=[['#ffb347',t('trans.part.path')],['#cfe3ff',t('trans.part.gears')+' '+(tv.n)+' '+t('trans.part.pairs')],['#8fa2b8',t('trans.part.input')+' · '+t('trans.part.layshaft')],['#d9a441',t('trans.part.synchro')+(tv.shifting?' · '+t('trans.state.shifting'):' · '+t('trans.state.gear',{g:tv.gear}))],['#b9975c',t('trans.part.finalDrive')+' · '+t('trans.part.diff')],['#c4713f',tv.ev||tv.hybrid?t('trans.part.motor'):t('trans.part.clutch')+' · '+(tv.clutch>=.99?t('trans.state.clutchLocked'):t('trans.state.clutchOpen'))]];
  const phaseText={stalled:'phase.stalled',off:'phase.off',cranking:'phase.cranking',running:'phase.running',stopping:'phase.stopping',standby:'phase.standby',ev:'phase.ev'}[power.phase]||'phase.off';
  const stateText=paused?t('stage.paused'):bench.thermal?.shutdown?t('stage.thermalCut'):power.phase==='off'&&spec.evProfile?t('ev.state.off'):t(phaseText);
  const openClusterPicker=()=>{lab.releaseThrottle();lab.releaseBrake();clusterDialog.current?.showModal();};
  return <section className="stage workStagePanel" aria-label="Engine visualization" data-fx={lab.fxMode||'enhanced'}>
  <div className="stageHeader"><div className="stageVehicle"><h2 className="stageVehicleTitle">{lab.selectedVehicle?.name||engineTitle(engine)}</h2><p>{spec.evProfile?`Electric · ${spec.evProfile.batteryKWh} kWh · ${lab.selectedVehicle?.layout||engine.layout}`:`${spec.fuel} · ${spec.liters.toFixed(spec.liters<1?2:1)} L · ${engine.order.length} ${engine.rotary?'rotors':'cyl'} · ${vehicleSpec(spec,engine.hybrid).transmission.bench?t('stage.bench'):lab.selectedVehicle?.layout||engine.layout}`}</p></div><div className={'stageState '+(power.combustion&&!paused?'running':'')}><i/>{stateText}</div></div>
- <div className="cutawayView"><div className="viewport" ref={mount}/>{!tipsDismissed&&<QuickGuide ev={!!spec.evProfile}/>}{error&&<div className="error">{error}</div>}<HybridHud lab={lab}/>
+ <div className="cutawayView"><div className="viewport" ref={mount}/>{!tipsDismissed&&<QuickGuide ev={!!spec.evProfile}/>}{error&&<div className="error">{error}</div>}<HybridHud lab={lab}/><FuelHud lab={lab}/>
+  {transView&&<div className="transLegend" data-testid="trans-legend" role="note"><b>{t('trans.legend.title')} · {tv.ev?t('trans.state.ev'):tv.shifting?t('trans.state.shifting'):t('trans.state.gear',{g:tv.gear})}</b><ul>{transParts.map(([c,label],i)=><li key={i}><i style={{background:c}}/>{label}</li>)}</ul><p>{t('trans.state.input')} {Math.round(tv.inputRPM)} RPM · {t('trans.state.output')} {Math.round(tv.outputRPM)} RPM · {t('trans.ratioLabel')} {tv.ratio.toFixed(2)}:1</p></div>}
   {!simple&&<div className="stageTools"><button className="resetViewButton" onClick={()=>scene.current?.resetCamera()} aria-label={t('stage.resetView')} title={t('stage.resetView')}><Icon name="home"/></button><button aria-pressed={autoRotate} onClick={()=>setAutoRotate(!autoRotate)} className={autoRotate?'selected':''} aria-label={t('stage.orbit')} title={t('stage.orbit')}><Icon name="cycle"/></button>{!spec.evProfile&&<button onClick={()=>lab.inspectPart({part:engine.rotary?'rotor':'piston',cylinder:focus},true)} aria-label={t('stage.inspect')} title={t('stage.inspect')}><Icon name="wrench"/></button>}<button onClick={onExpand} aria-label={collapsed?t('ws.showPanel'):t('ws.expandView')} title={collapsed?t('ws.showPanel'):t('ws.expandView')}><Icon name={collapsed?'panelOpen':'panelClose'}/></button></div>}
   {heatMap?<div className="heatLegend"><span>{t('stage.heat.legend')}</span><i/><div><span>25°C</span><span>200°C+</span></div></div>:!simple&&!spec.evProfile&&tune.labels&&tune.systems&&spec.coolingType==='liquid'&&<div className="sceneLegend"><span style={{color:'#75d5f5'}}>● {t('stage.legend.coolant')}</span><span style={{color:'#f6c772'}}>● {t('stage.legend.oil')}</span><span style={{color:'#93d8fc'}}>● {t('stage.legend.intake')}</span><span style={{color:'#f39b75'}}>● {t('stage.legend.exhaust')}</span></div>}
   {!simple&&lab.inspection&&<div className="partTag"><button onClick={onInspector}><Icon name="wrench"/><span>{componentName(lab.inspection.part,lang)}{lab.inspection.cylinder?' · '+lab.inspection.cylinder:''}</span> <span>›</span></button><button onClick={()=>lab.setInspection(null)} aria-label={t('common.dismiss')}>×</button></div>}
@@ -28,7 +36,7 @@ export function EngineStage({lab,onInspector,onExpand,collapsed,onFault}){
    :<div className="sceneHint">{speed===1?t('stage.realtime'):t('stage.slowmo',{n:Math.round(1/speed)})} · {crankDegrees}° / {engine.twoStroke?'360°':'720°'}<span>{t('stage.hint.drag')}</span></div>}
  </div>
  <InstrumentCluster lab={lab} style={clusterStyle}/>
- <div className="clusterFoot"><StatusBadges lab={lab}/><FaultBadge lab={lab} onOpen={onFault}/><ClusterStyleChip onOpen={openClusterPicker}/>{!simple&&<button className="fuelMetric" onClick={()=>lab.selectTab('drive')}>{spec.evProfile?`${(paused?0:output.kw).toFixed(1)} kW · ${Math.round(power.soc)}%`:`${(paused?0:rates.fuelLph).toFixed(1)} L/h`} <span>·</span> {fmt(bench.health)}%</button>}</div>
+ <div className="clusterFoot"><StatusBadges lab={lab}/><FaultBadge lab={lab} onOpen={onFault}/><button type="button" className={'transViewChip'+(transView?' selected':'')} aria-pressed={transView} onClick={toggleTransView} data-testid="transmission-toggle" aria-label={t('trans.toggleAria')} title={t('trans.view')}><Icon name="switch"/><span>{t('trans.view')}</span></button><ClusterStyleChip onOpen={openClusterPicker}/>{!simple&&<button className="fuelMetric" onClick={()=>lab.selectTab('drive')}>{spec.evProfile?`${(paused?0:output.kw).toFixed(1)} kW · ${Math.round(power.soc)}%`:`${(paused?0:rates.fuelLph).toFixed(1)} L/h`} <span>·</span> {fmt(bench.health)}%</button>}</div>
  <ClusterPickerDialog dialog={clusterDialog}/>
  </section>;
 }

@@ -30,6 +30,11 @@ export const ENGINES = [
  {id:'radial9',name:'Radial nine',layout:'Radial · air cooled',radial:true,order:[1,3,5,7,9,2,4,6,8],description:'Aircraft-style radial, simplified master/articulated linkage.'},
  {id:'hydrogen4',name:'Hydrogen I4',layout:'Hydrogen · spark ignition',order:[1,3,4,2],description:'Lean hydrogen combustion; fuel tracked by mass.'},
  {id:'v8f', name:'V8 flat-plane', layout:'V · 90°', bankAngle:45, order:[1,8,3,6,5,4,7,2], description:'Flat-plane crank with alternating bank pulses.'},
+ // v4.1.0 motorsport powertrains: 2000s Formula 1 V10, liter-class motorcycles (the 1.6 L V6 turbo hybrid F1 engine lives in HYBRID_PRESETS).
+ {id:'f1_v10', name:'F1 V10 NA (2000s)', layout:'V · 90° race', bankAngle:45, order:[1,6,3,8,5,10,2,7,4,9], description:'3.0 L naturally aspirated Formula 1 V10 from the 2000s: 19,000 rpm redline, 72° firing intervals and a screaming high-order exhaust.'},
+ {id:'bike_i4', name:'Superbike inline-4', layout:'Inline · transverse', order:[1,2,4,3], description:'Liter-class 4-cylinder superbike engine with a 180° crank, 14,500 rpm redline and a screaming inline-four note.'},
+ {id:'bike_vtwin', name:'Sport V-twin', layout:'L-twin · 90°', bankAngle:45, order:[1,2], description:'1,198 cc 90° V-twin sportbike engine with a punchy twin thump and 10,500 rpm redline.'},
+ {id:'bike_i3', name:'Inline-3 CP3', layout:'Inline · 240° triple', order:[1,2,3], description:'890 cc CP3-style inline triple with 240° firing and a distinctive three-cylinder howl.'},
 ];
 export const STROKES = [
  {name:'Power', color:'#ff8b35', desc:'Combustion pushes the piston down.'},

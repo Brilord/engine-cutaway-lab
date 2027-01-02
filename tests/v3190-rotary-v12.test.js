@@ -27,7 +27,7 @@ test('v3.19 catalog: Mazda RX-7 Spirit R (rotary) and Ferrari 812 Superfast (V12
  assert.equal(VEHICLE_PROFILES.length,9);
  for(const id of ['rx7-fd','ferrari-812'])assert.ok(STOCK_VEHICLE_IDS.includes(id),'stock id '+id);
  assert.ok(CATALOG.some(x=>x.key==='vehicle:rx7-fd')&&CATALOG.some(x=>x.key==='vehicle:ferrari-812'));
- assert.equal(CATALOG.length,42);
+ assert.equal(CATALOG.length,47);
  const r=getSpec(RX7_ENGINE),f=getSpec(F812_ENGINE);
  assert.equal(RX7.engineId,'rotary');assert.equal(RX7_ENGINE.rotary,true);assert.equal(r.cylinders,2);assert.equal(Math.round(r.cc),1308);assert.equal(r.maxRPM,9000);assert.equal(r.fuel,'Gasoline');
  assert.equal(RX7.peakKW,206);assert.equal(RX7.peakNm,314);assert.equal(RX7.ratedRPM,6500);assert.equal(RX7.mass,1270);assert.equal(RX7.layout,'RWD');
@@ -178,15 +178,15 @@ function clampHz(hz){return Math.max(280,Math.min(5200,hz));}
 function rotaryHalf(f){return Math.max(4,Math.min(40,f*.5));}
 
 // ===================== v3.19.0 i18n, UI strings and metadata =====================
-test('v3.19 i18n/UI: new sound characters translated in EN and KO; showroom details; 694 keys; version 3.19.0',()=>{
+test('v3.19 i18n/UI: new sound characters translated in EN and KO; showroom details; 734 keys; version 3.19.0',()=>{
  const en=root('src/ui/i18n/en.js'),ko=root('src/ui/i18n/ko.js');
  for(const k of ['sound.character.v12','sound.character.ferrari-812','sound.character.rx7-fd'])assert.ok(en.includes(k)&&ko.includes(k),'i18n key '+k);
- assert.ok(en.includes("'V4.00")&&ko.includes("'V4.00"));
+ assert.ok(en.includes("'V4.10")&&ko.includes("'V4.10"));
  const show=src('Showroom.jsx');assert.ok(show.includes("'rx7-fd':")&&show.includes("'ferrari-812':"),'showroom detail rows');
  const stage=src('EngineStage.jsx');assert.ok(stage.includes("engine.rotary?'rotors':'cyl'"),'rotary header says rotors');
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'4.0.0');assert.equal(lock.version,'4.0.0');assert.equal(lock.packages[''].version,'4.0.0');
- assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.00'));assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
+ assert.equal(pkg.version,'4.1.0');assert.equal(lock.version,'4.1.0');assert.equal(lock.packages[''].version,'4.1.0');
+ assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.10'));assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
  assert.ok(root('ARCHITECTURE.md').includes('rotaryScene.js'));
- assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.00')"));
+ assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.10')"));
 });

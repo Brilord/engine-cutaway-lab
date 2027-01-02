@@ -1,6 +1,6 @@
 // data-only — Korean UI strings (694 keys). Edit together with en.js; the key sets must match (tests/architecture.test.js).
 export const KO={
-  'app.subtitle':'V4.00 · 모듈화 엔진 · 로터리·V12 · EV · 최고 화질',
+  'app.subtitle':'V4.10 · 연료 게이지 · F1·바이크 · 변속기 · 최고 화질',
   'cluster.button':'계기판','cluster.title':'계기판 스타일','cluster.sub':'실시간 계기를 마음에 드는 모습으로 골라요','cluster.close':'계기판 스타일 닫기','cluster.listAria':'계기판 스타일 목록','cluster.switchAria':'계기판 스타일 — 지금: {name}. 눌러서 바꿔요.','cluster.next':'다음 계기판 스타일','cluster.nextAria':'다음 계기판 스타일로 바꾸기','cluster.note':'스타일은 계기 모습만 바꾸고, 모든 값은 같은 실시간 시뮬레이션에서 나와요.',
   'cluster.speed':'속도','cluster.rpm':'RPM','cluster.power':'출력','cluster.delta':'Δ 0–100','cluster.throttle':'가속','cluster.brake':'브레이크','cluster.gearLabel':'기어','cluster.limit':'한계','cluster.redline':'레드라인','cluster.tempShort':'온도','cluster.boostShort':'부스트','cluster.oilShort':'오일','cluster.hp':'hp','cluster.nm':'Nm','cluster.zeroTo100':'0–100','cluster.kmh':'km/h',
   'cluster.style.classic':'클래식 아날로그','cluster.style.classic.short':'클래식','cluster.style.classic.desc':'빨간 바늘의 클래식 아날로그 2-다이얼과 가운데 기어 표시',
@@ -203,4 +203,11 @@ export const KO={
   'ev.powerOn':'전원 켜기','ev.powerOff':'전원 끄기','ev.powerOnShort':'켜기','ev.powerOffShort':'끄기','ev.state.off':'전원 꺼짐',
   'pedal.powerToDrive':'전원 켜고 밟기','tips.2.ev':'전원을 켜고 가속 페달을 꾹 눌러요',
   'badge.battery':'배터리','badge.battery.ok':'정상','badge.battery.low':'부족',
+  // ===== v4.1.0 연료 게이지·연료 소비량·F1/바이크 파워트레인·변속기 애니메이션 =====
+  'fuel.title':'연료','fuel.section':'연료 탱크','fuel.lph':'L/h','fuel.used':'사용','fuel.capacity':'탱크 {l} L','fuel.flow':'연료 소비율','fuel.economyAvg':'평균 연비','fuel.economyNow':'순간 연비','fuel.range':'약 {km} km 주행 가능','fuel.movingNote':'주행하면 표시','fuel.idleFlow':'연료 소비 없음','fuel.timeLeft':'현 소비율로 약 {h}시간',
+  'fuel.refuel':'주유','fuel.refuelAria':'만땅 주유하고 연료 사용량 기록 초기화','fuel.low':'연료 부족','fuel.empty':'연료 없음 · 시동 꺼짐','fuel.emptyNote':'주유하면 다시 시동이 걸려요.',
+  'fuel.hudAria':'연료 {pct}% · {l} L 남음 · 시간당 {flow} L',
+  'fuel.note':'연료 소비율은 현재 엔진 상태(회전수·부하·배기량·공연비)와 연료 차단으로 계산하고, 탱크 잔량·사용량·연비는 그 값을 적분한 값이에요. 탱크가 비면 주유할 때까지 엔진이 멈춰요.',
+  'trans.view':'변속기','trans.toggleAria':'변속기 단면 애니메이션 보기 전환','trans.legend.title':'변속기 단면','trans.part.path':'동력 전달 경로','trans.part.gears':'기어 쌍','trans.part.pairs':'단','trans.part.input':'입력축','trans.part.layshaft':'카운터축','trans.part.synchro':'싱크로 슬리브','trans.part.finalDrive':'종감속 기어','trans.part.diff':'차동장치','trans.part.clutch':'클러치','trans.part.motor':'전동 모터',
+  'trans.state.gear':'{g}단','trans.state.shifting':'변속 중…','trans.state.clutchLocked':'연결','trans.state.clutchOpen':'분리','trans.state.ev':'단일 감속','trans.state.input':'입력축','trans.state.output':'출력축','trans.ratioLabel':'감속비',
 };

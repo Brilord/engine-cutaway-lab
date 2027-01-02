@@ -13,7 +13,8 @@ export const PRESETS={
  i4:['Gasoline',86,86,10.5,7000],i5:['Gasoline',82.5,92.8,10,6500],i6:['Gasoline',84,90,11,7000],
  v6:['Gasoline',95.5,86,11,6800],v8c:['Gasoline',103.25,92,10.7,6500],v8f:['Gasoline',94,90,12,8500],
  ...Object.fromEntries(HYBRID_PRESETS.map(p=>[p.engine.id,p.dimensions])),diesel4:['Diesel',84,90,16.5,4500],
- diesel6:['Diesel',100,127,17.5,3200],ethanol4:['Ethanol',86,86,12,7000],lpg4:['LPG',86,86,10.5,6500],boxer4:['Gasoline',86,86,12,7500],boxer6:['Gasoline',102,81.5,12,8500],v10:['Gasoline',84.5,92.8,12.5,8500],v12:['Gasoline',95,76.4,12,8500],w16:['Gasoline',86,86,9,6500],rotary:['Gasoline',0,0,10,9000],two250:['Gasoline',66.4,72,8,10500],truck13:['Diesel',130,163,17,2300],marine100:['Diesel',250,340,16,1000],radial9:['Gasoline',155.6,158.8,7,2700],hydrogen4:['Hydrogen',86,86,12,6500]
+ diesel6:['Diesel',100,127,17.5,3200],ethanol4:['Ethanol',86,86,12,7000],lpg4:['LPG',86,86,10.5,6500],boxer4:['Gasoline',86,86,12,7500],boxer6:['Gasoline',102,81.5,12,8500],v10:['Gasoline',84.5,92.8,12.5,8500],v12:['Gasoline',95,76.4,12,8500],w16:['Gasoline',86,86,9,6500],rotary:['Gasoline',0,0,10,9000],two250:['Gasoline',66.4,72,8,10500],truck13:['Diesel',130,163,17,2300],marine100:['Diesel',250,340,16,1000],radial9:['Gasoline',155.6,158.8,7,2700],hydrogen4:['Hydrogen',86,86,12,6500],
+ f1_v10:['Gasoline',96,41.4,13,19000],bike_i4:['Gasoline',76,55,12.5,14500],bike_vtwin:['Gasoline',106,67.9,12.7,10500],bike_i3:['Gasoline',78,62.1,11.5,11500]
 };
 export const FUELS={
  Gasoline:{density:.745,oxygen:(12.5*32)/(8*12.011+18*1.008),ignition:'Spark',lhv:44},

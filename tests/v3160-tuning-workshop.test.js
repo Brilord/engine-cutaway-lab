@@ -311,18 +311,18 @@ test('v3.16 Tuning Workshop is wired into the Lab tab; main screen stays clean a
 
 test('v3.16 i18n strings are complete in EN and KO and version/docs are bumped', () => {
   const enKeys = Object.keys(EN), koKeys = Object.keys(KO);
-  assert.equal(enKeys.length, 694); assert.equal(koKeys.length, 694);
+  assert.equal(enKeys.length, 734); assert.equal(koKeys.length, 734);
   assert.deepEqual([...enKeys].sort(), [...koKeys].sort());
   for (const k of ['lab.tab.tuning', 'tuning.title', 'tuning.sub', 'tuning.reset', 'tuning.boost', 'tuning.boost.na', 'tuning.cam', 'tuning.cam.race', 'tuning.cam.desc.race', 'tuning.timing', 'tuning.timing.retard', 'tuning.timing.advance', 'tuning.exhaust.note', 'tuning.delta.title', 'tuning.delta.hp', 'tuning.delta.torque', 'tuning.delta.low', 'tuning.health.knock', 'tuning.health.heat', 'tuning.health.roughIdle', 'tuning.preset.stock', 'tuning.preset.drag', 'tuning.saveNote', 'tuning.movedNote']) {
     assert.ok(EN[k] && EN[k].length > 1, 'EN ' + k); assert.ok(KO[k] && KO[k].length > 1, 'KO ' + k); assert.notEqual(EN[k], KO[k], k + ' translated');
   }
-  assert.ok(EN['app.subtitle'].includes('V4.00') && KO['app.subtitle'].includes('V4.00'));
+  assert.ok(EN['app.subtitle'].includes('V4.10') && KO['app.subtitle'].includes('V4.10'));
   assert.ok(EN['app.subtitle'].includes('Maximum graphics') && KO['app.subtitle'].includes('최고 화질'));
   assert.ok(EN['lab.aria'].includes('tuning') && KO['lab.aria'].includes('튜닝'));
-  const pkg = JSON.parse(root('package.json')); assert.equal(pkg.version, '4.0.0');
-  const lock = JSON.parse(root('package-lock.json')); assert.equal(lock.version, '4.0.0'); assert.equal(lock.packages[''].version, '4.0.0');
-  assert.ok(root('CHANGELOG.md').includes('## v3.20.0')); assert.ok(root('README.md').includes('## V4.00')); assert.ok(root('ARCHITECTURE.md').includes('v3.16.0'));
-  assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.00')"));
+  const pkg = JSON.parse(root('package.json')); assert.equal(pkg.version, '4.1.0');
+  const lock = JSON.parse(root('package-lock.json')); assert.equal(lock.version, '4.1.0'); assert.equal(lock.packages[''].version, '4.1.0');
+  assert.ok(root('CHANGELOG.md').includes('## v3.20.0')); assert.ok(root('README.md').includes('## V4.10')); assert.ok(root('ARCHITECTURE.md').includes('v3.16.0'));
+  assert.ok(root('scripts/smoke.mjs').includes("offlineHtml.includes('V4.10')"));
   assert.ok(root('ARCHITECTURE.md').includes('engine/engine/tuning.js') || root('ARCHITECTURE.md').includes('core/engine/tuning.js'));
 });
 

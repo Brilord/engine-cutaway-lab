@@ -28,7 +28,7 @@ const run=(s,c,n)=>{for(let i=0;i<n;i++)s=stepSimulation(s,c,.01);return s;};
 
 // ===================== v3.19.0 hybrid stepped gearboxes =====================
 test('v3.18 hybrids: all 8 hybrid powertrains use stepped multi-speed gearboxes (no e-CVT, no 1-speed electric)',()=>{
- assert.equal(HYMIDS_COUNT(),8);
+ assert.equal(HYMIDS_COUNT(),9);
  for(const {id,engine,spec,vehicleProfile} of HYBRIDS){
   const v=vehicleSpec(spec,!!engine.hybrid,vehicleProfile?75:0),n=gearCount(v);
   assert.ok(n>=5,id+' gear count '+n);
@@ -135,7 +135,7 @@ test('v3.18 EV: Model 3 Performance and Model S Plaid are catalog stock EVs with
  assert.equal(EVS.length,2);
  const keys=CATALOG.filter(x=>x.kind==='vehicles').map(x=>x.key);
  assert.ok(keys.includes('vehicle:tesla-m3p')&&keys.includes('vehicle:tesla-ms-plaid'));
- assert.equal(CATALOG.length,42);
+ assert.equal(CATALOG.length,47);
  const m3=EVS.find(x=>x.id==='tesla-m3p'),plaid=EVS.find(x=>x.id==='tesla-ms-plaid');
  assert.equal(m3.spec.fuel,'Electric');assert.equal(m3.profile.evProfile.batteryKWh,75);assert.equal(m3.profile.evProfile.motorKW,380);
  assert.equal(plaid.profile.evProfile.batteryKWh,100);assert.equal(plaid.profile.evProfile.motorKW,760);
@@ -272,11 +272,11 @@ test('v3.18 audio: electric motor / inverter whine is >12 dB quieter than v3.17 
 
 test('v3.18 metadata: version 3.19.0, changelog, README, architecture and catalog counts',()=>{
  const pkg=JSON.parse(root('package.json')),lock=JSON.parse(root('package-lock.json'));
- assert.equal(pkg.version,'4.0.0');assert.equal(lock.version,'4.0.0');assert.equal(lock.packages[''].version,'4.0.0');
- assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.00'));assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
+ assert.equal(pkg.version,'4.1.0');assert.equal(lock.version,'4.1.0');assert.equal(lock.packages[''].version,'4.1.0');
+ assert.ok(root('CHANGELOG.md').includes('## v3.20.0'));assert.ok(root('README.md').includes('## V4.10'));assert.ok(root('ARCHITECTURE.md').includes('v3.20.0'));
  assert.ok(root('ARCHITECTURE.md').includes('drivetrain/ev.js'));
  const engines=CATALOG.filter(x=>x.kind==='engines').length,vehicles=CATALOG.filter(x=>x.kind==='vehicles').length;
- assert.equal(engines,31);assert.equal(vehicles,11);assert.equal(CATALOG.length,42);
+ assert.equal(engines,36);assert.equal(vehicles,11);assert.equal(CATALOG.length,47);
  const en=root('src/ui/i18n/en.js'),ko=root('src/ui/i18n/ko.js');
- assert.ok(en.includes('V4.00')&&ko.includes('V4.00'));
+ assert.ok(en.includes('V4.10')&&ko.includes('V4.10'));
 });

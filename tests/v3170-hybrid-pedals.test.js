@@ -30,8 +30,8 @@ function launch(engine,{mode='auto',soc=65,seconds=20}={}){
 
 // ===================== v3.17.0 Issue 3: hybrid powertrain power =====================
 test('v3.17 hybrids: every preset carries a stronger electric drive and generator/battery supply',()=>{
- assert.equal(HYBRID_PRESETS.length,7);
- const mins={hybrid:80,hybrid_i3:60,hybrid_i4_25:120,hybrid_v6:200,hybrid_diesel:110,hybrid_v8:300,hybrid_truck:300};
+ assert.equal(HYBRID_PRESETS.length,8);
+ const mins={hybrid:80,hybrid_i3:60,hybrid_i4_25:120,hybrid_v6:200,hybrid_diesel:110,hybrid_v8:300,hybrid_truck:300,f1_v6t:300};
  for(const {engine,profile:p} of HYBRID_PRESETS){
   assert.ok(p.motorKW>=mins[engine.id],engine.id+' motorKW '+p.motorKW);
   assert.ok((p.generatorKW+p.dischargeKW)*.9>=p.motorKW*.95,engine.id+' bus can feed the motor: gen '+p.generatorKW+' + dis '+p.dischargeKW+' vs motor '+p.motorKW);
